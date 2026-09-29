@@ -177,8 +177,8 @@ private struct GeneralRoom: View {
     var body: some View {
         VStack(spacing: 14) {
             Card(title: "Looks") {
-                RoomRow(symbol: "rectangle.topthird.inset.filled", title: "Live under the notch",
-                        caption: "Hide \(model.sprite.name) without quitting.") {
+                RoomRow(symbol: "rectangle.topthird.inset.filled", title: "Visible",
+                        caption: "Switch off to tuck \(model.sprite.name) out of sight for a while.") {
                     Toggle("", isOn: $showPet).labelsHidden().toggleStyle(.switch)
                 }
                 Divider().overlay(Theme.line)
