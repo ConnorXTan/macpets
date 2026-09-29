@@ -1,4 +1,4 @@
-import CLightswitch
+import CLightSensor
 import Foundation
 
 /// One light sensor plus one gesture detector, wrapped for Swift.
