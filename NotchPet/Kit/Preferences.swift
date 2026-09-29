@@ -45,6 +45,8 @@ public enum Preferences {
     public static let activePetKey = "activePet"
     public static let moodKey = "mood"
     public static let petHeightKey = "petHeight"
+    /// Where the pet was dragged to, "x,y" of its feet; empty under the notch.
+    public static let petPositionKey = "petPosition"
 
     public static func register(_ defaults: UserDefaults = .standard) {
         defaults.register(defaults: [
@@ -54,6 +56,7 @@ public enum Preferences {
             purrKey: false,
             pointerPettingKey: true,
             petHeightKey: 100.0,
+            petPositionKey: "",
         ])
     }
 
@@ -69,6 +72,19 @@ public enum Preferences {
     public static var petHeight: Double {
         let h = UserDefaults.standard.double(forKey: petHeightKey)
         return h > 0 ? min(160, max(60, h)) : 100
+    }
+
+    /// Where the pet's feet were dragged to, in screen points, or nil for
+    /// its home under the notch.
+    public static var petPosition: CGPoint? {
+        get {
+            let parts = (UserDefaults.standard.string(forKey: petPositionKey) ?? "")
+                .split(separator: ",").compactMap { Double($0) }
+            return parts.count == 2 ? CGPoint(x: parts[0], y: parts[1]) : nil
+        }
+        set {
+            UserDefaults.standard.set(newValue.map { "\($0.x),\($0.y)" } ?? "", forKey: petPositionKey)
+        }
     }
 
     /// The pet shown, or nil for the built-in one.
