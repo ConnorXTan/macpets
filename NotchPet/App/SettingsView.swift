@@ -122,6 +122,7 @@ private struct PetHero: View {
         switch model.activity {
         case .petted: return "Loving this."
         case .glowing: return "That was nice."
+        case .awake where model.gloom > 0.5: return "Feeling lonely. A stroke would help."
         case .awake: return "Move the pointer across to give a stroke."
         case .sleepy: return "Fast asleep. A stroke will wake them."
         }
