@@ -39,7 +39,9 @@ public final class LightSensor: ObservableObject {
     /// Called on the main actor when the debounced release edge fires.
     public var onUncover: (() -> Void)?
 
-    public let config: SensorEngine.Config
+    /// The detector tuning the next `start()` uses. Change it with
+    /// `reconfigure(_:)`.
+    public private(set) var config: SensorEngine.Config
 
     private var pendingEngine: SensorEngine?
     private var thread: Thread?
@@ -109,6 +111,17 @@ public final class LightSensor: ObservableObject {
         thread = nil
         status = .off
         lastEvent = nil
+    }
+
+    /// Switch to new tuning (a sensitivity change). A running sensor is
+    /// stopped and started again so the detector picks the thresholds up.
+    public func reconfigure(_ config: SensorEngine.Config) {
+        guard config != self.config else { return }
+        self.config = config
+        if thread != nil {
+            stop()
+            start()
+        }
     }
 
     /// Recalibrate: the way back from `.fault` once the room is lit, or a

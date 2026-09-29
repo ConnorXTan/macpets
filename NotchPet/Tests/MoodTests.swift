@@ -1,0 +1,120 @@
+import XCTest
+@testable import PetKit
+
+final class MoodTests: XCTestCase {
+    let t0 = Date(timeIntervalSinceReferenceDate: 1_000_000)
+
+    func testPettingFillsAndIsClamped() {
+        var mood = Mood(happiness: 0, now: t0)
+        mood.advance(to: t0, petting: true)
+        XCTAssertTrue(mood.isPetted)
+        mood.advance(to: t0 + 6, petting: true)
+        XCTAssertEqual(mood.happiness, 0.5, accuracy: 0.001)
+        mood.advance(to: t0 + 60, petting: true)
+        XCTAssertEqual(mood.happiness, 1)
+    }
+
+    func testIgnoredPetDrainsSlowly() {
+        var mood = Mood(happiness: 0.5, now: t0)
+        mood.advance(to: t0 + 3600, petting: false)
+        XCTAssertEqual(mood.happiness, 0.5 - Mood.drainPerHour, accuracy: 1e-9)
+        mood.advance(to: t0 + 3600 * 1000, petting: false)
+        XCTAssertEqual(mood.happiness, 0)
+    }
+
+    func testClockGoingBackwardsAccruesNothing() {
+        var mood = Mood(happiness: 0.5, now: t0)
+        mood.advance(to: t0 - 3600, petting: false)
+        XCTAssertEqual(mood.happiness, 0.5)
+    }
+
+    func testActivityFollowsThePet() {
+        var mood = Mood(now: t0)
+        XCTAssertEqual(mood.activity(at: t0), .awake)
+        mood.advance(to: t0 + 1, petting: true)
+        XCTAssertEqual(mood.activity(at: t0 + 2), .petted)
+        mood.advance(to: t0 + 5, petting: false)
+        XCTAssertEqual(mood.lastPetted, t0 + 5)
+        XCTAssertEqual(mood.activity(at: t0 + 6), .glowing)
+        XCTAssertEqual(mood.activity(at: t0 + 5 + Mood.afterglow + 1), .awake)
+        XCTAssertEqual(mood.activity(at: t0 + 5 + Mood.defaultSleepAfter + 1), .sleepy)
+        // Something else waking it (the pointer) keeps it up.
+        let woke = t0 + Mood.defaultSleepAfter
+        XCTAssertEqual(mood.activity(at: woke + 10, awakeSince: woke), .awake)
+    }
+
+    func testRestoredMidStrokeDoesNotKeepFilling() throws {
+        var mood = Mood(happiness: 0.2, now: t0)
+        mood.advance(to: t0, petting: true)
+        let data = try JSONEncoder().encode(mood)
+        var restored = try JSONDecoder().decode(Mood.self, from: data)
+        restored.endPetting()
+        restored.advance(to: t0 + 3600, petting: false)
+        XCTAssertFalse(restored.isPetted)
+        XCTAssertLessThan(restored.happiness, 0.2)
+    }
+
+    func testLabels() {
+        XCTAssertEqual(Mood(happiness: 0.1).label, "lonely")
+        XCTAssertEqual(Mood(happiness: 1).label, "over the moon")
+    }
+
+    // MARK: Animation
+
+    func testPosesStayInABelievableRange() {
+        for activity in [Mood.Activity.awake, .petted, .glowing, .sleepy] {
+            var t = 0.0
+            while t < 60 {
+                let p = PetAnimator.pose(activity, time: t, since: 0)
+                XCTAssert((0.85...1.15).contains(p.scaleX), "\(activity) scaleX \(p.scaleX) at \(t)")
+                XCTAssert((0.85...1.15).contains(p.scaleY), "\(activity) scaleY \(p.scaleY) at \(t)")
+                XCTAssert(abs(p.rotation) <= 8, "\(activity) rotation \(p.rotation) at \(t)")
+                XCTAssert((0...16).contains(p.lift), "\(activity) lift \(p.lift) at \(t)")
+                t += 0.01
+            }
+        }
+    }
+
+    func testPettingEasesInFromIdle() {
+        let idle = PetAnimator.pose(.awake, time: 100, since: 0)
+        let first = PetAnimator.pose(.petted, time: 100, since: 100)
+        XCTAssertEqual(first, idle)
+        let later = PetAnimator.pose(.petted, time: 101, since: 100)
+        XCTAssertGreaterThan(later.scaleY, 1.03, "leans up into the hand")
+    }
+
+    func testIdleHopsAboutOncePerWindow() {
+        var hops = 0, inAir = false
+        var t = 0.0
+        while t < 90 {
+            let lifted = PetAnimator.pose(.awake, time: t, since: 0).lift > 1
+            if lifted, !inAir { hops += 1 }
+            inAir = lifted
+            t += 0.01
+        }
+        XCTAssertEqual(hops, 10)
+    }
+
+    // MARK: Floaters
+
+    func testHeartsSpawnAtTheirIntervalAndAgeOut() {
+        var f = Floaters()
+        var t = 0.0
+        while t < 2 { f.tick(at: t, emitting: .heart); t += 1.0 / 60 }
+        // Only the last lifetime's worth are still alive.
+        let expected = Int((Floaters.lifetime(.heart) / Floaters.interval(.heart)).rounded(.up))
+        XCTAssertEqual(f.particles.count, expected, accuracy: 1)
+        XCTAssertFalse(f.frames(at: t, width: 100).isEmpty)
+        f.tick(at: t + 10, emitting: nil)
+        XCTAssertTrue(f.particles.isEmpty)
+    }
+
+    func testFramesRiseAndFade() {
+        var f = Floaters()
+        f.tick(at: 0, emitting: .heart)
+        let early = f.frames(at: 0.2, width: 100)[0]
+        let late = f.frames(at: 1.4, width: 100)[0]
+        XCTAssertGreaterThan(late.y, early.y)
+        XCTAssertLessThan(late.opacity, early.opacity)
+    }
+}
