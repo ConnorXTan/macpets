@@ -11,12 +11,15 @@ final class Purr {
     /// Target loudness, read by the render thread once per buffer.
     private let target = OSAllocatedUnfairLock(initialState: Float(0))
 
-    static let volume: Float = 0.35
+    /// Loudness at full volume.
+    static let loudest: Float = 0.7
 
-    func start() {
+    /// Starts purring, or follows a change of `volume` (0 to 1) if already
+    /// purring.
+    func start(volume level: Double) {
         stopWork?.cancel()
         stopWork = nil
-        let volume = Self.volume
+        let volume = Self.loudest * Float(level)
         target.withLock { $0 = volume }
         guard engine == nil else { return }
 

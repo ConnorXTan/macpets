@@ -48,6 +48,7 @@ final class PetModel: ObservableObject {
     private var lastMouse: NSPoint = .zero
     private var lastStroke = Date.distantPast
     private var lastRoomStroke = Date.distantPast
+    private var purrPreviewUntil = Date.distantPast
     private var awakeSince = Date()
     private var lastSave = Date()
     private var timer: Timer?
@@ -122,8 +123,9 @@ final class PetModel: ObservableObject {
             moodLabel = mood.label
         }
 
-        if Preferences.purr && activity == .petted && Preferences.showPet {
-            purr.start()
+        let previewing = now < purrPreviewUntil
+        if previewing || (Preferences.purr && activity == .petted && Preferences.showPet) {
+            purr.start(volume: Preferences.purrVolume)
         } else {
             purr.stop()
         }
@@ -159,6 +161,12 @@ final class PetModel: ObservableObject {
         let now = Date()
         lastRoomStroke = now
         awakeSince = now
+    }
+
+    /// A moment of purr at the current volume, so the volume slider can
+    /// be heard while it moves.
+    func previewPurr() {
+        purrPreviewUntil = Date().addingTimeInterval(1.2)
     }
 
     // MARK: The pet library

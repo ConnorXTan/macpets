@@ -171,6 +171,7 @@ private struct GeneralRoom: View {
     @AppStorage(Preferences.showPetKey) private var showPet = true
     @AppStorage(Preferences.purrKey) private var purr = false
     @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = false
+    @AppStorage(Preferences.purrVolumeKey) private var purrVolume = 0.5
     @AppStorage(Preferences.petHeightKey) private var petHeight = 100.0
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
 
@@ -212,6 +213,20 @@ private struct GeneralRoom: View {
                         caption: "A soft rumble, only while a hand is on them.") {
                     Toggle("", isOn: $purr).labelsHidden().toggleStyle(.switch)
                 }
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "speaker.wave.2.fill", title: "Purr volume",
+                        caption: "\(Int((purrVolume * 100).rounded()))%") {
+                    HStack(spacing: 8) {
+                        Image(systemName: "speaker.fill").font(.system(size: 10))
+                        Slider(value: Binding(get: { purrVolume },
+                                              set: { purrVolume = $0; model.previewPurr() }),
+                               in: 0...1).frame(width: 130)
+                        Image(systemName: "speaker.wave.3.fill").font(.system(size: 12))
+                    }
+                    .foregroundStyle(Theme.inkSoft)
+                }
+                .disabled(!purr)
+                .opacity(purr ? 1 : 0.5)
             }
             Card(title: "Waking up") {
                 RoomRow(symbol: "sunrise.fill", title: "Open at login",

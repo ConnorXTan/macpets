@@ -41,6 +41,7 @@ public enum Preferences {
     public static let sensorEnabledKey = "sensorEnabled"
     public static let sensitivityKey = "sensitivity"
     public static let purrKey = "purr"
+    public static let purrVolumeKey = "purrVolume"
     public static let pointerPettingKey = "pointerPetting"
     public static let activePetKey = "activePet"
     public static let moodKey = "mood"
@@ -54,6 +55,7 @@ public enum Preferences {
             sensorEnabledKey: true,
             sensitivityKey: Sensitivity.normal.rawValue,
             purrKey: false,
+            purrVolumeKey: 0.5,
             pointerPettingKey: false,
             petHeightKey: 100.0,
             petPositionKey: "",
@@ -63,6 +65,10 @@ public enum Preferences {
     public static var showPet: Bool { UserDefaults.standard.bool(forKey: showPetKey) }
     public static var sensorEnabled: Bool { UserDefaults.standard.bool(forKey: sensorEnabledKey) }
     public static var purr: Bool { UserDefaults.standard.bool(forKey: purrKey) }
+    /// How loud the purr is, 0 to 1.
+    public static var purrVolume: Double {
+        min(1, max(0, UserDefaults.standard.double(forKey: purrVolumeKey)))
+    }
     public static var pointerPetting: Bool { UserDefaults.standard.bool(forKey: pointerPettingKey) }
 
     public static var sensitivity: Sensitivity {
