@@ -170,7 +170,7 @@ private struct GeneralRoom: View {
     @ObservedObject var model: PetModel
     @AppStorage(Preferences.showPetKey) private var showPet = true
     @AppStorage(Preferences.purrKey) private var purr = false
-    @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = true
+    @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = false
     @AppStorage(Preferences.petHeightKey) private var petHeight = 100.0
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
 

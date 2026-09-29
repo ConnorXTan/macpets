@@ -4,7 +4,7 @@ Your pet, cut out of a photo, living under the MacBook notch. The ambient
 light sensor sits in the notch beside the camera, so covering the notch with
 your hand is petting it.
 
-- **Pet it** by cupping a hand over the notch, or by stroking it with the pointer.
+- **Pet it** by cupping a hand over the notch, or by stroking it with the pointer (switch that on in Settings).
 - **Mood** fills while it's petted and drains slowly over the day; ignored for
   15 minutes it curls up and sleeps.
 - **Your own pet**: import a photo (menu bar → Import a Photo…, or drop one on
@@ -21,7 +21,7 @@ swift test    # PetKit unit tests
 make test     # the C sensor engine's tests
 ```
 
-Needs macOS 14+. Macs without an ambient light sensor still get pointer petting.
+Needs macOS 14+. Macs without an ambient light sensor can switch on pointer petting in Settings instead.
 
 ## Layout
 

@@ -54,7 +54,7 @@ public enum Preferences {
             sensorEnabledKey: true,
             sensitivityKey: Sensitivity.normal.rawValue,
             purrKey: false,
-            pointerPettingKey: true,
+            pointerPettingKey: false,
             petHeightKey: 100.0,
             petPositionKey: "",
         ])
