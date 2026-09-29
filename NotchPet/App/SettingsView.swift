@@ -172,6 +172,7 @@ private struct GeneralRoom: View {
     @AppStorage(Preferences.purrKey) private var purr = false
     @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = true
     @AppStorage(Preferences.petHeightKey) private var petHeight = 100.0
+    @AppStorage(Preferences.petPositionKey) private var petPosition = ""
 
     var body: some View {
         VStack(spacing: 14) {
@@ -190,6 +191,15 @@ private struct GeneralRoom: View {
                         Image(systemName: "pawprint.fill").font(.system(size: 15))
                     }
                     .foregroundStyle(Theme.inkSoft)
+                }
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "hand.draw", title: "Place",
+                        caption: petPosition.isEmpty
+                            ? "Drag \(model.sprite.name) anywhere on screen."
+                            : "\(model.sprite.name) has wandered off.") {
+                    Button("Back to the notch") { petPosition = "" }
+                        .buttonStyle(SoftButtonStyle())
+                        .disabled(petPosition.isEmpty)
                 }
             }
             Card(title: "Touch & sound") {

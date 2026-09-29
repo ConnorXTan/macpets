@@ -9,6 +9,7 @@ struct MenuView: View {
     @ObservedObject var sensor: LightSensor
     @AppStorage(Preferences.showPetKey) private var showPet = true
     @AppStorage(Preferences.purrKey) private var purr = false
+    @AppStorage(Preferences.petPositionKey) private var petPosition = ""
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
@@ -18,6 +19,8 @@ struct MenuView: View {
         Divider()
         Toggle("Show Pet", isOn: $showPet)
         Toggle("Purr", isOn: $purr)
+        Button("Back Under the Notch") { petPosition = "" }
+            .disabled(petPosition.isEmpty)
         Picker("Pet", selection: Binding(get: { model.activePetID }, set: { model.choose($0) })) {
             Text(DefaultPet.name).tag(UUID?.none)
             ForEach(store.pets) { pet in

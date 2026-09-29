@@ -2,7 +2,7 @@ import PetKit
 import SwiftUI
 
 /// The pet and its hearts and z's, redrawn every display frame from the
-/// model's activity and the clock. Feet on the bottom edge, centred.
+/// model's activity and the clock. Feet near the bottom edge, centred.
 struct PetView: View {
     @ObservedObject var model: PetModel
     let petHeight: Double
@@ -61,8 +61,8 @@ struct PetView: View {
 
     private func draw(in ctx: inout GraphicsContext, size: CGSize, at t: Double) {
         let sprite = model.sprite
-        let pet = Self.petSize(sprite.image, height: petHeight, maxWidth: size.width - 16)
-        let feet = CGPoint(x: size.width / 2, y: size.height - NotchWindow.footMargin)
+        let pet = Self.petSize(sprite.image, height: petHeight, maxWidth: NotchWindow.maxPetWidth(petHeight))
+        let feet = CGPoint(x: size.width / 2, y: size.height - NotchWindow.feetInset(pet))
         let gloom = model.gloom
         let pose = PetAnimator.pose(model.activity, time: t, since: model.activitySince, gloom: gloom)
 

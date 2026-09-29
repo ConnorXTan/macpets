@@ -39,6 +39,8 @@ final class PetModel: ObservableObject {
     var floaters = Floaters()
     /// Where the pet is on screen, in screen points, for pointer petting.
     var petScreenRect: NSRect = .zero
+    /// The pet is being carried; carrying is not stroking.
+    var isDragging = false
 
     private var mood: Mood
     private var handOn = false
@@ -133,12 +135,12 @@ final class PetModel: ObservableObject {
     }
 
     /// Pointer petting: moving the pointer across the pet strokes it, and
-    /// resting it there wakes it. Polled rather than tracked so the window
-    /// can stay click-through.
+    /// resting it there wakes it. Polled rather than tracked, so it works
+    /// while the window is click-through.
     private func trackPointer(_ now: Date) {
         let mouse = NSEvent.mouseLocation
         defer { lastMouse = mouse }
-        guard Preferences.pointerPetting, Preferences.showPet, petScreenRect.contains(mouse) else {
+        guard Preferences.pointerPetting, Preferences.showPet, !isDragging, petScreenRect.contains(mouse) else {
             pointerPetting = false
             return
         }
