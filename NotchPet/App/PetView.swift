@@ -27,11 +27,44 @@ struct PetView: View {
         return size
     }
 
+    /// A grey-blue cloud over the top half, the "dark mood" shading.
+    private static func shade(_ ctx: inout GraphicsContext, rect: CGRect, gloom: Double) {
+        guard gloom > 0 else { return }
+        let slate = Color(red: 0.24, green: 0.26, blue: 0.38)
+        ctx.fill(Path(rect), with: .linearGradient(
+            Gradient(colors: [slate.opacity(0.55 * gloom), slate.opacity(0)]),
+            startPoint: CGPoint(x: rect.midX, y: rect.minY),
+            endPoint: CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.6)))
+    }
+
+    /// Manga gloom lines hanging over the pet's head, swaying a little.
+    /// Dark with a pale halo so they read on a black cat and a white one.
+    private static func gloomLines(_ ctx: inout GraphicsContext, rect: CGRect, gloom: Double, at t: Double) {
+        guard gloom > 0.01 else { return }
+        let lengths = [0.30, 0.42, 0.26, 0.46, 0.34, 0.28]
+        for (i, length) in lengths.enumerated() {
+            let k = Double(i) / Double(lengths.count - 1)
+            let x = rect.midX + rect.width * (-0.3 + 0.6 * k) + 0.8 * sin(t * 1.3 + Double(i))
+            let top = rect.minY + rect.height * 0.03
+            // Lines grow down from the top as the gloom deepens.
+            let bottom = top + rect.height * length * (0.4 + 0.6 * gloom)
+            var line = Path()
+            line.move(to: CGPoint(x: x, y: top))
+            line.addLine(to: CGPoint(x: x, y: bottom))
+            let shimmer = 0.8 + 0.2 * sin(t * 1.7 + Double(i) * 0.9)
+            ctx.stroke(line, with: .color(.white.opacity(0.22 * gloom * shimmer)),
+                       style: StrokeStyle(lineWidth: 3.6, lineCap: .round))
+            ctx.stroke(line, with: .color(Color(red: 0.20, green: 0.21, blue: 0.32).opacity(0.95 * gloom * shimmer)),
+                       style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+        }
+    }
+
     private func draw(in ctx: inout GraphicsContext, size: CGSize, at t: Double) {
         let sprite = model.sprite
         let pet = Self.petSize(sprite.image, height: petHeight, maxWidth: size.width - 16)
         let feet = CGPoint(x: size.width / 2, y: size.height - NotchWindow.footMargin)
-        let pose = PetAnimator.pose(model.activity, time: t, since: model.activitySince)
+        let gloom = model.gloom
+        let pose = PetAnimator.pose(model.activity, time: t, since: model.activitySince, gloom: gloom)
 
         var body = ctx
         body.opacity = pose.opacity
@@ -40,17 +73,30 @@ struct PetView: View {
         body.scaleBy(x: pose.scaleX, y: pose.scaleY)
         let rect = CGRect(x: -pet.width / 2, y: -pet.height, width: pet.width, height: pet.height)
         let image = Image(decorative: sprite.image, scale: 1)
+        if gloom > 0 {
+            // The colour drains out of a lonely pet.
+            body.addFilter(.saturation(1 - 0.85 * gloom))
+            body.addFilter(.brightness(-0.06 * gloom))
+        }
         if sprite.isCutout {
             body.addFilter(.shadow(color: .black.opacity(0.35), radius: 3, y: 2))
-            body.draw(image, in: rect)
+            body.drawLayer { layer in
+                layer.draw(image, in: rect)
+                // Shade only where the pet is, not the air around it.
+                layer.blendMode = .sourceAtop
+                Self.shade(&layer, rect: rect, gloom: gloom)
+            }
         } else {
             // A photo Vision couldn't cut out: framed like a polaroid.
             let frame = Path(roundedRect: rect, cornerRadius: 12)
             body.fill(frame.offsetBy(dx: 0, dy: 2), with: .color(.black.opacity(0.3)))
-            body.clip(to: frame)
-            body.draw(image, in: rect)
+            var photo = body
+            photo.clip(to: frame)
+            photo.draw(image, in: rect)
+            Self.shade(&photo, rect: rect, gloom: gloom)
             body.stroke(frame, with: .color(.white.opacity(0.85)), lineWidth: 3)
         }
+        Self.gloomLines(&body, rect: rect, gloom: gloom, at: t)
 
         // Hearts while petted, z's while asleep.
         let emitting: Floaters.Kind? = switch model.activity {

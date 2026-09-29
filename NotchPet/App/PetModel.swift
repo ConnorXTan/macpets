@@ -30,6 +30,9 @@ final class PetModel: ObservableObject {
     @Published var importError: String?
     @Published var loginItemError: String?
 
+    /// How glum the pet looks right now; see `Mood.gloom`.
+    var gloom: Double { Mood(happiness: happiness).gloom }
+
     /// Seconds on `Self.clock` when `activity` began, for the animator.
     private(set) var activitySince: Double = PetModel.clock
     /// Particle state, advanced by the view as it draws.
