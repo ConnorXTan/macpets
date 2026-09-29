@@ -1,2 +1,1 @@
-import PetKit
-print("notchpet")
+NotchPetApp.main()
