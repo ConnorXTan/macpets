@@ -9,6 +9,7 @@ struct MenuView: View {
     @ObservedObject var sensor: LightSensor
     @AppStorage(Preferences.showPetKey) private var showPet = true
     @AppStorage(Preferences.purrKey) private var purr = false
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Text("\(model.sprite.name) is \(model.moodLabel)")
@@ -26,7 +27,7 @@ struct MenuView: View {
         Button(model.importing ? "Cutting Out…" : "Import a Photo…") { model.importWithPanel() }
             .disabled(model.importing)
         Divider()
-        SettingsLink { Text("Settings…") }
+        Button("Settings…") { SettingsWindow.show(openSettings) }
             .keyboardShortcut(",")
         Button("Quit NotchPet") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
@@ -36,6 +37,31 @@ struct MenuView: View {
     static func hearts(_ happiness: Double) -> String {
         let filled = Int((happiness * 5).rounded())
         return String(repeating: "♥", count: filled) + String(repeating: "♡", count: 5 - filled)
+    }
+}
+
+/// Opening Settings from a menu bar app with no Dock icon. `SettingsLink`
+/// alone only orders the window front within NotchPet, and NotchPet is not
+/// the active app, so a second visit lands behind whatever you were using.
+/// Wait for the menu to close, force NotchPet active (the cooperative
+/// `activate()` can be refused while another app holds focus), open, then
+/// pull the window above everything else.
+@MainActor
+enum SettingsWindow {
+    static let identifier = "com_apple_SwiftUI_Settings_window"
+
+    static func show(_ open: OpenSettingsAction) {
+        DispatchQueue.main.async {
+            NSApp.activate(ignoringOtherApps: true)
+            open()
+            DispatchQueue.main.async {
+                for window in NSApp.windows where window.identifier?.rawValue == identifier {
+                    if window.isMiniaturized { window.deminiaturize(nil) }
+                    window.makeKeyAndOrderFront(nil)
+                    window.orderFrontRegardless()
+                }
+            }
+        }
     }
 }
 
