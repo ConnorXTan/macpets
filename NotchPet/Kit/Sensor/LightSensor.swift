@@ -45,6 +45,9 @@ public final class LightSensor: ObservableObject {
 
     private var pendingEngine: SensorEngine?
     private var thread: Thread?
+    /// Bumped by every start and stop, so readings a stopped thread left
+    /// queued for the main actor are dropped rather than applied late.
+    private var generation = 0
     private let finished = DispatchSemaphore(value: 0)
     private let flags = OSAllocatedUnfairLock(initialState: Flags())
 
@@ -90,9 +93,11 @@ public final class LightSensor: ObservableObject {
 
         flags.withLock { $0 = Flags() }
         status = .calibrating
+        generation += 1
+        let run = generation
 
         let thread = Thread { [weak self, engine] in
-            self?.run(engine)
+            self?.run(engine, generation: run)
             self?.finished.signal()
         }
         thread.name = "notchpet.sensor"
@@ -109,8 +114,18 @@ public final class LightSensor: ObservableObject {
         flags.withLock { $0.stop = true }
         _ = finished.wait(timeout: .now() + 2)
         thread = nil
+        generation += 1
         status = .off
+        release()
         lastEvent = nil
+    }
+
+    /// A detector that starts over has no hand on it, so whoever heard the
+    /// cover edge must hear the matching release, or the pet stays petted.
+    private func release() {
+        guard lastEvent == .cover else { return }
+        lastEvent = .uncover
+        onUncover?()
     }
 
     /// Switch to new tuning (a sensitivity change). A running sensor is
@@ -132,12 +147,13 @@ public final class LightSensor: ObservableObject {
         } else {
             flags.withLock { $0.recalibrate = true }
             status = .calibrating
+            release()
         }
     }
 
     // MARK: The loop (sensor thread)
 
-    private nonisolated func run(_ engine: SensorEngine) {
+    private nonisolated func run(_ engine: SensorEngine, generation: Int) {
         var lastPublishedLux = -1.0
         var lastPublishedState: SensorEngine.State?
         var lastPublishTime = Date.distantPast
@@ -150,13 +166,18 @@ public final class LightSensor: ObservableObject {
             }
             if flags.stop { break }
             if flags.recalibrate {
+                // A cover published just before the request may land after
+                // the main actor's release; follow it with the release.
+                if lastPublishedState == .covered {
+                    publish(status: .calibrating, sample: nil, event: .uncover, generation: generation)
+                }
                 engine.recalibrate()
                 lastPublishedState = nil
             }
 
             guard let sample = engine.step() else {
                 // Stream ended (a replay ran out, or the read failed).
-                publish(status: .off, sample: nil, event: nil)
+                publish(status: .off, sample: nil, event: nil, generation: generation)
                 return
             }
             if sample.lux < 0 { continue } // dropped read; nothing new to say
@@ -176,7 +197,7 @@ public final class LightSensor: ObservableObject {
             case .idle, .tapPending, .spent: status = .armed
             case .fault: status = .fault(engine.fault ?? "sensor fault")
             }
-            publish(status: status, sample: sample, event: sample.event)
+            publish(status: status, sample: sample, event: sample.event, generation: generation)
 
             lastPublishedLux = sample.lux
             lastPublishedState = sample.state
@@ -185,9 +206,9 @@ public final class LightSensor: ObservableObject {
     }
 
     private nonisolated func publish(status: Status, sample: SensorEngine.Sample?,
-                                     event: SensorEngine.Event?) {
+                                     event: SensorEngine.Event?, generation: Int) {
         DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
+            guard let self, self.generation == generation else { return }
             self.status = status
             if let sample {
                 self.lux = sample.lux

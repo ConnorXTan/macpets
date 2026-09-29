@@ -137,6 +137,33 @@ final class SensorEngineTests: XCTestCase {
         XCTAssertEqual(sensor.status, .off)
     }
 
+    /// Recalibrating or stopping mid-cover starts the detector over with no
+    /// hand on it, so the cover must be answered with a release.
+    @MainActor
+    func testRecalibratingOrStoppingMidCoverReleases() throws {
+        for recalibrate in [true, false] {
+            // In real time, so the request lands while the hand is still
+            // there rather than after the replay has already let go.
+            let engine = try SensorEngine.openReplay(path: Self.trace("hold"), realtime: recalibrate)
+            let sensor = LightSensor(engine: engine)
+            let released = expectation(description: "release")
+            released.assertForOverFulfill = false
+            var covered = false
+            sensor.onCover = {
+                covered = true
+                if recalibrate { sensor.restart() } else { sensor.stop() }
+            }
+            sensor.onUncover = {
+                XCTAssertTrue(covered)
+                released.fulfill()
+            }
+            sensor.start()
+            wait(for: [released], timeout: 10)
+            XCTAssertEqual(sensor.lastEvent, recalibrate ? .uncover : nil)
+            sensor.stop()
+        }
+    }
+
     @MainActor
     func testLightSensorReportsADarkRoomAsFault() throws {
         let engine = try SensorEngine.openReplay(path: Self.trace("dark"), realtime: false)
