@@ -1,4 +1,7 @@
-# lightswitch — gestures from the MacBook ambient light sensor.
+# notchpet — the pet app (Swift) and the sensor lab (C) it is built on.
+#
+# The C side is the original lightswitch engine: a hardware-free gesture
+# detector plus a CLI for watching, recording and replaying the sensor.
 #
 #   make            build build/lightswitch
 #   make test       build and run the unit tests (no sensor required)
@@ -6,7 +9,7 @@
 #   make traces     regenerate the fixtures in tests/traces
 #   make ci         warnings-as-errors build plus tests
 #   make install    install to $(PREFIX)/bin  (default /usr/local)
-#   make app        build/Lightswitch.app, the notch status light (Swift)
+#   make app        build/NotchPet.app, the pet (Swift)
 #   make swift-test the Swift unit tests (the C suite is `make test`)
 #   make run        build the app and open it
 
@@ -132,21 +135,21 @@ clean:
 	rm -rf $(BUILD)
 
 help:
-	@sed -n '2,12p' Makefile | sed 's/^# \{0,1\}//'
+	@sed -n '1,17p' Makefile | sed 's/^# \{0,1\}//'
 
 # ---- the app -----------------------------------------------------------------
-# The Swift package (Package.swift) builds the notch app; this wraps the
+# The Swift package (Package.swift) builds the pet app; this wraps the
 # release binary as a bundle so Launch Services treats it as an app (menu bar
-# extra, LSUIElement, Automation permission for terminal focus).
+# extra, LSUIElement, login item).
 
-APP        := $(BUILD)/Lightswitch.app
-ICNS       := $(BUILD)/Lightswitch.icns
-SWIFT_REL  := .build/release/Lightswitch
-SWIFT_SRC  := Package.swift $(shell find Lightswitch src include -type f 2>/dev/null)
+APP        := $(BUILD)/NotchPet.app
+ICNS       := $(BUILD)/NotchPet.icns
+SWIFT_REL  := .build/release/NotchPet
+SWIFT_SRC  := Package.swift $(shell find NotchPet src include -type f 2>/dev/null)
 
 $(ICNS): tools/mkicon.swift | $(BUILD)
-	swift tools/mkicon.swift $(BUILD)/Lightswitch.iconset
-	iconutil -c icns $(BUILD)/Lightswitch.iconset -o $(ICNS)
+	swift tools/mkicon.swift $(BUILD)/NotchPet.iconset
+	iconutil -c icns $(BUILD)/NotchPet.iconset -o $(ICNS)
 
 icon: $(ICNS)
 
@@ -162,9 +165,9 @@ $(APP): $(SWIFT_SRC) $(ICNS)
 	swift build -c release
 	rm -rf $(APP)
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
-	cp $(SWIFT_REL) $(APP)/Contents/MacOS/Lightswitch
-	cp Lightswitch/Info.plist $(APP)/Contents/Info.plist
-	cp $(ICNS) $(APP)/Contents/Resources/Lightswitch.icns
+	cp $(SWIFT_REL) $(APP)/Contents/MacOS/NotchPet
+	cp NotchPet/Info.plist $(APP)/Contents/Info.plist
+	cp $(ICNS) $(APP)/Contents/Resources/NotchPet.icns
 	codesign --force --sign - $(APP)
 	@echo "built $(APP)"
 

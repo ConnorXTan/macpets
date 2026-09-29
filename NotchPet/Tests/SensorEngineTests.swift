@@ -1,6 +1,6 @@
 import Combine
 import XCTest
-@testable import LightswitchKit
+@testable import PetKit
 
 /// The Swift bridge over the C detector, proven with the same recorded
 /// fixtures the C suite uses. The detector's own behaviour is pinned by
@@ -8,7 +8,7 @@ import XCTest
 final class SensorEngineTests: XCTestCase {
     static let repoRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()   // Tests
-        .deletingLastPathComponent()   // Lightswitch
+        .deletingLastPathComponent()   // NotchPet
         .deletingLastPathComponent()   // repo
 
     static func trace(_ name: String) -> String {
