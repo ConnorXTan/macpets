@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:notchpet}",
+            "name": "Debug NotchPet",
+            "target": "NotchPet",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug NotchPet"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:notchpet}",
+            "name": "Release NotchPet",
+            "target": "NotchPet",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release NotchPet"
+        }
+    ]
+}
