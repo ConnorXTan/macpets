@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Settings as the pet's own room: the pet itself, alive, across the top
-/// (stroke it and it responds), then three tabs of cards on cream paper.
+/// (it reacts as you pet it), then three tabs of cards on cream paper.
 struct SettingsView: View {
     @ObservedObject var model: PetModel
     @AppStorage("settingsTab") private var tab = Tab.general
@@ -61,7 +61,6 @@ struct SettingsView: View {
 
 private struct PetHero: View {
     @ObservedObject var model: PetModel
-    @State private var lastHover: CGPoint?
 
     var body: some View {
         HStack(spacing: 18) {
@@ -73,15 +72,7 @@ private struct PetHero: View {
                 PetView(model: model, petHeight: 104)
             }
             .frame(width: 150, height: 128)
-            .contentShape(Rectangle())
-            .onContinuousHover { phase in
-                guard case .active(let p) = phase else { lastHover = nil; return }
-                if let last = lastHover, hypot(p.x - last.x, p.y - last.y) > 1.5 {
-                    model.strokeInRoom()
-                }
-                lastHover = p
-            }
-            .accessibilityLabel("\(model.sprite.name). Move the pointer across to stroke.")
+            .accessibilityLabel(model.sprite.name)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(model.sprite.name)
@@ -123,7 +114,7 @@ private struct PetHero: View {
         case .petted: return "Loving this."
         case .glowing: return "That was nice."
         case .awake where model.gloom > 0.5: return "Feeling lonely. A stroke would help."
-        case .awake: return "Move the pointer across to give a stroke."
+        case .awake: return "Cup a hand over the notch to give a stroke."
         case .sleepy: return "Fast asleep. A stroke will wake them."
         }
     }
