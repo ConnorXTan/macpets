@@ -1,0 +1,37 @@
+# notchpet
+
+Your pet, cut out of a photo, living under the MacBook notch. The ambient
+light sensor sits in the notch beside the camera, so covering the notch with
+your hand is petting it.
+
+- **Pet it** by cupping a hand over the notch, or by stroking it with the pointer.
+- **Mood** fills while it's petted and drains slowly over the day; ignored for
+  15 minutes it curls up and sleeps.
+- **Your own pet**: import a photo (menu bar → Import a Photo…, or drop one on
+  Settings → Pets) and Vision lifts the animal off the background.
+- **Purr** (off by default), synthesized, only while a hand is on it.
+
+## Build
+
+```
+make app      # build/NotchPet.app (release, ad-hoc signed)
+make run      # build and open it
+swift build   # debug binary, .build/debug/NotchPet
+swift test    # PetKit unit tests
+make test     # the C sensor engine's tests
+```
+
+Needs macOS 14+. Macs without an ambient light sensor still get pointer petting.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/`, `include/` | the C light sensor engine (lightswitch), exposed to Swift as `CLightSensor` |
+| `NotchPet/Kit` | `PetKit`: mood, animation, pet library, photo cut-out, sensor wrapper |
+| `NotchPet/App` | the app: notch window, menu bar extra, Settings, purr |
+| `tools/mkicon.swift` | draws the app icon |
+| `docs/SIGNAL.md` | where the detector's thresholds come from |
+
+Pets are stored in `~/Library/Application Support/NotchPet/pets`
+(override with `NOTCHPET_PETS_DIR`).
