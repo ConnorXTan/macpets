@@ -437,7 +437,9 @@ private struct SensorRoom: View {
                 if let detail = SensorStatusText.detail(sensor.status) {
                     Text(detail).font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
                 }
-                LightMeter(ratio: sensor.baseline > 0 ? sensor.lux / sensor.baseline : 0, cover: sensor.config.coverRatio, active: sensor.isRunning)
+                LightMeter(ratio: sensor.baseline > 0 ? sensor.lux / sensor.baseline : 0,
+                           cover: sensor.config.coverRatio, uncover: sensor.config.uncoverRatio,
+                           petting: sensor.status == .covered, active: sensor.isRunning)
                 HStack {
                     Text("Light \(Int(sensor.lux)) lux")
                     Spacer()
@@ -470,9 +472,15 @@ private struct SensorRoom: View {
 
 /// How much of the room's light reaches the sensor, with the line a hand
 /// has to push it under to count as a pet.
+/// The light against the room, with both of the detector's lines: petting
+/// starts when the light drops below `cover` and only stops once it is
+/// back above `uncover`. In between, the pet stays however it was, so the
+/// bar is coloured by what the sensor decided, not by where it sits.
 private struct LightMeter: View {
     let ratio: Double
     let cover: Double
+    let uncover: Double
+    let petting: Bool
     let active: Bool
 
     var body: some View {
@@ -482,26 +490,49 @@ private struct LightMeter: View {
                 let fill = active ? min(1, max(0, ratio)) : 0
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.wash)
+                    // The in-between zone, where nothing changes.
+                    Rectangle().fill(Theme.inkSoft.opacity(0.18))
+                        .frame(width: w * (uncover - cover), height: 12)
+                        .offset(x: w * cover)
                     Capsule()
-                        .fill(fill < cover ? Theme.berry : Theme.honey)
+                        .fill(petting ? Theme.berry : Theme.honey)
                         .frame(width: max(12, w * fill))
                         .animation(.easeOut(duration: 0.25), value: fill)
-                    Rectangle().fill(Theme.ink.opacity(0.55))
-                        .frame(width: 2, height: 18)
-                        .offset(x: w * cover - 1)
+                    tick(at: w * cover)
+                    tick(at: w * uncover)
                 }
             }
             .frame(height: 12)
             GeometryReader { geo in
-                Text("pet below here")
-                    .font(Theme.rounded(10, .medium))
-                    .foregroundStyle(Theme.inkSoft)
-                    .fixedSize()
-                    .offset(x: max(0, geo.size.width * cover - 40))
+                label("starts", at: geo.size.width * cover)
+                label("stops", at: geo.size.width * uncover)
             }
             .frame(height: 12)
+            Text(petting
+                 ? "Petting. It stops once the light is back above \(Int(uncover * 100))%."
+                 : "Not petting. It starts when the light drops below \(Int(cover * 100))%.")
+                .font(Theme.rounded(12))
+                .foregroundStyle(Theme.inkSoft)
+                .padding(.top, 2)
         }
         .accessibilityElement()
-        .accessibilityLabel("Light at \(Int(ratio * 100)) percent of the room; a pet registers below \(Int(cover * 100)) percent")
+        .accessibilityLabel("Light at \(Int(ratio * 100)) percent of the room. "
+            + "Petting starts below \(Int(cover * 100)) percent and stops above \(Int(uncover * 100)) percent. "
+            + (petting ? "Petting now." : "Not petting."))
+    }
+
+    private func tick(at x: CGFloat) -> some View {
+        Rectangle().fill(Theme.ink.opacity(0.55))
+            .frame(width: 2, height: 18)
+            .offset(x: x - 1)
+    }
+
+    private func label(_ text: String, at x: CGFloat) -> some View {
+        Text(text)
+            .font(Theme.rounded(10, .medium))
+            .foregroundStyle(Theme.inkSoft)
+            .fixedSize()
+            .frame(width: 60)
+            .offset(x: x - 30)
     }
 }
