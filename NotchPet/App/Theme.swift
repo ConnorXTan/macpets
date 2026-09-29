@@ -115,7 +115,6 @@ struct RoomWindowChrome: NSViewRepresentable {
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.styleMask.insert(.fullSizeContentView)
-            window.isMovableByWindowBackground = true
             window.backgroundColor = Theme.nsPaper
             window.toolbar = nil
         }
