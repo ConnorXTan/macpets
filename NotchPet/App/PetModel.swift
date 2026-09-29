@@ -42,6 +42,7 @@ final class PetModel: ObservableObject {
     private var pointerPetting = false
     private var lastMouse: NSPoint = .zero
     private var lastStroke = Date.distantPast
+    private var lastRoomStroke = Date.distantPast
     private var awakeSince = Date()
     private var lastSave = Date()
     private var timer: Timer?
@@ -104,7 +105,8 @@ final class PetModel: ObservableObject {
         let now = Date()
         trackPointer(now)
 
-        mood.advance(to: now, petting: handOn || pointerPetting)
+        let roomPetting = now.timeIntervalSince(lastRoomStroke) < 0.5
+        mood.advance(to: now, petting: handOn || pointerPetting || roomPetting)
         let next = mood.activity(at: now, awakeSince: awakeSince)
         if next != activity {
             activity = next
@@ -144,6 +146,14 @@ final class PetModel: ObservableObject {
             lastStroke = now
         }
         pointerPetting = now.timeIntervalSince(lastStroke) < 0.5
+    }
+
+    /// A stroke on the pet in the Settings window: pets it (and wakes it)
+    /// whatever the pointer-petting setting says, since it is so deliberate.
+    func strokeInRoom() {
+        let now = Date()
+        lastRoomStroke = now
+        awakeSince = now
     }
 
     // MARK: The pet library
