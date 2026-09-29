@@ -84,6 +84,18 @@ public struct Mood: Codable, Equatable {
         return .sleepy
     }
 
+    /// How glum the pet looks, 0 (not at all) to 1 (grey, slumped, gloom
+    /// lines over its head). Only a really lonely pet shows it: it creeps in
+    /// below `gloomStarts` and is complete by `gloomFull`, so a few seconds
+    /// of petting visibly lifts it.
+    public var gloom: Double {
+        let k = (Self.gloomStarts - happiness) / (Self.gloomStarts - Self.gloomFull)
+        return PetAnimator.smooth(min(1, max(0, k)))
+    }
+
+    public static let gloomStarts = 0.25
+    public static let gloomFull = 0.08
+
     /// A word for the menu.
     public var label: String {
         switch happiness {

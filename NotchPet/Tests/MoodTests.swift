@@ -117,4 +117,31 @@ final class MoodTests: XCTestCase {
         XCTAssertGreaterThan(late.y, early.y)
         XCTAssertLessThan(late.opacity, early.opacity)
     }
+
+    func testGloomOnlyShowsWhenReallyLonely() {
+        XCTAssertEqual(Mood(happiness: 0.6).gloom, 0)
+        XCTAssertEqual(Mood(happiness: Mood.gloomStarts).gloom, 0)
+        XCTAssertEqual(Mood(happiness: 0).gloom, 1)
+        XCTAssertEqual(Mood(happiness: Mood.gloomFull).gloom, 1, accuracy: 1e-9)
+        let a = Mood(happiness: 0.2).gloom, b = Mood(happiness: 0.12).gloom
+        XCTAssertTrue(0 < a && a < b && b < 1, "deepens as happiness falls")
+    }
+
+    func testPettingLiftsGloomWithinSeconds() {
+        var mood = Mood(happiness: 0, now: t0)
+        mood.advance(to: t0, petting: true)
+        mood.advance(to: t0 + 3, petting: true)
+        XCTAssertEqual(mood.gloom, 0, "three seconds of petting clears it")
+    }
+
+    func testGloomyPetSlumpsAndStopsHopping() {
+        for t in stride(from: 0.0, to: 60, by: 0.05) {
+            let glum = PetAnimator.pose(.awake, time: t, since: 0, gloom: 1)
+            XCTAssertEqual(glum.lift, 0, accuracy: 1e-9, "no hops at t=\(t)")
+            XCTAssertLessThan(glum.scaleY, 0.97, "slumped at t=\(t)")
+            XCTAssertLessThan(glum.rotation, 0, "head hung at t=\(t)")
+        }
+        XCTAssertEqual(PetAnimator.pose(.awake, time: 3, since: 0, gloom: 0),
+                       PetAnimator.pose(.awake, time: 3, since: 0), "no gloom, no change")
+    }
 }
