@@ -16,21 +16,27 @@ public enum Sensitivity: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The detector's thresholds for this level. Normal is the engine's
-    /// measured default (cover below 45% of the room, release above 75%);
-    /// the others move both edges together so the Schmitt gap stays.
+    /// The one line: with the light below this share of the room, a hand
+    /// is on the pet; above it, it is not.
+    public var threshold: Double {
+        switch self {
+        case .low: return 0.35
+        case .normal: return 0.50
+        case .high: return 0.70
+        }
+    }
+
+    /// The engine insists on separate cover and release edges, so they sit
+    /// a hair either side of `threshold`. With its three-sample debounce
+    /// that is enough to keep light resting on the line from flickering.
+    public static let margin = 0.01
+
+    /// The detector's tuning for this level: the engine's defaults, with
+    /// both edges pinned to `threshold`.
     public var config: SensorEngine.Config {
         var c = SensorEngine.Config.default
-        switch self {
-        case .low:
-            c.coverRatio = 0.30
-            c.uncoverRatio = 0.65
-        case .normal:
-            break
-        case .high:
-            c.coverRatio = 0.62
-            c.uncoverRatio = 0.85
-        }
+        c.coverRatio = threshold - Self.margin
+        c.uncoverRatio = threshold + Self.margin
         return c
     }
 }
