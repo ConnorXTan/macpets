@@ -50,11 +50,9 @@ final class PetStoreTests: XCTestCase {
     }
 
     func testDefaultNames() {
-        XCTAssertEqual(PetStore.defaultName(forFile: "IMG_4821.HEIC"), "My pet")
-        XCTAssertEqual(PetStore.defaultName(forFile: "PXL_20260101_1200.jpg"), "My pet")
-        XCTAssertEqual(PetStore.defaultName(forFile: "12345.png"), "My pet")
-        XCTAssertEqual(PetStore.defaultName(forFile: "biscuit.jpg"), "Biscuit")
-        XCTAssertEqual(PetStore.defaultName(forFile: "luna_on_couch.png"), "Luna on couch")
+        XCTAssertEqual(PetStore.defaultName(for: .cat), "Cat")
+        XCTAssertEqual(PetStore.defaultName(for: .dog), "Dog")
+        XCTAssertEqual(PetStore.defaultName(for: .unknown), "Pet")
     }
 
     // MARK: Cutout helpers

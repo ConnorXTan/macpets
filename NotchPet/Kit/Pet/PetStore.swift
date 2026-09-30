@@ -145,19 +145,12 @@ public final class PetStore: ObservableObject {
         return data as Data
     }
 
-    /// A name from a photo's file name, unless it is a camera's
-    /// (`IMG_1234`, `DSC0001`, `PXL_2026…`, `Photo 3`).
-    public nonisolated static func defaultName(forFile filename: String) -> String {
-        let base = (filename as NSString).deletingPathExtension
-            .replacingOccurrences(of: "_", with: " ")
-            .replacingOccurrences(of: "-", with: " ")
-            .trimmingCharacters(in: .whitespaces)
-        let lower = base.lowercased()
-        let cameraPrefixes = ["img", "dsc", "pxl", "photo", "image", "screenshot", "mvimg", "dcim"]
-        let looksLikeCamera = base.isEmpty
-            || cameraPrefixes.contains { lower.hasPrefix($0) }
-            || base.allSatisfy { $0.isNumber || $0 == " " }
-        guard !looksLikeCamera else { return "My pet" }
-        return base.prefix(1).uppercased() + base.dropFirst()
+    /// A new pet's name: the animal Vision recognised, until it is renamed.
+    public nonisolated static func defaultName(for species: Species) -> String {
+        switch species {
+        case .cat: return "Cat"
+        case .dog: return "Dog"
+        case .unknown: return "Pet"
+        }
     }
 }

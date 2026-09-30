@@ -196,7 +196,6 @@ final class PetModel: ObservableObject {
         guard !importing else { return }
         importing = true
         importError = nil
-        let name = PetStore.defaultName(forFile: url.lastPathComponent)
         Task.detached(priority: .userInitiated) {
             let made = PetCutout.load(url).map(PetCutout.make(from:))
             await MainActor.run {
@@ -206,8 +205,8 @@ final class PetModel: ObservableObject {
                     return
                 }
                 do {
-                    let pet = try self.store.add(image: made.image, name: name, isCutout: made.isCutout,
-                                                     species: made.species)
+                    let pet = try self.store.add(image: made.image, name: PetStore.defaultName(for: made.species),
+                                                 isCutout: made.isCutout, species: made.species)
                     self.choose(pet.id)
                 } catch {
                     self.importError = "Couldn't save the pet: \(error.localizedDescription)"
