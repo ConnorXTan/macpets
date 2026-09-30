@@ -179,6 +179,39 @@ public enum PetCutout {
         return CGRect(x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1)
     }
 
+    /// The pet's top edge: for each of `columns` vertical strips, how far
+    /// down the image (0 top, 1 bottom) the first opaque pixel is; 1 where
+    /// the strip is empty. The petting hand rests on this.
+    public static func topEdge(_ image: CGImage, columns: Int = 48, threshold: UInt8 = 40) -> [Double] {
+        let w = columns, h = 96
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buf -> Bool in
+            guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8,
+                                      bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.interpolationQuality = .medium
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn else { return [Double](repeating: 0, count: w) }
+        // Memory is top row first.
+        return (0..<w).map { x in
+            let row = (0..<h).first { y in pixels[(y * w + x) * 4 + 3] > threshold }
+            return row.map { Double($0) / Double(h) } ?? 1
+        }
+    }
+
+    /// The average of `edge` (from `topEdge`) across the fractions `from`
+    /// to `to` of the image's width, clamped to it.
+    public static func top(of edge: [Double], from: Double, to: Double) -> Double {
+        guard !edge.isEmpty else { return 0 }
+        let n = edge.count
+        let a = min(n - 1, max(0, Int((from * Double(n)).rounded(.down))))
+        let b = min(n - 1, max(a, Int((to * Double(n)).rounded(.down))))
+        let span = edge[a...b]
+        return span.reduce(0, +) / Double(span.count)
+    }
+
     /// `image` shrunk so its longest side is at most `maxSide`.
     public static func scaled(_ image: CGImage, maxSide: Int) -> CGImage {
         let longest = max(image.width, image.height)

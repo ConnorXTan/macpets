@@ -127,6 +127,22 @@ final class PetStoreTests: XCTestCase {
         XCTAssertTrue(PetCutout.instances(labels: labels, width: w, height: h, inside: empty).isEmpty)
     }
 
+    func testTopEdgeFollowsThePetsOutline() throws {
+        // A transparent 100x100 image with an opaque block in the right half,
+        // from 40% of the way down to the bottom.
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: 100, height: 100, bitsPerComponent: 8, bytesPerRow: 0,
+                                          space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.setFillColor(CGColor(red: 1, green: 0.5, blue: 0, alpha: 1))
+        ctx.fill(CGRect(x: 50, y: 0, width: 50, height: 60))
+        let edge = PetCutout.topEdge(try XCTUnwrap(ctx.makeImage()), columns: 10)
+        XCTAssertEqual(edge.count, 10)
+        XCTAssertEqual(edge[0], 1, "empty strips read as the bottom")
+        XCTAssertEqual(edge[9], 0.4, accuracy: 0.03)
+        XCTAssertEqual(PetCutout.top(of: edge, from: 0.6, to: 0.9), 0.4, accuracy: 0.03)
+        XCTAssertEqual(PetCutout.top(of: edge, from: -1, to: 2), 0.7, accuracy: 0.03, "clamped to the picture")
+    }
+
     func testMakeAlwaysReturnsAnImage() throws {
         // A flat photo with nothing in it: Vision may or may not lift
         // anything, but an image always comes back and fits the cap.

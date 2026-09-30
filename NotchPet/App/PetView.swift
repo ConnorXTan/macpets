@@ -118,6 +118,14 @@ struct PetView: View {
         }
         Self.gloomLines(&body, rect: rect, gloom: gloom, at: t)
 
+        if let hand = PetAnimator.hand(state.activity, time: t, since: state.activitySince) {
+            // Rest on the pet's own outline under the hand, not its box.
+            let across = 0.5 + hand.x
+            let edge = PetCutout.top(of: sprite.topEdge, from: across - 0.15, to: across + 0.15)
+            let top = feet.y - pose.lift - pet.height * pose.scaleY * (1 - edge)
+            Self.hand(&ctx, hand, pet: pet, headX: feet.x, top: top)
+        }
+
         // Hearts while petted, z's while asleep.
         let emitting: Floaters.Kind? = switch state.activity {
         case .petted: .heart
@@ -133,6 +141,74 @@ struct PetView: View {
                 ? Text(Image(systemName: "heart.fill")).font(.system(size: 14 * f.scale)).foregroundColor(.pink)
                 : Text("z").font(.system(size: 15 * f.scale, weight: .bold, design: .rounded)).foregroundColor(.white)
             p.draw(p.resolve(text), at: CGPoint(x: top.x + f.x, y: top.y - f.y))
+        }
+    }
+
+    /// A hand reaching down out of the notch to stroke the pet, the on-screen
+    /// twin of the one over the sensor. Fingertips rest just below `top`
+    /// (the pet's outline under the hand) and sink a little as it presses;
+    /// the sleeve runs up off the top of the window.
+    private static func hand(_ ctx: inout GraphicsContext, _ hand: HandPose, pet: CGSize,
+                             headX: Double, top: Double) {
+        let w = min(pet.height, 1.2 * pet.width) * 0.6
+        let rest = top + pet.height * 0.07 + 4 * hand.press
+        // Fully raised, the fingertips are above the top of the window.
+        let tip = CGPoint(x: headX + hand.x * pet.width,
+                          y: rest - (1 - hand.reach) * (rest + w * 0.2))
+        var h = ctx
+        h.translateBy(x: tip.x, y: tip.y)
+        h.rotate(by: .degrees(hand.rotation))
+        h.addFilter(.shadow(color: .black.opacity(0.28), radius: 3, y: 2))
+
+        // Drawn with the fingertips at the origin, pointing down.
+        var shape = Path()
+        shape.addRoundedRect(in: CGRect(x: -0.34 * w, y: -1.3 * w, width: 0.68 * w, height: 0.6 * w),
+                             cornerSize: .zero)
+        shape.addRoundedRect(in: CGRect(x: -0.5 * w, y: -1.0 * w, width: w, height: 0.72 * w),
+                             cornerSize: CGSize(width: 0.24 * w, height: 0.24 * w))
+        let fingers: [(x: Double, tip: Double)] = [(-0.36, -0.12), (-0.12, -0.03), (0.12, 0), (0.36, -0.07)]
+        let fw = 0.25 * w
+        for f in fingers {
+            let bottom = f.tip * w
+            shape.addRoundedRect(in: CGRect(x: f.x * w - fw / 2, y: -0.5 * w, width: fw, height: bottom + 0.5 * w),
+                                 cornerSize: CGSize(width: fw / 2, height: fw / 2))
+        }
+        var thumb = Path(roundedRect: CGRect(x: -fw / 2, y: 0, width: fw, height: 0.44 * w),
+                         cornerSize: CGSize(width: fw / 2, height: fw / 2))
+        thumb = thumb.applying(CGAffineTransform(rotationAngle: -.pi / 5)
+            .concatenating(CGAffineTransform(translationX: 0.44 * w, y: -0.74 * w)))
+        shape.addPath(thumb)
+        // A sweater sleeve up into the notch, with a ribbed cuff at the wrist.
+        let sleeve = Path(CGRect(x: -0.46 * w, y: -4000, width: 0.92 * w, height: 4000 - 1.12 * w))
+        let cuff = Path(roundedRect: CGRect(x: -0.5 * w, y: -1.34 * w, width: w, height: 0.26 * w),
+                        cornerSize: CGSize(width: 0.08 * w, height: 0.08 * w))
+
+        let skin = Color(red: 0.98, green: 0.80, blue: 0.67)
+        let outline = Color(red: 0.78, green: 0.54, blue: 0.42)
+        let knit = Color(red: 0.55, green: 0.62, blue: 0.86)
+        let knitEdge = Color(red: 0.36, green: 0.42, blue: 0.66)
+        // Outline first and the fill over it, so only the silhouette's edge
+        // shows, not the seams between palm and fingers.
+        h.stroke(shape, with: .color(outline), lineWidth: 2.4)
+        h.fill(shape, with: .color(skin))
+        h.stroke(sleeve, with: .color(knitEdge), lineWidth: 2.4)
+        h.fill(sleeve, with: .color(knit))
+        h.stroke(cuff, with: .color(knitEdge), lineWidth: 2.4)
+        h.fill(cuff, with: .color(knit))
+        for i in 1..<6 {
+            let x = -0.5 * w + Double(i) * w / 6
+            var rib = Path()
+            rib.move(to: CGPoint(x: x, y: -1.3 * w))
+            rib.addLine(to: CGPoint(x: x, y: -1.12 * w))
+            h.stroke(rib, with: .color(knitEdge.opacity(0.5)), lineWidth: 1)
+        }
+        // Knuckle creases.
+        for f in fingers.dropFirst().dropLast() {
+            var crease = Path()
+            crease.move(to: CGPoint(x: f.x * w - fw * 0.28, y: -0.36 * w))
+            crease.addQuadCurve(to: CGPoint(x: f.x * w + fw * 0.28, y: -0.36 * w),
+                                control: CGPoint(x: f.x * w, y: -0.32 * w))
+            h.stroke(crease, with: .color(outline.opacity(0.55)), lineWidth: 1)
         }
     }
 }

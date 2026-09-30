@@ -83,6 +83,39 @@ final class MoodTests: XCTestCase {
         XCTAssertGreaterThan(later.scaleY, 1.03, "leans up into the hand")
     }
 
+    func testHandComesDownStrokesAndGoesBackUp() {
+        XCTAssertNil(PetAnimator.hand(.awake, time: 100, since: 0))
+        XCTAssertNil(PetAnimator.hand(.sleepy, time: 100, since: 0))
+
+        let arriving = try! XCTUnwrap(PetAnimator.hand(.petted, time: 100, since: 100))
+        XCTAssertEqual(arriving.reach, 0, "starts up in the notch")
+        XCTAssertEqual(arriving.press, 0)
+
+        // Settled in: it presses and lifts once per stroke, and the pet
+        // squishes most when the hand presses hardest.
+        var presses = 0, pressing = false
+        var deepest = (press: 0.0, scaleY: 2.0)
+        var t = 100 + PetAnimator.strokePeriod
+        while t < 100 + 6 * PetAnimator.strokePeriod {
+            let hand = PetAnimator.hand(.petted, time: t, since: 100)!
+            XCTAssertEqual(hand.reach, 1)
+            XCTAssert((0...1).contains(hand.press))
+            XCTAssert(abs(hand.x) <= 0.2)
+            if hand.press > 0.5, !pressing { presses += 1 }
+            pressing = hand.press > 0.5
+            let pose = PetAnimator.pose(.petted, time: t, since: 100)
+            if hand.press > deepest.press { deepest = (hand.press, pose.scaleY) }
+            t += 0.01
+        }
+        XCTAssertEqual(presses, 5)
+        XCTAssertLessThan(deepest.scaleY, PetAnimator.pose(.petted, time: 101, since: 100).scaleY)
+
+        // Lifts away at the start of the afterglow, then it's gone.
+        let leaving = try! XCTUnwrap(PetAnimator.hand(.glowing, time: 200.1, since: 200))
+        XCTAssertLessThan(leaving.reach, 1)
+        XCTAssertNil(PetAnimator.hand(.glowing, time: 200.01 + PetAnimator.handReach, since: 200))
+    }
+
     func testIdleHopsAboutOncePerWindow() {
         var hops = 0, inAir = false
         var t = 0.0

@@ -18,6 +18,17 @@ final class PetModel: ObservableObject {
         var name: String
         /// Picks the sound it makes while petted.
         var species: Species
+        /// Where the top of the pet is across the picture, for the petting
+        /// hand to rest on (see `PetCutout.topEdge`). Flat for a framed photo.
+        var topEdge: [Double]
+
+        init(image: CGImage, isCutout: Bool, name: String, species: Species) {
+            self.image = image
+            self.isCutout = isCutout
+            self.name = name
+            self.species = species
+            topEdge = isCutout ? PetCutout.topEdge(image) : [0]
+        }
     }
 
     let store: PetStore

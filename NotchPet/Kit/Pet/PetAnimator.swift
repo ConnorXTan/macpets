@@ -22,6 +22,19 @@ public struct PetPose: Equatable {
     }
 }
 
+/// The petting hand drawn over the pet: where it is on the pet's head and
+/// how hard it is pressing, so the pet can squish under it.
+public struct HandPose: Equatable {
+    /// Across the head, as a fraction of the pet's width from its centre.
+    public var x: Double
+    /// 0 lifted clear, 1 pressing into the fur.
+    public var press: Double
+    /// 0 out of sight above (in the notch), 1 down on the pet's head.
+    public var reach: Double
+    /// Degrees, positive clockwise: the wrist trails the stroke.
+    public var rotation: Double
+}
+
 /// Procedural animation: a pure function of the activity and the clock, so a
 /// still photo gets a body without any per-pet rigging, and any frame can be
 /// reproduced in a test.
@@ -41,16 +54,17 @@ public enum PetAnimator {
             return awake(t, gloom: g)
 
         case .petted:
-            // Leaning up into the hand: taller and narrower, a quick happy
-            // wiggle, eased in so the change of posture reads as a response.
+            // Leaning up into the hand between strokes, squished down under
+            // each one and springing back, tilting with the stroke. Eased in
+            // so the change of posture reads as a response.
             let ease = smooth(min(1, age / 0.3))
-            let nuzzle = sin(2 * .pi * t / 0.9)
-            let wiggle = sin(2 * .pi * t / 0.55)
+            let stroke = strokePress(age)
+            let press = stroke.press * ease
             let base = awake(t, gloom: g)
-            return PetPose(scaleX: mix(base.scaleX, 0.965 - 0.01 * nuzzle, ease),
-                           scaleY: mix(base.scaleY, 1.055 + 0.02 * nuzzle, ease),
-                           rotation: mix(base.rotation, 5 * wiggle, ease),
-                           lift: mix(base.lift, 2, ease))
+            return PetPose(scaleX: mix(base.scaleX, 0.97 + 0.07 * press, ease),
+                           scaleY: mix(base.scaleY, 1.05 - 0.12 * press, ease),
+                           rotation: mix(base.rotation, 4 * stroke.glide, ease),
+                           lift: mix(base.lift, 2 - 2 * press, ease))
 
         case .glowing:
             // Little bounces that die away over the afterglow.
@@ -73,6 +87,42 @@ public enum PetAnimator {
                            lift: mix(base.lift, 0, ease),
                            opacity: mix(1, 0.9, ease))
         }
+    }
+
+    /// How long one stroke of the petting hand takes, there and back.
+    public static let strokePeriod = 1.3
+    /// How long the hand takes to come down from the notch, or go back up.
+    public static let handReach = 0.35
+
+    /// The petting hand while petted, and lifting away at the start of the
+    /// afterglow; nil when nobody is petting. `since` is when the activity
+    /// began, on the same clock as `time`.
+    public static func hand(_ activity: Mood.Activity, time t: Double, since: Double) -> HandPose? {
+        let age = max(0, t - since)
+        switch activity {
+        case .petted:
+            let stroke = strokePress(age)
+            let reach = smooth(min(1, age / handReach))
+            return HandPose(x: 0.2 * stroke.glide, press: stroke.press * reach, reach: reach,
+                            rotation: 6 * stroke.glide)
+        case .glowing where age < handReach:
+            return HandPose(x: 0, press: 0, reach: 1 - smooth(age / handReach), rotation: 0)
+        default:
+            return nil
+        }
+    }
+
+    /// One stroke: press down at the back of the head and glide forward
+    /// (the first 60%), then lift and slide back. `glide` runs -1 to 1 along
+    /// the head, `press` 0 to 1.
+    static func strokePress(_ age: Double) -> (glide: Double, press: Double) {
+        let p = (age / strokePeriod).truncatingRemainder(dividingBy: 1)
+        if p < 0.6 {
+            let k = p / 0.6
+            return (-1 + 2 * smooth(k), sin(.pi * k))
+        }
+        let k = (p - 0.6) / 0.4
+        return (1 - 2 * smooth(k), 0)
     }
 
     /// Idle: breathing, a slow sway, a blink-like squash every few seconds
