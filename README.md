@@ -46,6 +46,6 @@ The purrs are recordings from Wikimedia Commons, trimmed and level-matched:
 | Steady | [Cat Purring.ogg](https://commons.wikimedia.org/wiki/File:Cat_Purring.ogg) | Sgerbic | CC BY-SA 3.0 |
 | Gentle | [Purring cat.oga](https://commons.wikimedia.org/wiki/File:Purring_cat.oga) | Mysid | public domain |
 | Cozy | [Felis silvestris catus purrs.ogg](https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_purrs.ogg) | Tobias Puderer | CC BY-SA 3.0 |
-| Jupey | [Jupey purring.wav](https://commons.wikimedia.org/wiki/File:Jupey_purring.wav) | Pangea1962 | CC BY-SA 4.0 |
+| Sleepy | [Jupey purring.wav](https://commons.wikimedia.org/wiki/File:Jupey_purring.wav) | Pangea1962 | CC BY-SA 4.0 |
 
 The edited files in `NotchPet/Resources/Sounds` are shared under the same licenses.

@@ -55,7 +55,7 @@ public enum PurrSound: String, CaseIterable, Identifiable {
         case .sgerbic: return "Steady"
         case .mysid: return "Gentle"
         case .puderer: return "Cozy"
-        case .jupey: return "Jupey"
+        case .jupey: return "Sleepy"
         }
     }
 
