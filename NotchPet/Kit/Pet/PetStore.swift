@@ -1,7 +1,5 @@
 import CoreGraphics
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 
 /// What kind of animal Vision recognised in the imported photo. Vision only
 /// knows cats and dogs; everything else (and pets imported before detection
@@ -11,7 +9,7 @@ public enum Species: String, Codable, CaseIterable {
 }
 
 /// One imported pet: a cut-out image on disk plus a name.
-public struct Pet: Codable, Equatable, Identifiable {
+public struct Pet: Codable, Equatable, Identifiable, LibraryItem {
     public var id: UUID
     public var name: String
     public var created: Date
@@ -45,37 +43,27 @@ public struct Pet: Codable, Equatable, Identifiable {
 /// reloaded from it, so a pet deleted in Finder just disappears.
 @MainActor
 public final class PetStore: ObservableObject {
-    public enum Error: Swift.Error, Equatable {
-        case encode
-        case notFound
-    }
+    public typealias Error = LibraryError
 
     @Published public private(set) var pets: [Pet] = []
 
-    public let directory: URL
+    public var directory: URL { files.directory }
+    private let files: LibraryFolder
 
     /// `~/Library/Application Support/NotchPet/pets`, or
     /// `$NOTCHPET_PETS_DIR` for development.
     public nonisolated static var defaultDirectory: URL {
-        if let dir = ProcessInfo.processInfo.environment["NOTCHPET_PETS_DIR"], !dir.isEmpty {
-            return URL(fileURLWithPath: dir, isDirectory: true)
-        }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appendingPathComponent("NotchPet/pets", isDirectory: true)
+        LibraryFolder.defaultDirectory("pets", override: "NOTCHPET_PETS_DIR")
     }
 
     public init(directory: URL = PetStore.defaultDirectory) {
-        self.directory = directory
+        files = LibraryFolder(directory: directory, metadata: "pet.json")
         reload()
     }
 
-    public func folder(for id: UUID) -> URL {
-        directory.appendingPathComponent(id.uuidString, isDirectory: true)
-    }
+    public func folder(for id: UUID) -> URL { files.folder(for: id) }
 
-    public func imageURL(for id: UUID) -> URL {
-        folder(for: id).appendingPathComponent("image.png")
-    }
+    public func imageURL(for id: UUID) -> URL { files.imageURL(for: id) }
 
     public func pet(_ id: UUID?) -> Pet? {
         guard let id else { return nil }
@@ -85,65 +73,30 @@ public final class PetStore: ObservableObject {
     /// Reads every pet folder. Folders without a readable `pet.json` or
     /// `image.png` are skipped, not deleted.
     public func reload() {
-        let fm = FileManager.default
-        let folders = (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        let decoder = JSONDecoder()
-        pets = folders.compactMap { folder in
-            guard let data = try? Data(contentsOf: folder.appendingPathComponent("pet.json")),
-                  let pet = try? decoder.decode(Pet.self, from: data),
-                  fm.fileExists(atPath: imageURL(for: pet.id).path)
-            else { return nil }
-            return pet
-        }
-        .sorted { $0.created < $1.created }
+        pets = files.load()
     }
 
     /// Saves a new pet and returns it.
     @discardableResult
     public func add(image: CGImage, name: String, isCutout: Bool, species: Species = .unknown) throws -> Pet {
         let pet = Pet(name: name, isCutout: isCutout, species: species)
-        let folder = folder(for: pet.id)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        guard let png = Self.pngData(image) else { throw Error.encode }
-        try png.write(to: imageURL(for: pet.id), options: .atomic)
-        try write(pet)
+        try files.add(pet, image: image)
         reload()
         return pet
     }
 
     public func rename(_ id: UUID, to name: String) throws {
-        guard var pet = pet(id) else { throw Error.notFound }
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        pet.name = trimmed.isEmpty ? pet.name : trimmed
-        try write(pet)
+        guard let pet = pet(id) else { throw Error.notFound }
+        try files.rename(pet, to: name)
         reload()
     }
 
     public func delete(_ id: UUID) throws {
-        let folder = folder(for: id)
-        guard FileManager.default.fileExists(atPath: folder.path) else { throw Error.notFound }
-        try FileManager.default.removeItem(at: folder)
+        try files.delete(id)
         reload()
     }
 
-    public func image(for id: UUID) -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(imageURL(for: id) as CFURL, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil)
-    }
-
-    private func write(_ pet: Pet) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(pet).write(to: folder(for: pet.id).appendingPathComponent("pet.json"), options: .atomic)
-    }
-
-    static func pngData(_ image: CGImage) -> Data? {
-        let data = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(dest, image, nil)
-        guard CGImageDestinationFinalize(dest) else { return nil }
-        return data as Data
-    }
+    public func image(for id: UUID) -> CGImage? { files.image(for: id) }
 
     /// A new pet's name: the animal Vision recognised, until it is renamed.
     public nonisolated static func defaultName(for species: Species) -> String {

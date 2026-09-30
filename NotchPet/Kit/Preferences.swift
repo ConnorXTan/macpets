@@ -99,6 +99,8 @@ public enum Preferences {
     public static let dogSoundKey = "dogSound"
     public static let pointerPettingKey = "pointerPetting"
     public static let activePetKey = "activePet"
+    /// The petting hand: "" for none, "emoji", or a captured hand's UUID.
+    public static let handKey = "hand"
     public static let moodKey = "mood"
     public static let petHeightKey = "petHeight"
     /// Where the pet was dragged to, "x,y" of its feet; empty under the notch.
@@ -116,6 +118,7 @@ public enum Preferences {
             pointerPettingKey: false,
             petHeightKey: 100.0,
             petPositionKey: "",
+            handKey: "",
         ])
     }
 
@@ -165,6 +168,13 @@ public enum Preferences {
     public static var activePet: UUID? {
         get { UserDefaults.standard.string(forKey: activePetKey).flatMap(UUID.init(uuidString:)) }
         set { UserDefaults.standard.set(newValue?.uuidString, forKey: activePetKey) }
+    }
+
+    /// The hand that strokes the pet, as chosen; no hand until one is.
+    /// Check it against the library with `HandStore.resolve`.
+    public static var hand: HandChoice {
+        get { HandChoice(rawValue: UserDefaults.standard.string(forKey: handKey) ?? "") }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: handKey) }
     }
 
     public static func loadMood(now: Date = Date()) -> Mood {

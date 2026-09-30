@@ -14,13 +14,23 @@ struct PetView: View {
         /// Seconds on the drawing clock when `activity` began.
         var activitySince: Double
         var gloom: Double
+        /// The hand that strokes the pet while it is petted; nil for none.
+        var hand: HandLook?
+    }
+
+    /// What the petting hand looks like: the built-in emoji, or a captured
+    /// cut-out with its fingertips at the bottom centre.
+    enum HandLook {
+        case emoji
+        case image(CGImage)
     }
 
     var body: some View {
         TimelineView(.animation) { timeline in
             Canvas { ctx, size in
                 let state = State(sprite: model.sprite, activity: model.activity,
-                                  activitySince: model.activitySince, gloom: model.gloom)
+                                  activitySince: model.activitySince, gloom: model.gloom,
+                                  hand: model.hand)
                 Self.draw(in: &ctx, size: size, at: timeline.date.timeIntervalSinceReferenceDate,
                           state: state, floaters: &model.floaters, petHeight: petHeight)
             }
@@ -118,12 +128,12 @@ struct PetView: View {
         }
         Self.gloomLines(&body, rect: rect, gloom: gloom, at: t)
 
-        if let hand = PetAnimator.hand(state.activity, time: t, since: state.activitySince) {
+        if let look = state.hand, let hand = PetAnimator.hand(state.activity, time: t, since: state.activitySince) {
             // Rest on the pet's own outline under the hand, not its box.
             let across = 0.5 + hand.x
             let edge = PetCutout.top(of: sprite.topEdge, from: across - 0.15, to: across + 0.15)
             let top = feet.y - pose.lift - pet.height * pose.scaleY * (1 - edge)
-            Self.hand(&ctx, hand, pet: pet, headX: feet.x, top: top)
+            Self.hand(&ctx, hand, look: look, pet: pet, headX: feet.x, top: top)
         }
 
         // Hearts while petted, z's while asleep.
@@ -145,20 +155,48 @@ struct PetView: View {
     }
 
     /// A hand stroking the pet, the on-screen twin of the one over the
-    /// sensor: for now the palm-down hand emoji, a placeholder. It rests just
-    /// below `top` (the pet's outline under the hand) and sinks a little as it
-    /// presses; it drops in and fades in as it arrives, and lifts and fades
-    /// out as it leaves.
-    private static func hand(_ ctx: inout GraphicsContext, _ hand: HandPose, pet: CGSize,
+    /// sensor: the palm-down hand emoji, or a captured hand. Its fingertips
+    /// rest just below `top` (the pet's outline under the hand) and sink a
+    /// little as it presses; it drops in and fades in as it arrives, and
+    /// lifts and fades out as it leaves.
+    private static func hand(_ ctx: inout GraphicsContext, _ hand: HandPose, look: HandLook, pet: CGSize,
                              headX: Double, top: Double) {
-        let size = min(pet.height, 1.2 * pet.width) * 0.75
-        let rest = top + pet.height * 0.16 + 4 * hand.press
-        let contact = CGPoint(x: headX + hand.x * pet.width, y: rest - (1 - hand.reach) * 0.8 * size)
+        let size = handSize(look, pet: pet)
+        // The emoji's glyph has room under its fingers, so it sinks deeper
+        // to look the same; a cut-out's fingertips are its bottom edge.
+        let sink: Double
+        switch look {
+        case .emoji: sink = 0.16
+        case .image: sink = 0.05
+        }
+        let rest = top + pet.height * sink + 4 * hand.press
+        let contact = CGPoint(x: headX + hand.x * pet.width, y: rest - (1 - hand.reach) * 0.8 * size.height)
         var h = ctx
         h.opacity = hand.reach
         h.translateBy(x: contact.x, y: contact.y)
         h.rotate(by: .degrees(hand.rotation))
         h.addFilter(.shadow(color: .black.opacity(0.28), radius: 3, y: 2))
-        h.draw(h.resolve(Text("\u{1FAF3}").font(.system(size: size))), at: .zero, anchor: .bottom)
+        switch look {
+        case .emoji:
+            h.draw(h.resolve(Text("\u{1FAF3}").font(.system(size: size.height))), at: .zero, anchor: .bottom)
+        case .image(let image):
+            // Fingertips (the bottom centre) on the contact point.
+            h.draw(Image(decorative: image, scale: 1),
+                   in: CGRect(x: -size.width / 2, y: -size.height, width: size.width, height: size.height))
+        }
+    }
+
+    /// The hand's size: for the emoji its font size (as the height), for a
+    /// captured hand about 0.8 of the pet tall, but no wider than the pet.
+    private static func handSize(_ look: HandLook, pet: CGSize) -> CGSize {
+        switch look {
+        case .emoji:
+            let size = min(pet.height, 1.2 * pet.width) * 0.75
+            return CGSize(width: size, height: size)
+        case .image(let image):
+            let aspect = Double(image.width) / Double(max(1, image.height))
+            let height = min(0.8 * pet.height, pet.width / max(aspect, 0.01))
+            return CGSize(width: height * aspect, height: height)
+        }
     }
 }

@@ -36,7 +36,7 @@ struct SettingsView: View {
                 Group {
                     switch tab {
                     case .general: GeneralRoom(model: model)
-                    case .pets: PetsRoom(model: model, store: model.store)
+                    case .pets: PetsRoom(model: model, store: model.store, hands: model.hands)
                     case .sensor: SensorRoom(sensor: model.sensor)
                     }
                 }
@@ -264,8 +264,11 @@ private struct GeneralRoom: View {
 private struct PetsRoom: View {
     @ObservedObject var model: PetModel
     @ObservedObject var store: PetStore
+    @ObservedObject var hands: HandStore
+    @AppStorage(Preferences.handKey) private var handPreference = ""
     @State private var dropTargeted = false
     @State private var renaming: Pet?
+    @State private var renamingHand: Hand?
     @State private var newName = ""
 
     private let columns = [GridItem(.adaptive(minimum: 132), spacing: 12)]
@@ -273,10 +276,10 @@ private struct PetsRoom: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             LazyVGrid(columns: columns, spacing: 12) {
-                PetTile(image: DefaultPetImage.shared, name: DefaultPet.name, detail: "The original",
+                PetTile(art: .image(DefaultPetImage.shared), name: DefaultPet.name, detail: "The original",
                         selected: model.activePetID == nil) { model.choose(nil) }
                 ForEach(store.pets) { pet in
-                    PetTile(image: store.image(for: pet.id), name: pet.name,
+                    PetTile(art: .image(store.image(for: pet.id)), name: pet.name,
                             detail: Self.detail(for: pet),
                             selected: model.activePetID == pet.id) { model.choose(pet.id) }
                         .contextMenu {
@@ -304,6 +307,8 @@ private struct PetsRoom: View {
                     .font(Theme.rounded(12))
                     .foregroundStyle(Theme.inkSoft)
             }
+
+            handPicker.padding(.top, 10)
         }
         .alert("Rename \(renaming?.name ?? "")", isPresented: Binding(get: { renaming != nil },
                                                                      set: { if !$0 { renaming = nil } })) {
@@ -313,6 +318,51 @@ private struct PetsRoom: View {
                 renaming = nil
             }
             Button("Cancel", role: .cancel) { renaming = nil }
+        }
+        .alert("Rename \(renamingHand?.name ?? "")",
+               isPresented: Binding(get: { renamingHand != nil }, set: { if !$0 { renamingHand = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Rename") {
+                if let hand = renamingHand { model.renameHand(hand.id, to: newName) }
+                renamingHand = nil
+            }
+            Button("Cancel", role: .cancel) { renamingHand = nil }
+        }
+    }
+
+    /// Which hand strokes the pet while it is petted: none, the emoji, or
+    /// one of yours from the camera.
+    private var handPicker: some View {
+        // Read the stored string so the tiles follow the preference.
+        let chosen = hands.resolve(HandChoice(rawValue: handPreference))
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Hand")
+                .font(Theme.rounded(13, .semibold))
+                .foregroundStyle(Theme.inkSoft)
+            LazyVGrid(columns: columns, spacing: 12) {
+                PetTile(art: .symbol("hand.raised.slash"), name: "No hand", detail: "Just the pet",
+                        selected: chosen == .none, selectedDetail: "Stroking") { model.chooseHand(.none) }
+                PetTile(art: .emoji("\u{1FAF3}"), name: "Emoji", detail: "Built in",
+                        selected: chosen == .emoji, selectedDetail: "Stroking") { model.chooseHand(.emoji) }
+                ForEach(hands.hands) { hand in
+                    PetTile(art: .image(hands.image(for: hand.id)), name: hand.name, detail: "From the camera",
+                            selected: chosen == .captured(hand.id), selectedDetail: "Stroking") {
+                        model.chooseHand(.captured(hand.id))
+                    }
+                    .contextMenu {
+                        Button("Rename…") {
+                            newName = hand.name
+                            renamingHand = hand
+                        }
+                        Button("Delete \(hand.name)", role: .destructive) { model.deleteHand(hand.id) }
+                    }
+                }
+                AdoptTile(importing: false, targeted: false, symbol: "camera.fill", title: "Add your hand",
+                          detail: "with the camera") { model.captureHand() }
+            }
+            Text("A hand appears and strokes your pet while you pet it.")
+                .font(Theme.rounded(12))
+                .foregroundStyle(Theme.inkSoft)
         }
     }
 
@@ -332,11 +382,21 @@ private enum DefaultPetImage {
     static let shared = DefaultPet.image(size: 240)
 }
 
+/// A pet, or a hand, to choose: its picture on a peach card, its name, and
+/// a berry heart on the one in use.
 private struct PetTile: View {
-    let image: CGImage?
+    enum Art {
+        case image(CGImage?)
+        case emoji(String)
+        case symbol(String)
+    }
+
+    let art: Art
     let name: String
     let detail: String
     let selected: Bool
+    /// The line under the name on the chosen tile.
+    var selectedDetail = "Under the notch"
     let choose: () -> Void
 
     var body: some View {
@@ -344,14 +404,21 @@ private struct PetTile: View {
             VStack(spacing: 8) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.wash)
-                    if let image {
+                    switch art {
+                    case .image(let image?):
                         Image(decorative: image, scale: 1)
                             .resizable()
                             .interpolation(.high)
                             .scaledToFit()
                             .padding(10)
-                    } else {
+                    case .image(nil):
                         Image(systemName: "questionmark").foregroundStyle(Theme.inkSoft)
+                    case .emoji(let emoji):
+                        Text(emoji).font(.system(size: 52))
+                    case .symbol(let symbol):
+                        Image(systemName: symbol)
+                            .font(.system(size: 30, weight: .medium))
+                            .foregroundStyle(Theme.inkSoft)
                     }
                 }
                 .frame(height: 96)
@@ -368,7 +435,7 @@ private struct PetTile: View {
                 }
                 VStack(spacing: 1) {
                     Text(name).font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
-                    Text(selected ? "Under the notch" : detail)
+                    Text(selected ? selectedDetail : detail)
                         .font(Theme.rounded(11)).foregroundStyle(selected ? Theme.berry : Theme.inkSoft)
                 }
             }
@@ -380,13 +447,17 @@ private struct PetTile: View {
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(selected ? "\(name), under the notch" : name)
+        .accessibilityLabel(selected ? "\(name), \(selectedDetail.lowercased())" : name)
     }
 }
 
+/// The dashed "add one" tile at the end of a grid.
 private struct AdoptTile: View {
     let importing: Bool
     let targeted: Bool
+    var symbol = "plus.circle.fill"
+    var title = "Add from a photo"
+    var detail = "or drop one here"
     let adopt: () -> Void
 
     var body: some View {
@@ -396,16 +467,16 @@ private struct AdoptTile: View {
                     if importing {
                         ProgressView().controlSize(.small)
                     } else {
-                        Image(systemName: targeted ? "arrow.down.circle.fill" : "plus.circle.fill")
+                        Image(systemName: targeted ? "arrow.down.circle.fill" : symbol)
                             .font(.system(size: 30))
                             .foregroundStyle(Theme.berry)
                     }
                 }
                 .frame(height: 96)
                 VStack(spacing: 1) {
-                    Text(importing ? "Cutting out…" : "Add from a photo")
+                    Text(importing ? "Cutting out…" : title)
                         .font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink)
-                    Text(importing ? "Lifting them off the background" : "or drop one here")
+                    Text(importing ? "Lifting them off the background" : detail)
                         .font(Theme.rounded(11)).foregroundStyle(Theme.inkSoft)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }

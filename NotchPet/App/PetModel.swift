@@ -32,10 +32,13 @@ final class PetModel: ObservableObject {
     }
 
     let store: PetStore
+    let hands: HandStore
     let sensor: LightSensor
     let purr = Purr()
 
     @Published private(set) var sprite: Sprite
+    /// The hand drawn stroking the pet while petted; nil for none.
+    @Published private(set) var hand: PetView.HandLook?
     @Published private(set) var activity: Mood.Activity = .awake
     @Published private(set) var happiness: Double
     @Published private(set) var moodLabel: String
@@ -65,12 +68,15 @@ final class PetModel: ObservableObject {
     private var lastSave = Date()
     private var timer: Timer?
     private var applied: (sensor: Bool, sensitivity: Sensitivity)?
+    /// The hand preference `hand` was loaded for.
+    private var appliedHand: HandChoice?
 
     /// The steady clock the animation runs on.
     static var clock: Double { Date().timeIntervalSinceReferenceDate }
 
-    init(store: PetStore? = nil) {
+    init(store: PetStore? = nil, hands: HandStore? = nil) {
         self.store = store ?? PetStore()
+        self.hands = hands ?? HandStore()
         self.sensor = LightSensor(config: Preferences.sensitivity.config)
         let mood = Preferences.loadMood()
         self.mood = mood
@@ -78,6 +84,7 @@ final class PetModel: ObservableObject {
         self.moodLabel = mood.label
         self.sprite = Self.defaultSprite
         loadSprite()
+        loadHand()
     }
 
     // MARK: Lifecycle
@@ -105,6 +112,7 @@ final class PetModel: ObservableObject {
 
     /// Picks up changes made through `@AppStorage` in the menu or Settings.
     func applyPreferences() {
+        if Preferences.hand != appliedHand { loadHand() }
         let wanted = (sensor: Preferences.sensorEnabled, sensitivity: Preferences.sensitivity)
         guard applied.map({ $0.sensor != wanted.sensor || $0.sensitivity != wanted.sensitivity }) ?? true else { return }
         applied = wanted
@@ -239,6 +247,49 @@ final class PetModel: ObservableObject {
 
     private static var defaultSprite: Sprite {
         Sprite(image: DefaultPet.image()!, isCutout: true, name: DefaultPet.name, species: DefaultPet.species)
+    }
+
+    // MARK: The hand library
+
+    /// The hand chosen, or none if it has since been deleted.
+    var handChoice: HandChoice { hands.resolve(Preferences.hand) }
+
+    func chooseHand(_ choice: HandChoice) {
+        Preferences.hand = choice
+        loadHand()
+    }
+
+    func renameHand(_ id: UUID, to name: String) {
+        try? hands.rename(id, to: name)
+    }
+
+    func deleteHand(_ id: UUID) {
+        try? hands.delete(id)
+        if Preferences.hand == .captured(id) { Preferences.hand = .none }
+        loadHand()
+    }
+
+    /// Opens the camera to capture the user's hand, then saves the cut-out
+    /// to the library and makes it the petting hand.
+    func captureHand() {
+        HandCaptureWindow.present { [weak self] image in
+            guard let self, let image else { return }
+            do {
+                let hand = try self.hands.add(image: image, name: self.hands.nextName())
+                self.chooseHand(.captured(hand.id))
+            } catch {
+                self.importError = "Couldn't save the hand: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func loadHand() {
+        appliedHand = Preferences.hand
+        switch handChoice {
+        case .none: hand = nil
+        case .emoji: hand = .emoji
+        case .captured(let id): hand = hands.image(for: id).map { .image($0) }
+        }
     }
 
     // MARK: Launch at login

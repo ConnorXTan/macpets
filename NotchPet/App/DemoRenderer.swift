@@ -124,7 +124,7 @@ enum DemoRenderer {
             if index > 0 { since = start + Double(frame) / Double(fps) }
             segments.append(["activity": segment.activity.rawValue, "from": frame, "to": frame + count - 1])
             let state = PetView.State(sprite: clip.sprite, activity: segment.activity,
-                                      activitySince: since, gloom: clip.gloom)
+                                      activitySince: since, gloom: clip.gloom, hand: .emoji)
             for _ in 0..<count {
                 let t = start + Double(frame) / Double(fps)
                 let view = Canvas { ctx, size in
@@ -182,7 +182,7 @@ enum DemoRenderer {
     private static func renderSettings(dog: PetModel.Sprite?, mine: (pet: Pet, image: CGImage)?, to url: URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notchpet-demo-pets-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let store = PetStore(directory: dir)
+        let store = PetStore(directory: dir.appendingPathComponent("pets"))
         if let mine {
             // Pets imported before species detection don't know theirs.
             let species = mine.pet.species != .unknown ? mine.pet.species
@@ -195,7 +195,7 @@ enum DemoRenderer {
         // The argument domain is volatile: it outranks the saved tab and is never written.
         UserDefaults.standard.setVolatileDomain(["settingsTab": SettingsView.Tab.pets.rawValue],
                                                 forName: UserDefaults.argumentDomain)
-        let model = PetModel(store: store)
+        let model = PetModel(store: store, hands: HandStore(directory: dir.appendingPathComponent("hands")))
         let view = SettingsView(model: model)
         // ImageRenderer leaves the ScrollView (an NSScrollView) empty, so the
         // window is laid out off screen and its views asked to draw instead.
