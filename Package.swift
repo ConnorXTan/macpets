@@ -29,7 +29,7 @@ let package = Package(
             path: ".",
             exclude: [
                 "NotchPet", "tests", "tools", "docs", "examples",
-                "build", "Makefile", "README.md", "LICENSE", ".github",
+                "build", "demo", "Makefile", "README.md", "LICENSE", ".github",
                 "src/main.c", "src/ui.c", "src/glow.c", "src/overlay_macos.m",
                 "src/action.c", "src/mediakey_macos.m", "src/config.c",
             ],
