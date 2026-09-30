@@ -177,4 +177,16 @@ final class MoodTests: XCTestCase {
         XCTAssertEqual(PetAnimator.pose(.awake, time: 3, since: 0, gloom: 0),
                        PetAnimator.pose(.awake, time: 3, since: 0), "no gloom, no change")
     }
+
+    func testStillPetOnlyMovesWhenPetted() {
+        for activity in [Mood.Activity.awake, .sleepy] {
+            let first = PetAnimator.pose(activity, time: 0, since: 0, still: true)
+            for t in stride(from: 0.0, to: 60, by: 0.05) {
+                XCTAssertEqual(PetAnimator.pose(activity, time: t, since: 0, still: true), first,
+                               "\(activity) frozen at t=\(t)")
+            }
+        }
+        XCTAssertNotEqual(PetAnimator.pose(.petted, time: 100.5, since: 100, still: true),
+                          PetAnimator.pose(.petted, time: 101, since: 100, still: true), "still strokes")
+    }
 }

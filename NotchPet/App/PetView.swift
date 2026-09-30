@@ -6,6 +6,7 @@ import SwiftUI
 struct PetView: View {
     @ObservedObject var model: PetModel
     let petHeight: Double
+    @AppStorage(Preferences.stillKey) private var still = false
 
     /// What a frame is drawn from, other than the clock and the particles.
     struct State {
@@ -16,6 +17,8 @@ struct PetView: View {
         var gloom: Double
         /// The hand that strokes the pet while it is petted; nil for none.
         var hand: HandLook?
+        /// Only moves while petted; see `Preferences.stillKey`.
+        var still = false
     }
 
     /// What the petting hand looks like: the built-in emoji, or a captured
@@ -30,7 +33,7 @@ struct PetView: View {
             Canvas { ctx, size in
                 let state = State(sprite: model.sprite, activity: model.activity,
                                   activitySince: model.activitySince, gloom: model.gloom,
-                                  hand: model.hand)
+                                  hand: model.hand, still: still)
                 Self.draw(in: &ctx, size: size, at: timeline.date.timeIntervalSinceReferenceDate,
                           state: state, floaters: &model.floaters, petHeight: petHeight)
             }
@@ -94,7 +97,11 @@ struct PetView: View {
         let sprite = state.sprite
         let (pet, feet) = layout(sprite.image, in: size, petHeight: petHeight)
         let gloom = state.gloom
-        let pose = PetAnimator.pose(state.activity, time: t, since: state.activitySince, gloom: gloom)
+        let pose = PetAnimator.pose(state.activity, time: t, since: state.activitySince, gloom: gloom,
+                                    still: state.still)
+        // A still pet's gloom lines hang motionless too, unless it is petted.
+        let idle = state.activity == .awake || state.activity == .sleepy
+        let lineClock = state.still && idle ? 0 : t
 
         var body = ctx
         body.opacity = pose.opacity
@@ -126,7 +133,7 @@ struct PetView: View {
             Self.shade(&photo, rect: rect, gloom: gloom)
             body.stroke(frame, with: .color(.white.opacity(0.85)), lineWidth: 3)
         }
-        Self.gloomLines(&body, rect: rect, gloom: gloom, at: t)
+        Self.gloomLines(&body, rect: rect, gloom: gloom, at: lineClock)
 
         if let look = state.hand, let hand = PetAnimator.hand(state.activity, time: t, since: state.activitySince) {
             // Rest on the pet's own outline under the hand, not its box.
@@ -139,7 +146,7 @@ struct PetView: View {
         // Hearts while petted, z's while asleep.
         let emitting: Floaters.Kind? = switch state.activity {
         case .petted: .heart
-        case .sleepy: .zee
+        case .sleepy where !state.still: .zee
         default: nil
         }
         floaters.tick(at: t, emitting: emitting)

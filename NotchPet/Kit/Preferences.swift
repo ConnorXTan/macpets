@@ -98,6 +98,9 @@ public enum Preferences {
     public static let purrSoundKey = "purrSound"
     public static let dogSoundKey = "dogSound"
     public static let pointerPettingKey = "pointerPetting"
+    /// The pet holds still unless it is being petted: no idle breathing,
+    /// swaying, hopping or dozing off.
+    public static let stillKey = "still"
     public static let activePetKey = "activePet"
     /// The petting hand: "" for none, "emoji", or a captured hand's UUID.
     public static let handKey = "hand"
@@ -116,6 +119,7 @@ public enum Preferences {
             purrSoundKey: PurrSound.sgerbic.rawValue,
             dogSoundKey: DogSound.pant.rawValue,
             pointerPettingKey: false,
+            stillKey: false,
             petHeightKey: 100.0,
             petPositionKey: "",
             handKey: "",
@@ -141,6 +145,7 @@ public enum Preferences {
         species.pettingSound(purr: purrSound, dog: dogSound)
     }
     public static var pointerPetting: Bool { UserDefaults.standard.bool(forKey: pointerPettingKey) }
+    public static var still: Bool { UserDefaults.standard.bool(forKey: stillKey) }
 
     public static var sensitivity: Sensitivity {
         Sensitivity(rawValue: UserDefaults.standard.string(forKey: sensitivityKey) ?? "") ?? .normal

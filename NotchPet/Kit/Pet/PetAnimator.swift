@@ -45,13 +45,16 @@ public enum PetAnimator {
     ///     easing in and out of it.
     ///   - gloom: `Mood.gloom`; a lonely pet slumps, breathes slowly and
     ///     stops hopping, whatever it is doing.
+    ///   - still: the pet only moves while petted and in the afterglow;
+    ///     idle or asleep it stands frozen (still slumped if gloomy).
     public static func pose(_ activity: Mood.Activity, time t: Double, since: Double,
-                            gloom: Double = 0) -> PetPose {
+                            gloom: Double = 0, still: Bool = false) -> PetPose {
         let age = max(0, t - since)
         let g = min(1, max(0, gloom))
+        let awake = { (t: Double, g: Double) in still ? rest(gloom: g) : Self.awake(t, gloom: g) }
         switch activity {
         case .awake:
-            return awake(t, gloom: g)
+            return awake(t, g)
 
         case .petted:
             // Leaning up into the hand between strokes, squished down under
@@ -60,7 +63,7 @@ public enum PetAnimator {
             let ease = smooth(min(1, age / 0.3))
             let stroke = strokePress(age)
             let press = stroke.press * ease
-            let base = awake(t, gloom: g)
+            let base = awake(t, g)
             return PetPose(scaleX: mix(base.scaleX, 0.97 + 0.07 * press, ease),
                            scaleY: mix(base.scaleY, 1.05 - 0.12 * press, ease),
                            rotation: mix(base.rotation, 4 * stroke.glide, ease),
@@ -70,17 +73,20 @@ public enum PetAnimator {
             // Little bounces that die away over the afterglow.
             let fade = max(0, 1 - age / Mood.afterglow)
             let bounce = abs(sin(2 * .pi * t / 0.7))
-            let base = awake(t, gloom: g)
+            let base = awake(t, g)
             return PetPose(scaleX: base.scaleX + 0.02 * fade * (1 - bounce),
                            scaleY: base.scaleY - 0.03 * fade * (1 - bounce),
                            rotation: base.rotation + 2.5 * fade * sin(2 * .pi * t / 1.4),
                            lift: base.lift + 5 * fade * bounce)
 
+        case .sleepy where still:
+            return awake(t, g)
+
         case .sleepy:
             // Curled up: lower, slow deep breaths, slightly dimmed, eased in.
             let ease = smooth(min(1, age / 1.5))
             let breath = sin(2 * .pi * t / 5)
-            let base = awake(t, gloom: g)
+            let base = awake(t, g)
             return PetPose(scaleX: mix(base.scaleX, 1.03 - 0.008 * breath, ease),
                            scaleY: mix(base.scaleY, 0.93 + 0.025 * breath, ease),
                            rotation: mix(base.rotation, -3, ease),
@@ -157,6 +163,12 @@ public enum PetAnimator {
             pose.scaleX += 0.05 * squash - 0.02 * air
         }
         return pose
+    }
+
+    /// Standing perfectly still, slumped by `gloom`: `awake` with its
+    /// motion taken out.
+    static func rest(gloom g: Double) -> PetPose {
+        PetPose(scaleX: 1 + 0.025 * g, scaleY: 1 - 0.06 * g, rotation: -4 * g)
     }
 
     /// A stable pseudo-random number in [0, 1) for a window index.

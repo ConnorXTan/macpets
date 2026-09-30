@@ -167,6 +167,7 @@ private struct GeneralRoom: View {
     @AppStorage(Preferences.dogSoundKey) private var dogSound = DogSound.pant.rawValue
     @AppStorage(Preferences.petHeightKey) private var petHeight = 100.0
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
+    @AppStorage(Preferences.stillKey) private var still = false
 
     /// A dog pants rather than purrs; the sound rows follow the active pet.
     private var isDog: Bool { model.sprite.species == .dog }
@@ -188,6 +189,11 @@ private struct GeneralRoom: View {
                         Image(systemName: "pawprint.fill").font(.system(size: 15))
                     }
                     .foregroundStyle(Theme.inkSoft)
+                }
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "pause.circle", title: "Only move when petted",
+                        caption: "No idle breathing, hopping or dozing off.") {
+                    Toggle("", isOn: $still).labelsHidden().toggleStyle(.switch)
                 }
                 Divider().overlay(Theme.line)
                 RoomRow(symbol: "hand.draw", title: "Place",
