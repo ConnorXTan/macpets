@@ -16,6 +16,8 @@ final class PetModel: ObservableObject {
         var image: CGImage
         var isCutout: Bool
         var name: String
+        /// Picks the sound it makes while petted.
+        var species: Species
     }
 
     let store: PetStore
@@ -123,7 +125,7 @@ final class PetModel: ObservableObject {
 
         let previewing = now < purrPreviewUntil
         if previewing || (Preferences.purr && activity == .petted && Preferences.showPet) {
-            purr.start(volume: Preferences.purrVolume, sound: Preferences.purrSound)
+            purr.start(volume: Preferences.purrVolume, sound: Preferences.pettingSound(for: sprite.species))
         } else {
             purr.stop()
         }
@@ -153,8 +155,9 @@ final class PetModel: ObservableObject {
         pointerPetting = now.timeIntervalSince(lastStroke) < 0.5
     }
 
-    /// A moment of purr at the current volume and sound, so the volume
-    /// slider and sound picker can be heard while they change.
+    /// A moment of the petting sound at the current volume, for the active
+    /// pet's species, so the volume slider and sound picker can be heard
+    /// while they change.
     func previewPurr() {
         purrPreviewUntil = Date().addingTimeInterval(1.2)
     }
@@ -217,14 +220,14 @@ final class PetModel: ObservableObject {
 
     private func loadSprite() {
         if let pet = store.pet(Preferences.activePet), let image = store.image(for: pet.id) {
-            sprite = Sprite(image: image, isCutout: pet.isCutout, name: pet.name)
+            sprite = Sprite(image: image, isCutout: pet.isCutout, name: pet.name, species: pet.species)
         } else {
             sprite = Self.defaultSprite
         }
     }
 
     private static var defaultSprite: Sprite {
-        Sprite(image: DefaultPet.image()!, isCutout: true, name: DefaultPet.name)
+        Sprite(image: DefaultPet.image()!, isCutout: true, name: DefaultPet.name, species: DefaultPet.species)
     }
 
     // MARK: Launch at login

@@ -164,8 +164,12 @@ private struct GeneralRoom: View {
     @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = false
     @AppStorage(Preferences.purrVolumeKey) private var purrVolume = 0.5
     @AppStorage(Preferences.purrSoundKey) private var purrSound = PurrSound.sgerbic.rawValue
+    @AppStorage(Preferences.dogSoundKey) private var dogSound = DogSound.pant.rawValue
     @AppStorage(Preferences.petHeightKey) private var petHeight = 100.0
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
+
+    /// A dog pants rather than purrs; the sound rows follow the active pet.
+    private var isDog: Bool { model.sprite.species == .dog }
 
     var body: some View {
         VStack(spacing: 14) {
@@ -201,12 +205,13 @@ private struct GeneralRoom: View {
                     Toggle("", isOn: $pointerPetting).labelsHidden().toggleStyle(.switch)
                 }
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "waveform", title: "Purr while petted",
-                        caption: "A soft rumble, only while a hand is on them.") {
+                RoomRow(symbol: "waveform", title: isDog ? "Sounds while petted" : "Purr while petted",
+                        caption: isDog ? "Happy dog noises, only while a hand is on them."
+                                       : "A soft rumble, only while a hand is on them.") {
                     Toggle("", isOn: $purr).labelsHidden().toggleStyle(.switch)
                 }
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "speaker.wave.2.fill", title: "Purr volume",
+                RoomRow(symbol: "speaker.wave.2.fill", title: isDog ? "Volume" : "Purr volume",
                         caption: "\(Int((purrVolume * 100).rounded()))%") {
                     HStack(spacing: 8) {
                         Image(systemName: "speaker.fill").font(.system(size: 10))
@@ -220,11 +225,20 @@ private struct GeneralRoom: View {
                 .disabled(!purr)
                 .opacity(purr ? 1 : 0.5)
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "music.note", title: "Purr sound",
-                        caption: "Four real cats to choose from.") {
-                    Picker("", selection: Binding(get: { purrSound },
-                                                  set: { purrSound = $0; model.previewPurr() })) {
-                        ForEach(PurrSound.allCases) { Text($0.label).tag($0.rawValue) }
+                RoomRow(symbol: "music.note", title: isDog ? "Dog sound" : "Purr sound",
+                        caption: isDog ? "Recorded from real dogs." : "Four real cats to choose from.") {
+                    Group {
+                        if isDog {
+                            Picker("", selection: Binding(get: { dogSound },
+                                                          set: { dogSound = $0; model.previewPurr() })) {
+                                ForEach(DogSound.allCases) { Text($0.label).tag($0.rawValue) }
+                            }
+                        } else {
+                            Picker("", selection: Binding(get: { purrSound },
+                                                          set: { purrSound = $0; model.previewPurr() })) {
+                                ForEach(PurrSound.allCases) { Text($0.label).tag($0.rawValue) }
+                            }
+                        }
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)

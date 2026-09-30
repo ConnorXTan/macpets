@@ -2,25 +2,26 @@ import AVFoundation
 import PetKit
 import os
 
-/// A purr: a recording of a real cat, looped. Each recording remembers
-/// where it got to, so a pet picks the purr up where the last one left
-/// off. The audio engine only runs while it is audible.
+/// The sound a pet makes while petted: a recording (a real cat's purr, or
+/// a dog's), looped. Each recording remembers where it got to, so a pet
+/// picks it up where the last one left off. The audio engine only runs
+/// while it is audible. A recording missing from the bundle plays nothing.
 @MainActor
 final class Purr {
     private var engine: AVAudioEngine?
-    private var playing: PurrSound?
+    private var playing: String?
     private var stopWork: DispatchWorkItem?
     /// Target loudness, read by the render thread once per buffer.
     private let target = OSAllocatedUnfairLock(initialState: Float(0))
     /// Decoded recordings, ready to loop.
-    private var loops: [PurrSound: Loop] = [:]
+    private var loops: [String: Loop] = [:]
 
     /// Loudness at full volume.
     static let loudest: Float = 0.7
 
-    /// Starts purring, or follows a change of `volume` (0 to 1) or `sound`
-    /// if already purring.
-    func start(volume level: Double, sound: PurrSound) {
+    /// Starts looping the Sounds resource `sound`, or follows a change of
+    /// `volume` (0 to 1) or `sound` if already playing.
+    func start(volume level: Double, sound: String) {
         stopWork?.cancel()
         stopWork = nil
         if engine != nil, playing != sound {
@@ -89,9 +90,9 @@ final class Purr {
         }
     }
 
-    private func loop(for sound: PurrSound) -> Loop? {
+    private func loop(for sound: String) -> Loop? {
         if let loop = loops[sound] { return loop }
-        guard let url = Self.url(for: sound.resource),
+        guard let url = Self.url(for: sound),
               let file = try? AVAudioFile(forReading: url),
               let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat,
                                             frameCapacity: AVAudioFrameCount(file.length)),

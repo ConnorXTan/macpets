@@ -6,6 +6,7 @@ import Foundation
 /// as a test image. Transparent background, sitting on the bottom edge.
 public enum DefaultPet {
     public static let name = "Mochi"
+    public static let species = Species.cat
 
     public static func image(size: Int = 480) -> CGImage? {
         guard let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,

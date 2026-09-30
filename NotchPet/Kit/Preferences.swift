@@ -63,6 +63,31 @@ public enum PurrSound: String, CaseIterable, Identifiable {
     public var resource: String { "purr-\(rawValue)" }
 }
 
+/// Which dog sound plays: each is a recording, looped. A new one is a case
+/// here plus `dog-<case>.m4a` in Resources/Sounds.
+public enum DogSound: String, CaseIterable, Identifiable {
+    case pant
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .pant: return "Panting"
+        }
+    }
+
+    /// The recording's file name in the Sounds resources.
+    public var resource: String { "dog-\(rawValue)" }
+}
+
+extension Species {
+    /// The recording played while this pet is petted: a dog sounds like a
+    /// dog, and anything else purrs.
+    public func pettingSound(purr: PurrSound, dog: DogSound) -> String {
+        self == .dog ? dog.resource : purr.resource
+    }
+}
+
 /// UserDefaults keys and defaults, shared by the app and `@AppStorage`.
 public enum Preferences {
     public static let showPetKey = "showPet"
@@ -71,6 +96,7 @@ public enum Preferences {
     public static let purrKey = "purr"
     public static let purrVolumeKey = "purrVolume"
     public static let purrSoundKey = "purrSound"
+    public static let dogSoundKey = "dogSound"
     public static let pointerPettingKey = "pointerPetting"
     public static let activePetKey = "activePet"
     public static let moodKey = "mood"
@@ -86,6 +112,7 @@ public enum Preferences {
             purrKey: false,
             purrVolumeKey: 0.5,
             purrSoundKey: PurrSound.sgerbic.rawValue,
+            dogSoundKey: DogSound.pant.rawValue,
             pointerPettingKey: false,
             petHeightKey: 100.0,
             petPositionKey: "",
@@ -94,13 +121,21 @@ public enum Preferences {
 
     public static var showPet: Bool { UserDefaults.standard.bool(forKey: showPetKey) }
     public static var sensorEnabled: Bool { UserDefaults.standard.bool(forKey: sensorEnabledKey) }
+    /// Whether the pet makes its sound (a purr, or a dog's) while petted.
     public static var purr: Bool { UserDefaults.standard.bool(forKey: purrKey) }
-    /// How loud the purr is, 0 to 1.
+    /// How loud that sound is, 0 to 1.
     public static var purrVolume: Double {
         min(1, max(0, UserDefaults.standard.double(forKey: purrVolumeKey)))
     }
     public static var purrSound: PurrSound {
         PurrSound(rawValue: UserDefaults.standard.string(forKey: purrSoundKey) ?? "") ?? .sgerbic
+    }
+    public static var dogSound: DogSound {
+        DogSound(rawValue: UserDefaults.standard.string(forKey: dogSoundKey) ?? "") ?? .pant
+    }
+    /// The recording to play while a pet of `species` is petted.
+    public static func pettingSound(for species: Species) -> String {
+        species.pettingSound(purr: purrSound, dog: dogSound)
     }
     public static var pointerPetting: Bool { UserDefaults.standard.bool(forKey: pointerPettingKey) }
 

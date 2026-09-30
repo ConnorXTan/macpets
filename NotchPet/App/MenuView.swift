@@ -18,7 +18,7 @@ struct MenuView: View {
         Text(SensorStatusText.short(sensor.status))
         Divider()
         Toggle("Show Pet", isOn: $showPet)
-        Toggle("Purr", isOn: $purr)
+        Toggle(model.sprite.species == .dog ? "Sounds" : "Purr", isOn: $purr)
         Button("Back Under the Notch") { petPosition = "" }
             .disabled(petPosition.isEmpty)
         Picker("Pet", selection: Binding(get: { model.activePetID }, set: { model.choose($0) })) {
