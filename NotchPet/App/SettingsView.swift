@@ -269,6 +269,7 @@ private struct PetsRoom: View {
     @State private var dropTargeted = false
     @State private var renaming: Pet?
     @State private var renamingHand: Hand?
+    @State private var handDropTargeted = false
     @State private var newName = ""
 
     private let columns = [GridItem(.adaptive(minimum: 132), spacing: 12)]
@@ -345,7 +346,7 @@ private struct PetsRoom: View {
                 PetTile(art: .emoji("\u{1FAF3}"), name: "Emoji", detail: "Built in",
                         selected: chosen == .emoji, selectedDetail: "Stroking") { model.chooseHand(.emoji) }
                 ForEach(hands.hands) { hand in
-                    PetTile(art: .image(hands.image(for: hand.id)), name: hand.name, detail: "From the camera",
+                    PetTile(art: .image(hands.image(for: hand.id)), name: hand.name, detail: "Your hand",
                             selected: chosen == .captured(hand.id), selectedDetail: "Stroking") {
                         model.chooseHand(.captured(hand.id))
                     }
@@ -359,7 +360,14 @@ private struct PetsRoom: View {
                 }
                 AdoptTile(importing: false, targeted: false, symbol: "camera.fill", title: "Add your hand",
                           detail: "with the camera") { model.captureHand() }
+                AdoptTile(importing: model.importingHand, targeted: handDropTargeted, symbol: "photo.fill",
+                          title: "Add from a photo", detail: "or drop one here") { model.importHandWithPanel() }
             }
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let url = urls.first else { return false }
+                model.importHandPhoto(url)
+                return true
+            } isTargeted: { handDropTargeted = $0 }
             Text("A hand appears and strokes your pet while you pet it.")
                 .font(Theme.rounded(12))
                 .foregroundStyle(Theme.inkSoft)

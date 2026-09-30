@@ -43,6 +43,8 @@ final class PetModel: ObservableObject {
     @Published private(set) var happiness: Double
     @Published private(set) var moodLabel: String
     @Published private(set) var importing = false
+    /// A hand photo is being cut out.
+    @Published private(set) var importingHand = false
     @Published var importError: String?
     @Published var loginItemError: String?
 
@@ -279,6 +281,50 @@ final class PetModel: ObservableObject {
                 self.chooseHand(.captured(hand.id))
             } catch {
                 self.importError = "Couldn't save the hand: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    /// Asks for a photo of a hand and imports it.
+    func importHandWithPanel() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose a photo of your hand"
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        importHandPhoto(url)
+    }
+
+    /// Cuts the hand out of the photo at `url` off the main thread (found by
+    /// Vision, trimmed at the wrist, fingers turned down), saves it to the
+    /// library and makes it the petting hand.
+    func importHandPhoto(_ url: URL) {
+        guard !importingHand else { return }
+        importingHand = true
+        importError = nil
+        Task.detached(priority: .userInitiated) {
+            let result: Result<CGImage, Error>
+            if let photo = PetCutout.load(url) {
+                result = Result { try HandCutout.make(from: photo) }
+            } else {
+                result = .failure(CocoaError(.fileReadCorruptFile))
+            }
+            await MainActor.run {
+                self.importingHand = false
+                switch result {
+                case .success(let image):
+                    do {
+                        let hand = try self.hands.add(image: image, name: self.hands.nextName())
+                        self.chooseHand(.captured(hand.id))
+                    } catch {
+                        self.importError = "Couldn't save the hand: \(error.localizedDescription)"
+                    }
+                case .failure(let failure as HandCutout.Failure):
+                    self.importError = failure.message
+                case .failure:
+                    self.importError = "Couldn't read \(url.lastPathComponent) as an image."
+                }
             }
         }
     }
