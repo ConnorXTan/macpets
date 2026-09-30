@@ -163,7 +163,7 @@ private struct GeneralRoom: View {
     @AppStorage(Preferences.purrKey) private var purr = false
     @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = false
     @AppStorage(Preferences.purrVolumeKey) private var purrVolume = 0.5
-    @AppStorage(Preferences.purrSoundKey) private var purrSound = PurrSound.bertie.rawValue
+    @AppStorage(Preferences.purrSoundKey) private var purrSound = PurrSound.sgerbic.rawValue
     @AppStorage(Preferences.petHeightKey) private var petHeight = 100.0
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
 
@@ -221,7 +221,7 @@ private struct GeneralRoom: View {
                 .opacity(purr ? 1 : 0.5)
                 Divider().overlay(Theme.line)
                 RoomRow(symbol: "music.note", title: "Purr sound",
-                        caption: "Two real cats, or a synthesized rumble.") {
+                        caption: "Four real cats to choose from.") {
                     Picker("", selection: Binding(get: { purrSound },
                                                   set: { purrSound = $0; model.previewPurr() })) {
                         ForEach(PurrSound.allCases) { Text($0.label).tag($0.rawValue) }

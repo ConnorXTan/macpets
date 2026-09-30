@@ -9,7 +9,7 @@ your hand is petting it.
   15 minutes it curls up and sleeps.
 - **Your own pet**: import a photo (menu bar → Import a Photo…, or drop one on
   Settings → Pets) and Vision lifts the animal off the background.
-- **Purr** (off by default), only while a hand is on it: pick a recorded cat or the synthesized rumble in Settings.
+- **Purr** (off by default), only while a hand is on it: pick from four recorded cats in Settings. Each pet picks the purr up where the last one stopped.
 
 ## Build
 
@@ -39,8 +39,13 @@ Pets are stored in `~/Library/Application Support/NotchPet/pets`
 
 ## Sounds
 
-Both purr recordings are public domain, from Wikimedia Commons, trimmed and
-level-matched: "Rumbly" is
-[Purring cat bertie.ogg](https://commons.wikimedia.org/wiki/File:Purring_cat_bertie.ogg)
-by jim_mowatt, "Gentle" is
-[Purring cat.oga](https://commons.wikimedia.org/wiki/File:Purring_cat.oga) by Mysid.
+The purrs are recordings from Wikimedia Commons, trimmed and level-matched:
+
+| In Settings | Recording | By | License |
+| --- | --- | --- | --- |
+| Steady | [Cat Purring.ogg](https://commons.wikimedia.org/wiki/File:Cat_Purring.ogg) | Sgerbic | CC BY-SA 3.0 |
+| Gentle | [Purring cat.oga](https://commons.wikimedia.org/wiki/File:Purring_cat.oga) | Mysid | public domain |
+| Cozy | [Felis silvestris catus purrs.ogg](https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_purrs.ogg) | Tobias Puderer | CC BY-SA 3.0 |
+| Jupey | [Jupey purring.wav](https://commons.wikimedia.org/wiki/File:Jupey_purring.wav) | Pangea1962 | CC BY-SA 4.0 |
+
+The edited files in `NotchPet/Resources/Sounds` are shared under the same licenses.

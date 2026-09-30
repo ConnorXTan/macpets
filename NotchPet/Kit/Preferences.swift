@@ -41,30 +41,26 @@ public enum Sensitivity: String, CaseIterable, Identifiable {
     }
 }
 
-/// What the purr sounds like: a real cat, or the synthesized rumble.
+/// Which cat's purr plays: each is a recording, looped.
 public enum PurrSound: String, CaseIterable, Identifiable {
-    case bertie
+    case sgerbic
     case mysid
-    case synth
+    case puderer
+    case jupey
 
     public var id: String { rawValue }
 
     public var label: String {
         switch self {
-        case .bertie: return "Rumbly"
+        case .sgerbic: return "Steady"
         case .mysid: return "Gentle"
-        case .synth: return "Synthesized"
+        case .puderer: return "Cozy"
+        case .jupey: return "Jupey"
         }
     }
 
-    /// The recording's file name in the Sounds resources, nil for the synth.
-    public var resource: String? {
-        switch self {
-        case .bertie: return "purr-bertie"
-        case .mysid: return "purr-mysid"
-        case .synth: return nil
-        }
-    }
+    /// The recording's file name in the Sounds resources.
+    public var resource: String { "purr-\(rawValue)" }
 }
 
 /// UserDefaults keys and defaults, shared by the app and `@AppStorage`.
@@ -89,7 +85,7 @@ public enum Preferences {
             sensitivityKey: Sensitivity.normal.rawValue,
             purrKey: false,
             purrVolumeKey: 0.5,
-            purrSoundKey: PurrSound.bertie.rawValue,
+            purrSoundKey: PurrSound.sgerbic.rawValue,
             pointerPettingKey: false,
             petHeightKey: 100.0,
             petPositionKey: "",
@@ -104,7 +100,7 @@ public enum Preferences {
         min(1, max(0, UserDefaults.standard.double(forKey: purrVolumeKey)))
     }
     public static var purrSound: PurrSound {
-        PurrSound(rawValue: UserDefaults.standard.string(forKey: purrSoundKey) ?? "") ?? .bertie
+        PurrSound(rawValue: UserDefaults.standard.string(forKey: purrSoundKey) ?? "") ?? .sgerbic
     }
     public static var pointerPetting: Bool { UserDefaults.standard.bool(forKey: pointerPettingKey) }
 

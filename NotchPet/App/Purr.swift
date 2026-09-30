@@ -2,10 +2,9 @@ import AVFoundation
 import PetKit
 import os
 
-/// A purr: a looped recording of a real cat, or a synthesized one
-/// (low-passed noise pulsed at about 26 Hz, the rate a cat's larynx
-/// twitches, swelling on each breath). The audio engine only runs while
-/// it is audible.
+/// A purr: a recording of a real cat, looped. Each recording remembers
+/// where it got to, so a pet picks the purr up where the last one left
+/// off. The audio engine only runs while it is audible.
 @MainActor
 final class Purr {
     private var engine: AVAudioEngine?
@@ -24,26 +23,17 @@ final class Purr {
     func start(volume level: Double, sound: PurrSound) {
         stopWork?.cancel()
         stopWork = nil
-        let volume = Self.loudest * Float(level)
         if engine != nil, playing != sound {
             engine?.stop()
             engine = nil
         }
+        let volume = Self.loudest * Float(level)
         target.withLock { $0 = volume }
-        guard engine == nil else { return }
+        guard engine == nil, let loop = loop(for: sound) else { return }
 
         let engine = AVAudioEngine()
-        let output = engine.outputNode.inputFormat(forBus: 0).sampleRate
-        let source: AVAudioSourceNode
-        let rate: Double
-        if let loop = loop(for: sound) {
-            rate = loop.rate
-            source = Self.player(loop, target: target)
-        } else {
-            rate = output > 0 ? output : 44_100
-            source = Self.synth(rate: Float(rate), target: target)
-        }
-        let mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)
+        let source = Self.player(loop, target: target)
+        let mono = AVAudioFormat(standardFormatWithSampleRate: loop.rate, channels: 1)
         engine.attach(source)
         engine.connect(source, to: engine.mainMixerNode, format: mono)
         do {
@@ -55,49 +45,30 @@ final class Purr {
         }
     }
 
-    /// Plays a recording round and round, easing towards the target loudness.
+    /// Plays a recording round and round from its saved place, easing
+    /// towards the target loudness. Once faded to silence it stops
+    /// moving, so the fade-out tail is not skipped next time.
     private static func player(_ loop: Loop, target: OSAllocatedUnfairLock<Float>) -> AVAudioSourceNode {
         let samples = loop.samples
-        var gain: Float = 0, at = 0
+        var gain: Float = 0
         return AVAudioSourceNode { _, _, frames, buffers -> OSStatus in
             let goal = target.withLock { $0 }
+            var at = loop.position.withLock { $0 }
             let list = UnsafeMutableAudioBufferListPointer(buffers)
             for i in 0..<Int(frames) {
                 gain += (goal - gain) * 0.0004
-                let sample = samples[at] * gain
-                at += 1
-                if at == samples.count { at = 0 }
+                var sample: Float = 0
+                if goal > 0 || gain > 0.0005 {
+                    sample = samples[at] * gain
+                    at += 1
+                    if at == samples.count { at = 0 }
+                }
                 for buffer in list {
                     buffer.mData?.assumingMemoryBound(to: Float.self)[i] = sample
                 }
             }
-            return noErr
-        }
-    }
-
-    /// The synthesized purr.
-    private static func synth(rate: Float, target: OSAllocatedUnfairLock<Float>) -> AVAudioSourceNode {
-        var gain: Float = 0, phase: Float = 0, breath: Float = 0, low: Float = 0
-        var seed: UInt32 = 0x9E37_79B9
-        return AVAudioSourceNode { _, _, frames, buffers -> OSStatus in
-            let goal = target.withLock { $0 }
-            let list = UnsafeMutableAudioBufferListPointer(buffers)
-            for i in 0..<Int(frames) {
-                seed = seed &* 1_664_525 &+ 1_013_904_223
-                let noise = Float(Int32(bitPattern: seed)) / Float(Int32.max)
-                low += 0.02 * (noise - low)
-                phase += 26 / rate
-                if phase >= 1 { phase -= 1 }
-                breath += 1 / (2.4 * rate)
-                if breath >= 1 { breath -= 1 }
-                gain += (goal - gain) * 0.0004
-                let pulse = pow(max(0, sinf(2 * .pi * phase)), 3)
-                let swell = 0.55 + 0.45 * sinf(2 * .pi * breath)
-                let sample = low * pulse * swell * gain * 6
-                for buffer in list {
-                    buffer.mData?.assumingMemoryBound(to: Float.self)[i] = sample
-                }
-            }
+            let end = at
+            loop.position.withLock { $0 = end }
             return noErr
         }
     }
@@ -106,14 +77,21 @@ final class Purr {
 
     /// A recording in memory, its tail crossfaded into its head so it loops
     /// without a seam.
-    private struct Loop {
-        var samples: [Float]
-        var rate: Double
+    private final class Loop: Sendable {
+        let samples: [Float]
+        let rate: Double
+        /// Where playback got to, kept between pets.
+        let position = OSAllocatedUnfairLock(initialState: 0)
+
+        init(samples: [Float], rate: Double) {
+            self.samples = samples
+            self.rate = rate
+        }
     }
 
     private func loop(for sound: PurrSound) -> Loop? {
         if let loop = loops[sound] { return loop }
-        guard let name = sound.resource, let url = Self.url(for: name),
+        guard let url = Self.url(for: sound.resource),
               let file = try? AVAudioFile(forReading: url),
               let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat,
                                             frameCapacity: AVAudioFrameCount(file.length)),
