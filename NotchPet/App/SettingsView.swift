@@ -207,7 +207,7 @@ private struct GeneralRoom: View {
             }
             Card(title: "Touch & sound") {
                 RoomRow(symbol: "cursorarrow.motionlines", title: "Stroke with the pointer",
-                        caption: "Sweep the pointer across the pet under the notch.") {
+                        caption: "Sweep the pointer back and forth across \(model.sprite.name).") {
                     Toggle("", isOn: $pointerPetting).labelsHidden().toggleStyle(.switch)
                 }
                 Divider().overlay(Theme.line)
