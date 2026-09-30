@@ -5,10 +5,12 @@ final class HandCutoutTests: XCTestCase {
     typealias Joint = HandGuide.Joint
 
     /// A 400x320 transparent picture of a flat "hand" leaning 30° to the
-    /// right: a blue forearm, a red palm, green fingers. Drawn in a frame
+    /// right: a blue sleeve over the forearm, a light skin-toned palm,
+    /// darker skin-toned fingers (the same skin, told apart by brightness),
+    /// and with `shirt` a white shirt touching the side of the palm. Drawn in a frame
     /// whose y runs up the hand from the wrist at (200, 100); returns the
     /// image and the pose Vision would report for it.
-    static func drawnHand() throws -> (CGImage, HandGuide.Pose) {
+    static func drawnHand(shirt: Bool = false) throws -> (CGImage, HandGuide.Pose) {
         let w = 400.0, h = 320.0
         let wrist = CGPoint(x: 200, y: 100)
         let lean = -30.0 * .pi / 180
@@ -19,9 +21,13 @@ final class HandCutoutTests: XCTestCase {
         ctx.rotate(by: lean)
         ctx.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
         ctx.fill(CGRect(x: -30, y: -150, width: 60, height: 150))    // forearm
-        ctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        if shirt {
+            ctx.setFillColor(CGColor(red: 0.97, green: 0.97, blue: 0.96, alpha: 1))
+            ctx.fill(CGRect(x: 35, y: -10, width: 45, height: 70))   // shirt
+        }
+        ctx.setFillColor(Self.palmColour)
         ctx.fill(CGRect(x: -35, y: 0, width: 70, height: 70))        // palm
-        ctx.setFillColor(CGColor(red: 0, green: 1, blue: 0, alpha: 1))
+        ctx.setFillColor(Self.fingerColour)
         ctx.fill(CGRect(x: -35, y: 70, width: 70, height: 70))       // fingers
         let image = try XCTUnwrap(ctx.makeImage())
 
@@ -45,12 +51,17 @@ final class HandCutoutTests: XCTestCase {
         return (image, HandGuide.Pose(joints: joints, aspect: w / h))
     }
 
+    static let palmColour = CGColor(red: 0.94, green: 0.75, blue: 0.63, alpha: 1)
+    static let fingerColour = CGColor(red: 0.78, green: 0.59, blue: 0.47, alpha: 1)
+
     func testCutKeepsTheHandFingertipsDown() throws {
         let (image, pose) = try Self.drawnHand()
         let out = try XCTUnwrap(HandCutout.cut(image, pose: pose))
         // Upright now: 70 wide, the hand's 140 plus a sliver of wrist tall.
         XCTAssertEqual(Double(out.width), 70, accuracy: 4)
-        XCTAssertEqual(Double(out.height), 140 + 0.12 * 70, accuracy: 5)
+        // The hand's 140, plus at most the sliver kept past the wrist (the
+        // skin check usually takes that too, since it's sleeve).
+        XCTAssert((135...(140 + 0.12 * 70 + 5)).contains(Double(out.height)), "height \(out.height)")
 
         let pixels = try XCTUnwrap(HandCutout.rgba(out))
         var red = [Double](), green = [Double](), blue = [Double]()
@@ -60,9 +71,9 @@ final class HandCutoutTests: XCTestCase {
                 guard pixels[i + 3] > 200 else { continue }
                 let (r, g, b) = (pixels[i], pixels[i + 1], pixels[i + 2])
                 let row = Double(y) / Double(out.height)   // 0 top, 1 bottom
-                if r > 200, g < 60, b < 60 { red.append(row) }
-                if g > 200, r < 60, b < 60 { green.append(row) }
-                if b > 200, r < 60, g < 60 { blue.append(row) }
+                if r > 225, g > 175, b > 145 { red.append(row) }                      // palm
+                if (185...212).contains(r), (135...165).contains(g) { green.append(row) } // fingers
+                if b > 200, r < 60, g < 60 { blue.append(row) }                       // sleeve
             }
         }
         let mean = { (xs: [Double]) in xs.reduce(0, +) / Double(max(1, xs.count)) }
@@ -85,6 +96,21 @@ final class HandCutoutTests: XCTestCase {
         ctx.fillEllipse(in: CGRect(x: 284, y: 159, width: 10, height: 10))
         let out = try XCTUnwrap(HandCutout.cut(try XCTUnwrap(ctx.makeImage()), pose: pose))
         XCTAssertEqual(Double(out.width), 70, accuracy: 4, "the blob was dropped")
+    }
+
+    func testCutDropsClothingTouchingTheHand() throws {
+        // Vision lifts the whole person, so a shirt touching the palm comes
+        // along joined to the hand; it's not hand-shaped or skin-coloured.
+        let (hand, pose) = try Self.drawnHand(shirt: true)
+        let out = try XCTUnwrap(HandCutout.cut(hand, pose: pose))
+        XCTAssertEqual(Double(out.width), 70, accuracy: 6, "the shirt was dropped")
+        let pixels = try XCTUnwrap(HandCutout.rgba(out))
+        var white = 0
+        for i in stride(from: 0, to: pixels.count, by: 4)
+        where pixels[i + 3] > 128 && pixels[i] > 235 && pixels[i + 1] > 235 && pixels[i + 2] > 235 {
+            white += 1
+        }
+        XCTAssertLessThan(white, 20)
     }
 
     func testCutRefusesASubjectThatRunsPastTheHand() throws {
