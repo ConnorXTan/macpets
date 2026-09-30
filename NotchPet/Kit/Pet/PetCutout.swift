@@ -1,12 +1,13 @@
 import CoreGraphics
+import CoreVideo
 import CoreImage
 import Foundation
 import ImageIO
 import Vision
 
-/// Turns a photo into the pet's sprite: loads it the right way up, lifts the
-/// subject off the background with Vision, crops to it and shrinks it to a
-/// sensible size. Everything here is synchronous and slow (Vision takes a
+/// Turns a photo into the pet's sprite: loads it the right way up, works out
+/// whether it's a cat or a dog, lifts the pet off the background with
+/// Vision, crops to it and shrinks it to a sensible size. Everything here is synchronous and slow (Vision takes a
 /// second or so); call it off the main thread.
 public enum PetCutout {
     /// Longest side of a stored sprite, in pixels. The pet is drawn about
@@ -25,26 +26,72 @@ public enum PetCutout {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
-    /// The sprite for `photo`, and whether the background came off. When
-    /// Vision finds no subject the whole photo is kept (the app draws it in
-    /// a rounded frame).
-    public static func make(from photo: CGImage) -> (image: CGImage, isCutout: Bool) {
-        if let lifted = liftSubject(photo), let cropped = cropToOpaque(lifted) {
-            return (scaled(cropped, maxSide: maxSide), true)
+    /// What `make` produced: the sprite, whether the background came off,
+    /// and which animal Vision recognised.
+    public struct Result {
+        public var image: CGImage
+        public var isCutout: Bool
+        public var species: Species
+    }
+
+    /// A cat or dog Vision recognised: its species and bounding box
+    /// (normalised, bottom-left origin, as Vision reports it).
+    public struct Animal: Equatable {
+        public var species: Species
+        public var box: CGRect
+    }
+
+    /// The sprite for `photo`. When Vision recognises a cat or dog, only
+    /// the foreground objects inside its box are kept, so a person holding
+    /// the pet is left behind. When Vision finds no subject the whole photo
+    /// is kept (the app draws it in a rounded frame).
+    public static func make(from photo: CGImage) -> Result {
+        let animal = detectAnimal(photo)
+        let species = animal?.species ?? .unknown
+        if let lifted = liftSubject(photo, around: animal?.box), let cropped = cropToOpaque(lifted) {
+            return Result(image: scaled(cropped, maxSide: maxSide), isCutout: true, species: species)
         }
-        return (scaled(photo, maxSide: maxSide), false)
+        return Result(image: scaled(photo, maxSide: maxSide), isCutout: false, species: species)
+    }
+
+    /// The most confident cat or dog in `photo`, or nil when there is none.
+    public static func detectAnimal(_ photo: CGImage) -> Animal? {
+        let request = VNRecognizeAnimalsRequest()
+        let handler = VNImageRequestHandler(cgImage: photo, options: [:])
+        guard (try? handler.perform([request])) != nil else { return nil }
+        var best: (animal: Animal, confidence: Float)?
+        for observation in request.results ?? [] {
+            for label in observation.labels {
+                let species: Species
+                switch label.identifier {
+                case VNAnimalIdentifier.cat.rawValue: species = .cat
+                case VNAnimalIdentifier.dog.rawValue: species = .dog
+                default: continue
+                }
+                if label.confidence > (best?.confidence ?? 0) {
+                    best = (Animal(species: species, box: observation.boundingBox), label.confidence)
+                }
+            }
+        }
+        return best?.animal
     }
 
     /// The foreground instances Vision finds, masked and cropped to their
-    /// extent. Nil when there is no subject or the request fails.
-    public static func liftSubject(_ photo: CGImage) -> CGImage? {
+    /// extent. With `box` (an animal's normalised bounding box) only the
+    /// instances mostly inside it are kept, falling back to all of them if
+    /// none are. Nil when there is no subject or the request fails.
+    public static func liftSubject(_ photo: CGImage, around box: CGRect? = nil) -> CGImage? {
         let request = VNGenerateForegroundInstanceMaskRequest()
         let handler = VNImageRequestHandler(cgImage: photo, options: [:])
         do {
             try handler.perform([request])
             guard let observation = request.results?.first,
                   !observation.allInstances.isEmpty else { return nil }
-            let buffer = try observation.generateMaskedImage(ofInstances: observation.allInstances,
+            var kept = observation.allInstances
+            if let box, let chosen = instances(in: observation.instanceMask, inside: box), !chosen.isEmpty {
+                kept = chosen
+            }
+            let buffer = try observation.generateMaskedImage(ofInstances: kept,
                                                              from: handler,
                                                              croppedToInstancesExtent: true)
             let ci = CIImage(cvPixelBuffer: buffer)
@@ -52,6 +99,50 @@ public enum PetCutout {
         } catch {
             return nil
         }
+    }
+
+    /// Reads Vision's instance mask (one byte per pixel, the instance's
+    /// index, 0 for background) and picks the instances inside `box`.
+    static func instances(in mask: CVPixelBuffer, inside box: CGRect) -> IndexSet? {
+        CVPixelBufferLockBaseAddress(mask, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(mask, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(mask) else { return nil }
+        let w = CVPixelBufferGetWidth(mask), h = CVPixelBufferGetHeight(mask)
+        let rowBytes = CVPixelBufferGetBytesPerRow(mask)
+        let bytes = base.assumingMemoryBound(to: UInt8.self)
+        var labels = [UInt8](repeating: 0, count: w * h)
+        for y in 0..<h {
+            for x in 0..<w { labels[y * w + x] = bytes[y * rowBytes + x] }
+        }
+        return instances(labels: labels, width: w, height: h, inside: box)
+    }
+
+    /// The instances with at least `share` of their pixels inside `box`,
+    /// plus the one with the most pixels inside it (Vision's box sometimes
+    /// covers only a dog's head, leaving most of the dog outside). `labels`
+    /// is row-major, top row first; `box` is normalised with a
+    /// bottom-left origin, as Vision reports it.
+    static func instances(labels: [UInt8], width w: Int, height h: Int, inside box: CGRect,
+                          share: Double = 0.5) -> IndexSet {
+        let x0 = Int((box.minX * Double(w)).rounded(.down)), x1 = Int((box.maxX * Double(w)).rounded(.up))
+        let y0 = Int(((1 - box.maxY) * Double(h)).rounded(.down)), y1 = Int(((1 - box.minY) * Double(h)).rounded(.up))
+        var total = [Int](repeating: 0, count: 256), inside = [Int](repeating: 0, count: 256)
+        for y in 0..<h {
+            for x in 0..<w {
+                let label = Int(labels[y * w + x])
+                guard label != 0 else { continue }
+                total[label] += 1
+                if x >= x0, x < x1, y >= y0, y < y1 { inside[label] += 1 }
+            }
+        }
+        var result = IndexSet()
+        for label in 1..<256 where total[label] > 0 && Double(inside[label]) >= share * Double(total[label]) {
+            result.insert(label)
+        }
+        if let most = (1..<256).max(by: { inside[$0] < inside[$1] }), inside[most] > 0 {
+            result.insert(most)
+        }
+        return result
     }
 
     /// Crops away fully transparent borders. Nil if nothing is opaque.

@@ -206,7 +206,8 @@ final class PetModel: ObservableObject {
                     return
                 }
                 do {
-                    let pet = try self.store.add(image: made.image, name: name, isCutout: made.isCutout)
+                    let pet = try self.store.add(image: made.image, name: name, isCutout: made.isCutout,
+                                                     species: made.species)
                     self.choose(pet.id)
                 } catch {
                     self.importError = "Couldn't save the pet: \(error.localizedDescription)"

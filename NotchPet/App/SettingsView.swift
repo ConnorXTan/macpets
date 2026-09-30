@@ -263,7 +263,7 @@ private struct PetsRoom: View {
                         selected: model.activePetID == nil) { model.choose(nil) }
                 ForEach(store.pets) { pet in
                     PetTile(image: store.image(for: pet.id), name: pet.name,
-                            detail: pet.isCutout ? "Cut out" : "Whole photo",
+                            detail: Self.detail(for: pet),
                             selected: model.activePetID == pet.id) { model.choose(pet.id) }
                         .contextMenu {
                             Button("Rename…") {
@@ -299,6 +299,16 @@ private struct PetsRoom: View {
                 renaming = nil
             }
             Button("Cancel", role: .cancel) { renaming = nil }
+        }
+    }
+
+    /// "Cat · Cut out", or just "Whole photo" when Vision didn't recognise it.
+    private static func detail(for pet: Pet) -> String {
+        let how = pet.isCutout ? "Cut out" : "Whole photo"
+        switch pet.species {
+        case .cat: return "Cat · \(how)"
+        case .dog: return "Dog · \(how)"
+        case .unknown: return how
         }
     }
 }

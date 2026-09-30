@@ -89,6 +89,46 @@ final class PetStoreTests: XCTestCase {
         XCTAssertTrue(PetCutout.scaled(small, maxSide: 500) === small)
     }
 
+    func testSpeciesIsSavedAndOldPetsAreUnknown() throws {
+        let store = PetStore(directory: dir)
+        let image = try XCTUnwrap(DefaultPet.image(size: 120))
+        let pet = try store.add(image: image, name: "Rex", isCutout: true, species: .dog)
+        XCTAssertEqual(PetStore(directory: dir).pet(pet.id)?.species, .dog)
+
+        // A pet.json written before species existed still loads.
+        let old = """
+        {"created": 0, "id": "\(UUID().uuidString)", "isCutout": false, "name": "Tabby"}
+        """
+        let decoded = try JSONDecoder().decode(Pet.self, from: Data(old.utf8))
+        XCTAssertEqual(decoded.species, .unknown)
+    }
+
+    func testInstancesInsideTheAnimalsBoxAreKept() {
+        // 10x10 mask, top row first. Instance 1 (the dog) fills the bottom-left
+        // 4x4; instance 2 (the person holding it) fills the right half.
+        let w = 10, h = 10
+        var labels = [UInt8](repeating: 0, count: w * h)
+        for y in 6..<10 { for x in 0..<4 { labels[y * w + x] = 1 } }
+        for y in 0..<10 { for x in 5..<10 { labels[y * w + x] = 2 } }
+        // Vision's box for the dog: bottom-left origin, a little generous.
+        let box = CGRect(x: 0, y: 0, width: 0.5, height: 0.5)
+        XCTAssertEqual(PetCutout.instances(labels: labels, width: w, height: h, inside: box), [1])
+
+        // A box over everything keeps both.
+        let all = CGRect(x: 0, y: 0, width: 1, height: 1)
+        XCTAssertEqual(PetCutout.instances(labels: labels, width: w, height: h, inside: all), [1, 2])
+
+        // A box over just the top of a tall dog still keeps the dog.
+        var tall = [UInt8](repeating: 0, count: w * h)
+        for y in 0..<10 { for x in 0..<3 { tall[y * w + x] = 1 } }
+        let head = CGRect(x: 0, y: 0.8, width: 0.4, height: 0.2)
+        XCTAssertEqual(PetCutout.instances(labels: tall, width: w, height: h, inside: head), [1])
+
+        // A box over nothing keeps none (make falls back to every instance).
+        let empty = CGRect(x: 0.4, y: 0.9, width: 0.05, height: 0.05)
+        XCTAssertTrue(PetCutout.instances(labels: labels, width: w, height: h, inside: empty).isEmpty)
+    }
+
     func testMakeAlwaysReturnsAnImage() throws {
         // A flat photo with nothing in it: Vision may or may not lift
         // anything, but an image always comes back and fits the cap.

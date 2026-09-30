@@ -8,7 +8,8 @@ your hand is petting it.
 - **Mood** fills while it's petted and drains slowly over the day; ignored for
   15 minutes it curls up and sleeps.
 - **Your own pet**: import a photo (menu bar → Import a Photo…, or drop one on
-  Settings → Pets) and Vision lifts the animal off the background.
+  Settings → Pets) and Vision lifts the animal off the background. It also
+  tells cats from dogs, and keeps only the animal when someone's holding it.
 - **Purr** (off by default), only while a hand is on it: pick from four recorded cats in Settings. Each pet picks the purr up where the last one stopped.
 
 ## Build
