@@ -7,13 +7,31 @@ struct PetView: View {
     @ObservedObject var model: PetModel
     let petHeight: Double
 
+    /// What a frame is drawn from, other than the clock and the particles.
+    struct State {
+        var sprite: PetModel.Sprite
+        var activity: Mood.Activity
+        /// Seconds on the drawing clock when `activity` began.
+        var activitySince: Double
+        var gloom: Double
+    }
+
     var body: some View {
         TimelineView(.animation) { timeline in
             Canvas { ctx, size in
-                draw(in: &ctx, size: size, at: timeline.date.timeIntervalSinceReferenceDate)
+                let state = State(sprite: model.sprite, activity: model.activity,
+                                  activitySince: model.activitySince, gloom: model.gloom)
+                Self.draw(in: &ctx, size: size, at: timeline.date.timeIntervalSinceReferenceDate,
+                          state: state, floaters: &model.floaters, petHeight: petHeight)
             }
         }
         .allowsHitTesting(false)
+    }
+
+    /// The pet's size and where its feet stand in a canvas of `size`.
+    static func layout(_ image: CGImage, in size: CGSize, petHeight: Double) -> (pet: CGSize, feet: CGPoint) {
+        let pet = petSize(image, height: petHeight, maxWidth: NotchWindow.maxPetWidth(petHeight))
+        return (pet, CGPoint(x: size.width / 2, y: size.height - NotchWindow.feetInset(pet)))
     }
 
     /// The pet's size in points: `petHeight` tall, as wide as the picture
@@ -59,12 +77,14 @@ struct PetView: View {
         }
     }
 
-    private func draw(in ctx: inout GraphicsContext, size: CGSize, at t: Double) {
-        let sprite = model.sprite
-        let pet = Self.petSize(sprite.image, height: petHeight, maxWidth: NotchWindow.maxPetWidth(petHeight))
-        let feet = CGPoint(x: size.width / 2, y: size.height - NotchWindow.feetInset(pet))
-        let gloom = model.gloom
-        let pose = PetAnimator.pose(model.activity, time: t, since: model.activitySince, gloom: gloom)
+    /// One frame at time `t`: a pure function of `state` and the clock, apart
+    /// from `floaters`, which it advances (call once per frame, in order).
+    static func draw(in ctx: inout GraphicsContext, size: CGSize, at t: Double, state: State,
+                     floaters: inout Floaters, petHeight: Double) {
+        let sprite = state.sprite
+        let (pet, feet) = layout(sprite.image, in: size, petHeight: petHeight)
+        let gloom = state.gloom
+        let pose = PetAnimator.pose(state.activity, time: t, since: state.activitySince, gloom: gloom)
 
         var body = ctx
         body.opacity = pose.opacity
@@ -99,14 +119,14 @@ struct PetView: View {
         Self.gloomLines(&body, rect: rect, gloom: gloom, at: t)
 
         // Hearts while petted, z's while asleep.
-        let emitting: Floaters.Kind? = switch model.activity {
+        let emitting: Floaters.Kind? = switch state.activity {
         case .petted: .heart
         case .sleepy: .zee
         default: nil
         }
-        model.floaters.tick(at: t, emitting: emitting)
+        floaters.tick(at: t, emitting: emitting)
         let top = CGPoint(x: feet.x, y: feet.y - pet.height)
-        for f in model.floaters.frames(at: t, width: pet.width) {
+        for f in floaters.frames(at: t, width: pet.width) {
             var p = ctx
             p.opacity = f.opacity
             let text: Text = f.kind == .heart

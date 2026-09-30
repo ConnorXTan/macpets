@@ -12,6 +12,7 @@
 #   make app        build/NotchPet.app, the pet (Swift)
 #   make swift-test the Swift unit tests (the C suite is `make test`)
 #   make run        build the app and open it
+#   make demo-frames render the pet's animation for the demo video into demo/public
 
 CC      ?= cc
 CFLAGS  ?= -O2 -g
@@ -58,7 +59,7 @@ TEST_BIN := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
 TRACES := idle tap double_tap hold walk_past drift dark office_session
 TRACE_FILES := $(patsubst %,tests/traces/%.lstrace,$(TRACES))
 
-.PHONY: all test demo traces ci clean install uninstall help app run swift swift-test icon
+.PHONY: all test demo traces ci clean install uninstall help app run swift swift-test icon demo-frames
 
 all: $(BUILD)/lightswitch
 
@@ -135,7 +136,7 @@ clean:
 	rm -rf $(BUILD)
 
 help:
-	@sed -n '1,17p' Makefile | sed 's/^# \{0,1\}//'
+	@sed -n '1,18p' Makefile | sed 's/^# \{0,1\}//'
 
 # ---- the app -----------------------------------------------------------------
 # The Swift package (Package.swift) builds the pet app; this wraps the
@@ -174,3 +175,11 @@ $(APP): $(SWIFT_SRC) $(ICNS)
 
 run: app
 	open $(APP)
+
+# Transparent PNG frames of the real pet animation (and a few stills) for the
+# Remotion video in demo/. The "mine" clip reads your pet library, read-only.
+DEMO_DOG ?= demo/assets/dog.jpg
+
+demo-frames:
+	swift build
+	NOTCHPET_RENDER_DEMO=$(CURDIR)/demo/public NOTCHPET_DEMO_DOG=$(abspath $(DEMO_DOG)) .build/debug/NotchPet

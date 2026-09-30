@@ -1,0 +1,229 @@
+import AppKit
+import ImageIO
+import PetKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Development aid for the demo video (`make demo-frames`): with
+/// `NOTCHPET_RENDER_DEMO=<dir>` set, main.swift renders the pet's real
+/// animation, drawn by `PetView.draw`, as transparent PNG frame sequences in
+/// `<dir>/frames/<clip>/` with a `manifest.json`, plus a few stills in
+/// `<dir>/stills/`, then exits without showing any UI. The dog clip needs a
+/// photo in `NOTCHPET_DEMO_DOG`; the "mine" clip uses the first pet in the
+/// library, read-only. Missing inputs skip their clip.
+@MainActor
+enum DemoRenderer {
+    static let fps = 60
+    static let canvas = CGSize(width: 400, height: 240)
+    static let scale = 2.0
+    static let petHeight = 100.0
+
+    struct Clip {
+        var name: String
+        var sprite: PetModel.Sprite
+        var segments: [(activity: Mood.Activity, seconds: Double)]
+        var gloom: Double = 0
+        /// Seconds into the clip the first idle hop should land, if any.
+        var hopAt: Double?
+    }
+
+    /// Renders everything into `dir`; returns the process exit status.
+    static func run(into dir: URL) -> Int32 {
+        NSApplication.shared.setActivationPolicy(.prohibited)
+        let env = ProcessInfo.processInfo.environment
+        let frames = dir.appendingPathComponent("frames"), stills = dir.appendingPathComponent("stills")
+        do {
+            try FileManager.default.createDirectory(at: frames, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: stills, withIntermediateDirectories: true)
+        } catch {
+            print("demo: can't create \(dir.path): \(error)")
+            return 1
+        }
+
+        let mochi = PetModel.Sprite(image: DefaultPet.image()!, isCutout: true, name: DefaultPet.name,
+                                    species: DefaultPet.species)
+        write(DefaultPet.image(size: 1600)!, to: stills.appendingPathComponent("mochi.png"))
+
+        var clips = [
+            Clip(name: "idle", sprite: mochi, segments: [(.awake, 6)], hopAt: 2),
+            Clip(name: "petted", sprite: mochi, segments: [(.awake, 1), (.petted, 6), (.glowing, 4), (.awake, 1)]),
+            Clip(name: "sleepy", sprite: mochi, segments: [(.sleepy, 6)]),
+            Clip(name: "gloomy", sprite: mochi, segments: [(.awake, 4)], gloom: Mood(happiness: 0.1).gloom),
+        ]
+        let pettedAgain: [(activity: Mood.Activity, seconds: Double)] = [(.awake, 1), (.petted, 5), (.glowing, 3)]
+
+        var dog: PetModel.Sprite?
+        if let path = env["NOTCHPET_DEMO_DOG"], !path.isEmpty {
+            let url = URL(fileURLWithPath: path)
+            if let photo = PetCutout.load(url) {
+                if let small = PetCutout.load(url, maxPixels: 1600) {
+                    write(small, to: stills.appendingPathComponent("dog-photo.png"))
+                }
+                let made = PetCutout.make(from: photo)
+                print("demo: dog photo -> species \(made.species.rawValue), cut out \(made.isCutout)")
+                write(made.image, to: stills.appendingPathComponent("dog-cutout.png"))
+                dog = PetModel.Sprite(image: made.image, isCutout: made.isCutout,
+                                      name: PetStore.defaultName(for: made.species), species: made.species)
+                clips.append(Clip(name: "dog", sprite: dog!, segments: pettedAgain))
+            } else {
+                print("demo: can't read \(path), skipping the dog")
+            }
+        } else {
+            print("demo: NOTCHPET_DEMO_DOG not set, skipping the dog")
+        }
+
+        // Only reads the library.
+        let library = PetStore(directory: PetStore.defaultDirectory)
+        var mine: (pet: Pet, image: CGImage)?
+        if let pet = library.pets.first, let image = library.image(for: pet.id) {
+            mine = (pet, image)
+            write(image, to: stills.appendingPathComponent("mine-cutout.png"))
+            clips.append(Clip(name: "mine", sprite: PetModel.Sprite(image: image, isCutout: pet.isCutout,
+                                                                    name: pet.name, species: pet.species),
+                              segments: pettedAgain))
+        } else {
+            print("demo: no pet in \(library.directory.path), skipping \"mine\"")
+        }
+
+        var manifest: [String: Any] = [:]
+        for clip in clips {
+            let out = frames.appendingPathComponent(clip.name)
+            try? FileManager.default.removeItem(at: out)
+            try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+            manifest[clip.name] = render(clip, into: out)
+        }
+        let json: [String: Any] = ["fps": fps, "width": Int(canvas.width * scale),
+                                   "height": Int(canvas.height * scale), "scale": Int(scale), "clips": manifest]
+        if let data = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: frames.appendingPathComponent("manifest.json"))
+        }
+
+        renderSettings(dog: dog, mine: mine, to: stills.appendingPathComponent("settings-pets.png"))
+        return 0
+    }
+
+    // MARK: Clips
+
+    /// Draws a clip frame by frame on a fixed clock and returns its manifest entry.
+    private static func render(_ clip: Clip, into dir: URL) -> [String: Any] {
+        let start = startTime(hopAt: clip.hopAt)
+        // Cut into the steady state: the first activity has been going a while.
+        var since = start - 10
+        var floaters = Floaters()
+        let first = clip.segments[0].activity
+        for k in stride(from: 3 * fps, to: 0, by: -1) {
+            floaters.tick(at: start - Double(k) / Double(fps), emitting: emission(first))
+        }
+
+        let box = FloaterBox(floaters)
+        var segments: [[String: Any]] = []
+        var frame = 0
+        let began = Date()
+        for (index, segment) in clip.segments.enumerated() {
+            let count = Int((segment.seconds * Double(fps)).rounded())
+            if index > 0 { since = start + Double(frame) / Double(fps) }
+            segments.append(["activity": segment.activity.rawValue, "from": frame, "to": frame + count - 1])
+            let state = PetView.State(sprite: clip.sprite, activity: segment.activity,
+                                      activitySince: since, gloom: clip.gloom)
+            for _ in 0..<count {
+                let t = start + Double(frame) / Double(fps)
+                let view = Canvas { ctx, size in
+                    PetView.draw(in: &ctx, size: size, at: t, state: state, floaters: &box.floaters,
+                                 petHeight: petHeight)
+                }
+                .frame(width: canvas.width, height: canvas.height)
+                let renderer = ImageRenderer(content: view)
+                renderer.scale = scale
+                renderer.isOpaque = false
+                if let image = renderer.cgImage {
+                    write(image, to: dir.appendingPathComponent(String(format: "frame-%05d.png", frame)))
+                }
+                frame += 1
+            }
+        }
+        print(String(format: "demo: %@ %d frames in %.1f s", clip.name, frame, Date().timeIntervalSince(began)))
+
+        let (pet, feet) = PetView.layout(clip.sprite.image, in: canvas, petHeight: petHeight)
+        // The picture's rectangle at rest, in pixels, rounded to whole ones.
+        let rect: [String: Double] = ["x": (feet.x - pet.width / 2) * scale, "y": (feet.y - pet.height) * scale,
+                                      "w": pet.width * scale, "h": pet.height * scale]
+        return ["frames": frame, "segments": segments, "species": clip.sprite.species.rawValue,
+                "petRect": rect.mapValues { Int($0.rounded()) }]
+    }
+
+    private final class FloaterBox {
+        var floaters: Floaters
+        init(_ floaters: Floaters) { self.floaters = floaters }
+    }
+
+    private static func emission(_ activity: Mood.Activity) -> Floaters.Kind? {
+        switch activity {
+        case .petted: return .heart
+        case .sleepy: return .zee
+        default: return nil
+        }
+    }
+
+    /// A clock time to start a clip at: arbitrary, or placed so the idle
+    /// animation's next hop lands `hopAt` seconds in.
+    private static func startTime(hopAt: Double?) -> Double {
+        let base = 10_000.0
+        guard let hopAt else { return base }
+        var t = base
+        while PetAnimator.pose(.awake, time: t, since: t).lift < 0.01 { t += 1.0 / Double(fps) }
+        return t - hopAt
+    }
+
+    // MARK: Settings
+
+    /// The Settings window on the Pets tab, light and dark, drawn from a
+    /// throwaway library holding the dog and a copy of the user's pet. The
+    /// user's settings and library are only read.
+    private static func renderSettings(dog: PetModel.Sprite?, mine: (pet: Pet, image: CGImage)?, to url: URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notchpet-demo-pets-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = PetStore(directory: dir)
+        if let mine {
+            // Pets imported before species detection don't know theirs.
+            let species = mine.pet.species != .unknown ? mine.pet.species
+                : PetCutout.detectAnimal(mine.image)?.species ?? .unknown
+            _ = try? store.add(image: mine.image, name: mine.pet.name, isCutout: mine.pet.isCutout, species: species)
+        }
+        if let dog {
+            _ = try? store.add(image: dog.image, name: dog.name, isCutout: dog.isCutout, species: dog.species)
+        }
+        // The argument domain is volatile: it outranks the saved tab and is never written.
+        UserDefaults.standard.setVolatileDomain(["settingsTab": SettingsView.Tab.pets.rawValue],
+                                                forName: UserDefaults.argumentDomain)
+        let model = PetModel(store: store)
+        let view = SettingsView(model: model)
+        // ImageRenderer leaves the ScrollView (an NSScrollView) empty, so the
+        // window is laid out off screen and its views asked to draw instead.
+        for (suffix, appearance) in [("", NSAppearance.Name.aqua), ("-dark", .darkAqua)] {
+            let host = NSHostingView(rootView: view)
+            let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 500, height: 690),
+                                  styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: appearance)
+            window.titlebarAppearsTransparent = true
+            window.titleVisibility = .hidden
+            window.contentView = host
+            window.orderFrontRegardless()
+            RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+            defer { window.orderOut(nil) }
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            let name = url.deletingPathExtension().lastPathComponent + suffix + ".png"
+            if let image = rep.cgImage { write(image, to: url.deletingLastPathComponent().appendingPathComponent(name)) }
+        }
+    }
+
+    // MARK: Files
+
+    static func write(_ image: CGImage, to url: URL) {
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
+        else { return }
+        CGImageDestinationAddImage(dest, image, nil)
+        if !CGImageDestinationFinalize(dest) { print("demo: couldn't write \(url.path)") }
+    }
+}
