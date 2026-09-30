@@ -145,53 +145,20 @@ struct PetView: View {
     }
 
     /// A hand stroking the pet, the on-screen twin of the one over the
-    /// sensor. Fingertips rest just below `top` (the pet's outline under the
-    /// hand) and sink a little as it presses; it drops in and fades in as it
-    /// arrives, and lifts and fades out as it leaves.
+    /// sensor: for now the palm-down hand emoji, a placeholder. It rests just
+    /// below `top` (the pet's outline under the hand) and sinks a little as it
+    /// presses; it drops in and fades in as it arrives, and lifts and fades
+    /// out as it leaves.
     private static func hand(_ ctx: inout GraphicsContext, _ hand: HandPose, pet: CGSize,
                              headX: Double, top: Double) {
-        let w = min(pet.height, 1.2 * pet.width) * 0.6
-        let rest = top + pet.height * 0.07 + 4 * hand.press
-        let tip = CGPoint(x: headX + hand.x * pet.width, y: rest - (1 - hand.reach) * 0.8 * w)
+        let size = min(pet.height, 1.2 * pet.width) * 0.75
+        let rest = top + pet.height * 0.16 + 4 * hand.press
+        let contact = CGPoint(x: headX + hand.x * pet.width, y: rest - (1 - hand.reach) * 0.8 * size)
         var h = ctx
         h.opacity = hand.reach
-        h.translateBy(x: tip.x, y: tip.y)
+        h.translateBy(x: contact.x, y: contact.y)
         h.rotate(by: .degrees(hand.rotation))
         h.addFilter(.shadow(color: .black.opacity(0.28), radius: 3, y: 2))
-
-        // Drawn with the fingertips at the origin, pointing down.
-        var shape = Path()
-        shape.addRoundedRect(in: CGRect(x: -0.5 * w, y: -1.0 * w, width: w, height: 0.72 * w),
-                             cornerSize: CGSize(width: 0.34 * w, height: 0.34 * w))
-        let fingers: [(x: Double, tip: Double)] = [(-0.36, -0.12), (-0.12, -0.03), (0.12, 0), (0.36, -0.07)]
-        let fw = 0.25 * w
-        for f in fingers {
-            let bottom = f.tip * w
-            shape.addRoundedRect(in: CGRect(x: f.x * w - fw / 2, y: -0.5 * w, width: fw, height: bottom + 0.5 * w),
-                                 cornerSize: CGSize(width: fw / 2, height: fw / 2))
-        }
-        var thumb = Path(roundedRect: CGRect(x: -fw / 2, y: 0, width: fw, height: 0.44 * w),
-                         cornerSize: CGSize(width: fw / 2, height: fw / 2))
-        thumb = thumb.applying(CGAffineTransform(rotationAngle: -.pi / 5)
-            .concatenating(CGAffineTransform(translationX: 0.44 * w, y: -0.74 * w)))
-        shape.addPath(thumb)
-
-        let skin = Color(red: 0.98, green: 0.80, blue: 0.67)
-        let outline = Color(red: 0.78, green: 0.54, blue: 0.42)
-        // One layer, so it fades as a whole. Outline first and the fill over
-        // it, so only the silhouette's edge shows, not the seams between palm
-        // and fingers.
-        h.drawLayer { layer in
-            layer.stroke(shape, with: .color(outline), lineWidth: 2.4)
-            layer.fill(shape, with: .color(skin))
-            // Knuckle creases.
-            for f in fingers.dropFirst().dropLast() {
-                var crease = Path()
-                crease.move(to: CGPoint(x: f.x * w - fw * 0.28, y: -0.36 * w))
-                crease.addQuadCurve(to: CGPoint(x: f.x * w + fw * 0.28, y: -0.36 * w),
-                                    control: CGPoint(x: f.x * w, y: -0.32 * w))
-                layer.stroke(crease, with: .color(outline.opacity(0.55)), lineWidth: 1)
-            }
-        }
+        h.draw(h.resolve(Text("\u{1FAF3}").font(.system(size: size))), at: .zero, anchor: .bottom)
     }
 }
