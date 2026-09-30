@@ -21,8 +21,8 @@ struct PetView: View {
         var still = false
     }
 
-    /// What the petting hand looks like: the built-in emoji, or a captured
-    /// cut-out with its fingertips at the bottom centre.
+    /// What the petting hand looks like: the built-in emoji, or a hand
+    /// painted from the user's photo, fingertips on its bottom edge.
     enum HandLook {
         case emoji
         case image(CGImage)
@@ -170,7 +170,7 @@ struct PetView: View {
                              headX: Double, top: Double) {
         let size = handSize(look, pet: pet)
         // The emoji's glyph has room under its fingers, so it sinks deeper
-        // to look the same; a cut-out's fingertips are its bottom edge.
+        // to look the same; a painted hand's fingertips are its bottom edge.
         let sink: Double
         switch look {
         case .emoji: sink = 0.16

@@ -43,7 +43,7 @@ final class PetModel: ObservableObject {
     @Published private(set) var happiness: Double
     @Published private(set) var moodLabel: String
     @Published private(set) var importing = false
-    /// A hand photo is being cut out.
+    /// A hand is being measured from a photo and painted.
     @Published private(set) var importingHand = false
     @Published var importError: String?
     @Published var loginItemError: String?
@@ -271,13 +271,14 @@ final class PetModel: ObservableObject {
         loadHand()
     }
 
-    /// Opens the camera to capture the user's hand, then saves the cut-out
-    /// to the library and makes it the petting hand.
+    /// Opens the camera to capture the user's hand, then saves the hand
+    /// painted from it to the library and makes it the petting hand.
     func captureHand() {
-        HandCaptureWindow.present { [weak self] image in
-            guard let self, let image else { return }
+        HandCaptureWindow.present { [weak self] painted in
+            guard let self, let painted else { return }
             do {
-                let hand = try self.hands.add(image: image, name: self.hands.nextName())
+                let hand = try self.hands.add(image: painted.image, name: self.hands.nextName(),
+                                              profile: painted.profile)
                 self.chooseHand(.captured(hand.id))
             } catch {
                 self.importError = "Couldn't save the hand: \(error.localizedDescription)"
@@ -296,26 +297,27 @@ final class PetModel: ObservableObject {
         importHandPhoto(url)
     }
 
-    /// Cuts the hand out of the photo at `url` off the main thread (found by
-    /// Vision, trimmed at the wrist, fingers turned down), saves it to the
-    /// library and makes it the petting hand.
+    /// Paints a hand from the photo at `url` off the main thread (measured
+    /// from the hand Vision finds there; none of the photo's pixels are
+    /// kept), saves it to the library and makes it the petting hand.
     func importHandPhoto(_ url: URL) {
         guard !importingHand else { return }
         importingHand = true
         importError = nil
         Task.detached(priority: .userInitiated) {
-            let result: Result<CGImage, Error>
+            let result: Result<PaintedHand, Error>
             if let photo = PetCutout.load(url) {
-                result = Result { try HandCutout.make(from: photo) }
+                result = Result { try HandPainter.paint(from: photo) }
             } else {
                 result = .failure(CocoaError(.fileReadCorruptFile))
             }
             await MainActor.run {
                 self.importingHand = false
                 switch result {
-                case .success(let image):
+                case .success(let painted):
                     do {
-                        let hand = try self.hands.add(image: image, name: self.hands.nextName())
+                        let hand = try self.hands.add(image: painted.image, name: self.hands.nextName(),
+                                                      profile: painted.profile)
                         self.chooseHand(.captured(hand.id))
                     } catch {
                         self.importError = "Couldn't save the hand: \(error.localizedDescription)"

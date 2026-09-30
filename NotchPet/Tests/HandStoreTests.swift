@@ -41,6 +41,20 @@ final class HandStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.delete(hand.id))
     }
 
+    func testKeepsTheProfileAHandWasPaintedFrom() throws {
+        let store = HandStore(directory: dir)
+        var profile = HandProfile.standard
+        profile.side = .left
+        let image = HandPainter.render(profile, height: 64)
+        let painted = try store.add(image: image, name: "Painted", profile: profile)
+        XCTAssertEqual(store.profile(for: painted.id), profile)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.profileURL(for: painted.id).path))
+        let plain = try store.add(image: image, name: "Plain")
+        XCTAssertNil(store.profile(for: plain.id))
+        try store.delete(painted.id)
+        XCTAssertNil(store.profile(for: painted.id))
+    }
+
     func testChoiceRoundTripsThroughItsString() {
         let id = UUID()
         for choice in [HandChoice.none, .emoji, .captured(id)] {

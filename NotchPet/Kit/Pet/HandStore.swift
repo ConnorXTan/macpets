@@ -1,9 +1,9 @@
 import CoreGraphics
 import Foundation
 
-/// One captured hand: a cut-out on disk plus a name. The picture is a
-/// transparent PNG trimmed at the wrist, fingertips pointing down, so they
-/// sit on the bottom edge around the middle.
+/// One captured hand: a painted picture on disk plus a name. The picture is
+/// a transparent PNG of the back of the hand, the wrist fading out at the
+/// top and the fingertips on the bottom edge (see `HandPainter`).
 public struct Hand: Codable, Equatable, Identifiable, LibraryItem {
     public var id: UUID
     public var name: String
@@ -44,7 +44,9 @@ public enum HandChoice: Equatable, Hashable {
 }
 
 /// The hand library, the pet library's twin: one folder per hand under
-/// `directory`, each holding `hand.json` and `image.png`.
+/// `directory`, each holding `hand.json`, `image.png` and, for hands
+/// painted from a photo, `profile.json` (the measurements it was painted
+/// from, so it can be painted again).
 @MainActor
 public final class HandStore: ObservableObject {
     @Published public private(set) var hands: [Hand] = []
@@ -77,13 +79,31 @@ public final class HandStore: ObservableObject {
         hands = files.load()
     }
 
-    /// Saves a new hand and returns it.
+    public func profileURL(for id: UUID) -> URL {
+        folder(for: id).appendingPathComponent("profile.json")
+    }
+
+    /// Saves a new hand, with the profile it was painted from if any, and
+    /// returns it.
     @discardableResult
-    public func add(image: CGImage, name: String) throws -> Hand {
+    public func add(image: CGImage, name: String, profile: HandProfile? = nil) throws -> Hand {
         let hand = Hand(name: name)
         try files.add(hand, image: image)
+        if let profile {
+            do {
+                try profile.write(to: profileURL(for: hand.id))
+            } catch {
+                try? files.delete(hand.id)
+                throw error
+            }
+        }
         reload()
         return hand
+    }
+
+    /// What the hand was painted from, or nil (older hands, or none saved).
+    public func profile(for id: UUID) -> HandProfile? {
+        HandProfile.read(from: profileURL(for: id))
     }
 
     public func rename(_ id: UUID, to name: String) throws {

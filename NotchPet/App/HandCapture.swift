@@ -5,12 +5,13 @@ import SwiftUI
 
 /// The camera window that photographs the user's own hand for the petting
 /// hand: live preview with a guide, coaching until the pose is right, a
-/// 3-2-1 self-timer, then the cut-out to accept or retake.
+/// 3-2-1 self-timer, then the hand painted from the photo to accept or
+/// retake.
 @MainActor enum HandCaptureWindow {
     private static var current: HandCaptureController?
 
-    /// Opens the camera window; calls `done` with the finished cut-out (fingertips down, transparent) or nil if cancelled.
-    static func present(done: @escaping (CGImage?) -> Void) {
+    /// Opens the camera window; calls `done` with the painted hand (fingertips down, transparent) or nil if cancelled.
+    static func present(done: @escaping (PaintedHand?) -> Void) {
         // One camera window at a time; a second request replaces the first
         // (which is told it was cancelled).
         current?.close()
@@ -31,9 +32,9 @@ final class HandCaptureController: NSObject, NSWindowDelegate {
 
     private let model = HandCaptureModel()
     private let window: NSWindow
-    private var done: ((CGImage?) -> Void)?
+    private var done: ((PaintedHand?) -> Void)?
 
-    init(done: @escaping (CGImage?) -> Void) {
+    init(done: @escaping (PaintedHand?) -> Void) {
         self.done = done
         window = NSWindow(contentRect: NSRect(origin: .zero, size: Self.size),
                           styleMask: [.titled, .closable, .fullSizeContentView],
@@ -74,12 +75,12 @@ final class HandCaptureController: NSObject, NSWindowDelegate {
                                       y: visible.maxY - Self.size.height - 10))
     }
 
-    private func finish(_ image: CGImage?) {
+    private func finish(_ hand: PaintedHand?) {
         guard let done else { return }
         self.done = nil
         model.stop()
         window.close()
-        done(image)
+        done(hand)
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -98,7 +99,7 @@ final class HandCaptureModel: ObservableObject {
         case noCamera
         case live
         case processing
-        case review(CGImage)
+        case review(PaintedHand)
         case failed(String)
     }
 
@@ -113,7 +114,7 @@ final class HandCaptureModel: ObservableObject {
     @Published private(set) var aspect: Double = 16.0 / 9.0
 
     let camera = HandCamera()
-    var finish: ((CGImage?) -> Void)?
+    var finish: ((PaintedHand?) -> Void)?
 
     private var shutter = HandShutter()
     private var previous: HandGuide.Pose?
@@ -153,8 +154,8 @@ final class HandCaptureModel: ObservableObject {
         startCamera()
     }
 
-    func use(_ image: CGImage) {
-        finish?(image)
+    func use(_ hand: PaintedHand) {
+        finish?(hand)
     }
 
     func cancel() {
@@ -213,7 +214,7 @@ final class HandCaptureModel: ObservableObject {
         camera.snapshot { [weak self] photo in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                // Camera off while we cut out and while they look it over.
+                // Camera off while we paint and while they look it over.
                 self.camera.stop()
                 guard let photo else {
                     self.stage = .failed("The camera didn't give us a picture. Try again?")
@@ -221,15 +222,15 @@ final class HandCaptureModel: ObservableObject {
                 }
                 self.stage = .processing
                 DispatchQueue.global(qos: .userInitiated).async {
-                    let result = Result { try HandCutout.make(from: photo, hint: hint) }
+                    let result = Result { try HandPainter.paint(from: photo, hint: hint) }
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
                             guard self.stage == .processing else { return }
                             switch result {
-                            case .success(let image): self.stage = .review(image)
+                            case .success(let hand): self.stage = .review(hand)
                             case .failure(let error):
                                 self.stage = .failed((error as? HandCutout.Failure)?.message
-                                    ?? HandCutout.Failure.noCutout.message)
+                                    ?? HandCutout.Failure.noHand.message)
                             }
                         }
                     }

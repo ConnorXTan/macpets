@@ -3,8 +3,8 @@ import PetKit
 import SwiftUI
 
 /// The camera window's face: a live, mirrored preview with the pose to copy
-/// drawn over it and one big line of coaching; then the cut-out, resting on
-/// Mochi, to keep or retake.
+/// drawn over it and one big line of coaching; then the hand painted from
+/// the photo, resting on Mochi, to keep or retake.
 struct HandCaptureView: View {
     @ObservedObject var model: HandCaptureModel
 
@@ -41,8 +41,8 @@ struct HandCaptureView: View {
                     }
                 case .live, .processing:
                     LiveStage(model: model)
-                case .review(let image):
-                    ReviewStage(image: image, retake: model.retake, use: { model.use(image) })
+                case .review(let hand):
+                    ReviewStage(image: hand.image, retake: model.retake, use: { model.use(hand) })
                 case .failed(let message):
                     Stage(symbol: "hand.raised.slash.fill", title: "That didn't work", caption: message) {
                         Button("Try again") { model.retake() }
@@ -91,7 +91,7 @@ private struct LiveStage: View {
                     Color.black.opacity(0.45)
                     VStack(spacing: 10) {
                         ProgressView().controlSize(.large).tint(.white)
-                        Text("Cutting out your hand…")
+                        Text("Drawing your hand…")
                             .font(Theme.rounded(14, .semibold)).foregroundStyle(.white)
                     }
                 }
@@ -248,7 +248,7 @@ private struct ReviewStage: View {
                 .padding(.vertical, 14)
             }
             .frame(height: 260)
-            .accessibilityLabel("Your hand, cut out")
+            .accessibilityLabel("Your hand, drawn from the photo")
 
             HStack(spacing: 10) {
                 Button("Retake", action: retake)
