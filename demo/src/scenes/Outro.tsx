@@ -12,7 +12,8 @@ import { useStaticImage } from "../components/manifest";
 import { PlaceholderPet } from "../components/PlaceholderPet";
 import { colors, fontFamily, sceneBackground } from "../theme";
 import { BEATS } from "../timings";
-import { PhotoCredit } from "./OwnPet";
+import { MUSIC, hasMusic } from "../audio";
+import { Credits, PHOTO_CREDIT } from "./OwnPet";
 
 const b = BEATS.outro;
 const ease = Easing.bezier(0.16, 1, 0.3, 1);
@@ -135,7 +136,8 @@ export const Outro: React.FC = () => {
           <LineupPet still="stills/mine-cutout.png" species="cat" delay={16} />
         </div>
       </div>
-      <PhotoCredit />
+      {/* The music is CC BY 4.0: credited alongside the photo (see CREDITS.md). */}
+      <Credits lines={hasMusic() ? [MUSIC.credit, PHOTO_CREDIT] : [PHOTO_CREDIT]} />
     </AbsoluteFill>
   );
 };

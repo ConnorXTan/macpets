@@ -14,23 +14,28 @@ export const HEIGHT = 1080;
 /** Crossfade between scenes. */
 export const TRANSITION = 20;
 
+/** Scene lengths, in the order they play. */
 export const SCENES = {
   hook: 240,
-  stroke: 390,
-  hand: 360,
+  hand: 480,
   moods: 330,
-  ownPet: 480,
+  ownPet: 510,
   outro: 250,
 };
 
+export type SceneName = keyof typeof SCENES;
+const ORDER = Object.keys(SCENES) as SceneName[];
+
+/** Where each scene starts in the full video, crossfades included. */
+export const SCENE_START = Object.fromEntries(
+  ORDER.map((name, i) => [
+    name,
+    ORDER.slice(0, i).reduce((sum, prev) => sum + SCENES[prev] - TRANSITION, 0),
+  ]),
+) as Record<SceneName, number>;
+
 export const TOTAL_DURATION =
-  SCENES.hook +
-  SCENES.stroke +
-  SCENES.hand +
-  SCENES.moods +
-  SCENES.ownPet +
-  SCENES.outro -
-  5 * TRANSITION;
+  ORDER.reduce((sum, name) => sum + SCENES[name], 0) - (ORDER.length - 1) * TRANSITION;
 
 export const BEATS = {
   hook: {
@@ -38,22 +43,15 @@ export const BEATS = {
     peek: 70,
     title: 100,
   },
-  stroke: {
-    /** Camera push-in from the hook's framing. */
-    zoomEnd: 70,
-    /** The pointer starts stroking; the petted segment is lined up here. */
-    strokeStart: 60,
-    strokeEnd: 310,
-    /** Crossfade to the glowing (happy bounce) segment. */
-    glow: 318,
-  },
   hand: {
-    sensorCallout: 18,
-    handIn: 95,
+    /** Camera push-in from the hook's framing to the close-up. */
+    zoomEnd: 70,
+    sensorCallout: 62,
+    handIn: 150,
     /** Light level crosses the threshold: petting starts. */
-    dark: 135,
-    handOut: 270,
-    glow: 292,
+    dark: 190,
+    handOut: 390,
+    glow: 412,
   },
   moods: {
     title: 0,
@@ -67,8 +65,13 @@ export const BEATS = {
     lift: 110,
     badge: 150,
     toNotch: 255,
-    /** Petting starts on the dog, relative to toNotch. */
-    strokeStart: 45,
+    /** The hand cups the notch over the dog; relative to toNotch. */
+    dog: {
+      handIn: 36,
+      dark: 76,
+      handOut: 190,
+      glow: 212,
+    },
   },
   outro: {
     icon: 12,

@@ -7,7 +7,7 @@ import { CANVAS_H, CANVAS_W } from "./manifest";
 /**
  * A 14" MacBook Pro's display, laid out in points (the world units here),
  * with a camera that frames it. Everything that belongs to the laptop (pet,
- * pointer, hand) is placed in these same points so it stays glued to the
+ * hand, callouts) is placed in these same points so it stays glued to the
  * notch while the camera moves.
  */
 export const SCREEN_W = 1512;
@@ -25,6 +25,9 @@ export const SENSOR = { x: NOTCH_CX + 22, y: 16 };
 const LID = 22;
 
 export type Camera = { zoom: number; cy: number; cx?: number };
+
+/** The close-up on the notch that the hand scenes share. */
+export const CLOSE_CAMERA: Camera = { zoom: 2.4, cy: 182 };
 
 const NotchShape: React.FC = () => {
   const w = NOTCH_W;
@@ -98,7 +101,7 @@ export const NotchStage: React.FC<{
   pet?: React.ReactNode;
   /** 0..1: how much light is kept off the top of the screen (a hand's shadow). */
   dim?: number;
-  /** Drawn above the laptop, in screen points (pointer, hand, callouts). */
+  /** Drawn above the laptop, in screen points (hand, callouts). */
   overlay?: React.ReactNode;
 }> = ({ camera, pet, dim = 0, overlay }) => {
   const { zoom, cy, cx = NOTCH_CX } = camera;

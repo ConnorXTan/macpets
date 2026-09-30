@@ -1,4 +1,6 @@
 import React from "react";
+import { Easing, interpolate } from "remotion";
+import { NOTCH_CX } from "./NotchStage";
 
 const W = 360;
 const H = 336;
@@ -88,4 +90,30 @@ export const Hand: React.FC<{
       <ellipse key={k} cx={k} cy={206} rx={15} ry={8} fill="rgba(255, 232, 214, 0.28)" />
     ))}
   </svg>
+);
+
+/** When a hand comes down over the notch and lifts off again, in scene frames. */
+export type HandBeats = { handIn: number; dark: number; handOut: number };
+
+const easeOut = Easing.bezier(0.16, 1, 0.3, 1);
+const easeInOut = Easing.bezier(0.65, 0, 0.35, 1);
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+
+/** 0 = hand away, 1 = hand cupped over the notch. */
+export const handCover = (frame: number, b: HandBeats) =>
+  interpolate(frame, [b.handIn, b.handIn + 42, b.handOut, b.handOut + 36], [0, 1, 1, 0], {
+    ...clamp,
+    easing: [easeOut, Easing.linear, easeInOut],
+  });
+
+/** The light sensor's reading, 0..1: it crosses the threshold around `dark`. */
+export const lightLevel = (frame: number, b: HandBeats) =>
+  interpolate(frame, [b.handIn + 8, b.dark + 10, b.handOut, b.handOut + 30], [0.8, 0.05, 0.05, 0.8], {
+    ...clamp,
+    easing: [easeInOut, Easing.linear, easeInOut],
+  });
+
+/** The hand for a cover amount, over the notch in stage points. */
+export const CuppedHand: React.FC<{ cover: number }> = ({ cover }) => (
+  <Hand x={NOTCH_CX} y={interpolate(cover, [0, 1], [-380, 66])} />
 );

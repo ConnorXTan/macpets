@@ -1,13 +1,13 @@
 import React from "react";
 import { Easing, Interactive, interpolate, useCurrentFrame } from "remotion";
 import { Caption } from "../components/Caption";
-import { Hand } from "../components/Hand";
+import { CuppedHand, handCover, lightLevel } from "../components/Hand";
 import { LightMeter } from "../components/LightMeter";
-import { NotchStage, SENSOR } from "../components/NotchStage";
+import { CLOSE_CAMERA, NotchStage, SENSOR } from "../components/NotchStage";
 import { PettedPet } from "../components/PettedPet";
 import { colors, fontFamily } from "../theme";
 import { BEATS } from "../timings";
-import { CLOSE_CAMERA } from "./Stroke";
+import { HOOK_CAMERA } from "./Hook";
 
 const b = BEATS.hand;
 const easeOut = Easing.bezier(0.16, 1, 0.3, 1);
@@ -22,27 +22,8 @@ const sensorOnScreen = {
 export const CupHand: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // 0 = hand away, 1 = hand cupped over the notch.
-  const cover = interpolate(
-    frame,
-    [b.handIn, b.handIn + 42, b.handOut, b.handOut + 36],
-    [0, 1, 1, 0],
-    {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-      easing: [easeOut, Easing.linear, easeInOut],
-    },
-  );
-  const level = interpolate(
-    frame,
-    [b.handIn + 8, b.dark + 10, b.handOut, b.handOut + 30],
-    [0.8, 0.05, 0.05, 0.8],
-    {
-      extrapolateLeft: "clamp",
-      extrapolateRight: "clamp",
-      easing: [easeInOut, Easing.linear, easeInOut],
-    },
-  );
+  const cover = handCover(frame, b);
+  const level = lightLevel(frame, b);
   const callout = interpolate(frame, [b.sensorCallout, b.sensorCallout + 20, b.handIn, b.handIn + 16], [0, 1, 1, 0], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
@@ -52,10 +33,22 @@ export const CupHand: React.FC = () => {
   return (
     <>
       <NotchStage
-        camera={CLOSE_CAMERA}
+        camera={{
+          // Pushes in from the hook's framing to the close-up on the notch.
+          zoom: interpolate(frame, [0, b.zoomEnd], [HOOK_CAMERA.zoom, CLOSE_CAMERA.zoom], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+            easing: easeInOut,
+          }),
+          cy: interpolate(frame, [0, b.zoomEnd], [HOOK_CAMERA.cy, CLOSE_CAMERA.cy], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+            easing: easeInOut,
+          }),
+        }}
         dim={cover * 0.85}
         pet={<PettedPet clip="petted" pettedAt={b.dark} glowAt={b.glow} />}
-        overlay={<Hand x={756} y={interpolate(cover, [0, 1], [-380, 66])} />}
+        overlay={<CuppedHand cover={cover} />}
       />
       {/* callout: where the sensor is */}
       <svg
@@ -115,7 +108,7 @@ export const CupHand: React.FC = () => {
           }),
         }}
       />
-      <Caption title="Or cup your hand" sub="The light sensor lives in the notch" enterAt={24} />
+      <Caption title="Cup your hand over it" sub="The light sensor lives in the notch" enterAt={40} />
     </>
   );
 };

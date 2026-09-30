@@ -16,3 +16,17 @@ from Wikimedia Commons.
 
 Suggested on-screen credit: "Labrador photo: Elf / Djmirko, Wikimedia Commons,
 CC BY-SA 3.0". The cut-out and the animated frames are adaptations of it.
+
+## Audio
+
+The soundtrack is laid out in `src/audio.ts` and `src/components/Soundtrack.tsx`.
+
+- **Music**: `public/audio/music.mp3` is "Rainbows" Kevin MacLeod (incompetech.com),
+  Licensed under Creative Commons: By Attribution 4.0,
+  http://creativecommons.org/licenses/by/4.0/. Credited on screen in the outro.
+- **Purr**: `public/audio/purr.m4a` is a copy of the app's
+  `NotchPet/Resources/Sounds/purr-mysid.m4a`, recorded by Mysid, public domain.
+- **Dog**: `public/audio/dog-thump.m4a` (tail thumps and a moan) is cut from
+  "Dog.ogg" by soerena via PDsounds, public domain.
+- **Sound effects**: everything in `public/audio/sfx/` (pops, whoosh, click,
+  shimmer, chime, dim) is synthesised by `audio/make_sfx.py`; no samples.

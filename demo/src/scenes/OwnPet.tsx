@@ -9,16 +9,15 @@ import {
   useCurrentFrame,
 } from "remotion";
 import { Caption } from "../components/Caption";
-import { Cursor } from "../components/Cursor";
+import { CuppedHand, handCover, lightLevel } from "../components/Hand";
 import { Check, Paw } from "../components/Icons";
-import { useClip, useStaticImage } from "../components/manifest";
-import { NotchStage } from "../components/NotchStage";
+import { LightMeter } from "../components/LightMeter";
+import { useStaticImage } from "../components/manifest";
+import { CLOSE_CAMERA, NotchStage } from "../components/NotchStage";
 import { PettedPet } from "../components/PettedPet";
 import { PlaceholderPet } from "../components/PlaceholderPet";
-import { strokePath } from "../components/stroke";
 import { colors, fontFamily, sceneBackground } from "../theme";
 import { BEATS, SCENES } from "../timings";
-import { CLOSE_CAMERA } from "./Stroke";
 
 const b = BEATS.ownPet;
 const ease = Easing.bezier(0.16, 1, 0.3, 1);
@@ -255,10 +254,11 @@ const PhotoToCutout: React.FC = () => {
   );
 };
 
+/** The dog, now under the notch, petted the same way: a hand over the sensor. */
 const DogUnderNotch: React.FC = () => {
   const frame = useCurrentFrame();
-  const clip = useClip("dog");
-  const pointer = strokePath(frame, clip.petBox, b.strokeStart, 400, 0.3);
+  const d = b.dog;
+  const cover = handCover(frame, d);
   return (
     <>
       <NotchStage
@@ -266,8 +266,20 @@ const DogUnderNotch: React.FC = () => {
           zoom: interpolate(frame, [0, 60], [2.1, CLOSE_CAMERA.zoom], { ...clamp, easing: ease }),
           cy: CLOSE_CAMERA.cy,
         }}
-        pet={<PettedPet clip="dog" pettedAt={b.strokeStart} />}
-        overlay={<Cursor x={pointer.x} y={pointer.y} size={26} opacity={pointer.opacity} />}
+        dim={cover * 0.85}
+        pet={<PettedPet clip="dog" pettedAt={d.dark} glowAt={d.glow} />}
+        overlay={<CuppedHand cover={cover} />}
+      />
+      <LightMeter
+        level={lightLevel(frame, d)}
+        style={{
+          position: "absolute",
+          right: 70,
+          top: 200,
+          scale: "0.72",
+          transformOrigin: "top right",
+          opacity: interpolate(frame, [d.handIn - 20, d.handIn], [0, 1], clamp),
+        }}
       />
       <Caption title="…and it moves in" sub="right under your notch" enterAt={20} />
     </>
@@ -296,8 +308,8 @@ export const OwnPet: React.FC = () => {
   );
 };
 
-/** The Labrador photo is CC BY-SA 3.0, so it's credited while it's on screen (see CREDITS.md). */
-export const PhotoCredit: React.FC = () => (
+/** Small print in the corner: the lines stack upwards from the bottom. */
+export const Credits: React.FC<{ lines: string[] }> = ({ lines }) => (
   <div
     style={{
       position: "absolute",
@@ -305,10 +317,19 @@ export const PhotoCredit: React.FC = () => (
       bottom: 24,
       fontFamily,
       fontSize: 18,
+      lineHeight: 1.45,
+      textAlign: "right",
       color: colors.inkSoft,
       opacity: 0.7,
     }}
   >
-    Labrador photo: Elf / Djmirko, Wikimedia Commons, CC BY-SA 3.0
+    {lines.map((line) => (
+      <div key={line}>{line}</div>
+    ))}
   </div>
 );
+
+export const PHOTO_CREDIT = "Labrador photo: Elf / Djmirko, Wikimedia Commons, CC BY-SA 3.0";
+
+/** The Labrador photo is CC BY-SA 3.0, so it's credited while it's on screen (see CREDITS.md). */
+export const PhotoCredit: React.FC = () => <Credits lines={[PHOTO_CREDIT]} />;
