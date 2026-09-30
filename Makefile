@@ -168,6 +168,7 @@ $(APP): $(SWIFT_SRC) $(ICNS)
 	cp $(SWIFT_REL) $(APP)/Contents/MacOS/NotchPet
 	cp NotchPet/Info.plist $(APP)/Contents/Info.plist
 	cp $(ICNS) $(APP)/Contents/Resources/NotchPet.icns
+	cp -R NotchPet/Resources/Sounds $(APP)/Contents/Resources/Sounds
 	codesign --force --sign - $(APP)
 	@echo "built $(APP)"
 

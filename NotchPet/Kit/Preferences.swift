@@ -41,6 +41,32 @@ public enum Sensitivity: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the purr sounds like: a real cat, or the synthesized rumble.
+public enum PurrSound: String, CaseIterable, Identifiable {
+    case bertie
+    case mysid
+    case synth
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .bertie: return "Rumbly"
+        case .mysid: return "Gentle"
+        case .synth: return "Synthesized"
+        }
+    }
+
+    /// The recording's file name in the Sounds resources, nil for the synth.
+    public var resource: String? {
+        switch self {
+        case .bertie: return "purr-bertie"
+        case .mysid: return "purr-mysid"
+        case .synth: return nil
+        }
+    }
+}
+
 /// UserDefaults keys and defaults, shared by the app and `@AppStorage`.
 public enum Preferences {
     public static let showPetKey = "showPet"
@@ -48,6 +74,7 @@ public enum Preferences {
     public static let sensitivityKey = "sensitivity"
     public static let purrKey = "purr"
     public static let purrVolumeKey = "purrVolume"
+    public static let purrSoundKey = "purrSound"
     public static let pointerPettingKey = "pointerPetting"
     public static let activePetKey = "activePet"
     public static let moodKey = "mood"
@@ -62,6 +89,7 @@ public enum Preferences {
             sensitivityKey: Sensitivity.normal.rawValue,
             purrKey: false,
             purrVolumeKey: 0.5,
+            purrSoundKey: PurrSound.bertie.rawValue,
             pointerPettingKey: false,
             petHeightKey: 100.0,
             petPositionKey: "",
@@ -74,6 +102,9 @@ public enum Preferences {
     /// How loud the purr is, 0 to 1.
     public static var purrVolume: Double {
         min(1, max(0, UserDefaults.standard.double(forKey: purrVolumeKey)))
+    }
+    public static var purrSound: PurrSound {
+        PurrSound(rawValue: UserDefaults.standard.string(forKey: purrSoundKey) ?? "") ?? .bertie
     }
     public static var pointerPetting: Bool { UserDefaults.standard.bool(forKey: pointerPettingKey) }
 

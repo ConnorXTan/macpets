@@ -9,7 +9,7 @@ your hand is petting it.
   15 minutes it curls up and sleeps.
 - **Your own pet**: import a photo (menu bar → Import a Photo…, or drop one on
   Settings → Pets) and Vision lifts the animal off the background.
-- **Purr** (off by default), synthesized, only while a hand is on it.
+- **Purr** (off by default), only while a hand is on it: pick a recorded cat or the synthesized rumble in Settings.
 
 ## Build
 
@@ -30,8 +30,17 @@ Needs macOS 14+. Macs without an ambient light sensor can switch on pointer pett
 | `src/`, `include/` | the C light sensor engine (lightswitch), exposed to Swift as `CLightSensor` |
 | `NotchPet/Kit` | `PetKit`: mood, animation, pet library, photo cut-out, sensor wrapper |
 | `NotchPet/App` | the app: notch window, menu bar extra, Settings, purr |
+| `NotchPet/Resources/Sounds` | the purr recordings |
 | `tools/mkicon.swift` | draws the app icon |
 | `docs/SIGNAL.md` | where the detector's thresholds come from |
 
 Pets are stored in `~/Library/Application Support/NotchPet/pets`
 (override with `NOTCHPET_PETS_DIR`).
+
+## Sounds
+
+Both purr recordings are public domain, from Wikimedia Commons, trimmed and
+level-matched: "Rumbly" is
+[Purring cat bertie.ogg](https://commons.wikimedia.org/wiki/File:Purring_cat_bertie.ogg)
+by jim_mowatt, "Gentle" is
+[Purring cat.oga](https://commons.wikimedia.org/wiki/File:Purring_cat.oga) by Mysid.

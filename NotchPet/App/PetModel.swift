@@ -123,7 +123,7 @@ final class PetModel: ObservableObject {
 
         let previewing = now < purrPreviewUntil
         if previewing || (Preferences.purr && activity == .petted && Preferences.showPet) {
-            purr.start(volume: Preferences.purrVolume)
+            purr.start(volume: Preferences.purrVolume, sound: Preferences.purrSound)
         } else {
             purr.stop()
         }
@@ -153,8 +153,8 @@ final class PetModel: ObservableObject {
         pointerPetting = now.timeIntervalSince(lastStroke) < 0.5
     }
 
-    /// A moment of purr at the current volume, so the volume slider can
-    /// be heard while it moves.
+    /// A moment of purr at the current volume and sound, so the volume
+    /// slider and sound picker can be heard while they change.
     func previewPurr() {
         purrPreviewUntil = Date().addingTimeInterval(1.2)
     }
