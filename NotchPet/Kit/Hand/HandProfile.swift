@@ -9,9 +9,10 @@ import Foundation
 /// Vision places those joints), so a profile doesn't care how big the hand
 /// was in the photo. Every value is clamped to the range Vision reports for
 /// real hands (`clamped`), and the pose is not kept at all: the painter
-/// always draws its own cupped petting pose, so a crooked or badly detected
-/// photo still gives a nice hand. The cupped hand takes its colours from
-/// the profile; the proportions are kept for painters that use them.
+/// always draws its own petting pose, and carries only each measurement's
+/// difference from `standard` over to a hand of natural proportions (see
+/// `HandPainter.proportions`), so a crooked or badly detected photo still
+/// gives a nice hand.
 public struct HandProfile: Codable, Equatable, Sendable {
     public enum Side: String, Codable, Sendable {
         case left, right
