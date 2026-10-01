@@ -128,7 +128,7 @@ export const Outro: React.FC = () => {
             }),
           }}
         >
-          Menu bar app for macOS · Purrs included
+          Menu bar app for macOS · Cats and dogs welcome
         </Interactive.Div>
         <div style={{ display: "flex", gap: 40, marginTop: 70, alignItems: "flex-end" }}>
           <LineupPet still="stills/mochi.png" species="cat" delay={0} />

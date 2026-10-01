@@ -10,7 +10,7 @@ export type Activity = "awake" | "petted" | "glowing" | "sleepy";
 
 export type Segment = { activity: Activity; from: number; to: number };
 
-export type ClipName = "idle" | "petted" | "sleepy" | "gloomy" | "dog" | "mine";
+export type ClipName = "idle" | "petted" | "happy" | "sleepy" | "gloomy" | "dog" | "mine";
 
 export type ClipEntry = {
   frames: number;
@@ -57,6 +57,12 @@ export const FALLBACK_CLIPS: Record<ClipName, ClipEntry> = {
       seg("glowing", 420, 659),
       seg("awake", 660, 719),
     ],
+    petRect: defaultRect,
+    species: "cat",
+  },
+  happy: {
+    frames: 516,
+    segments: [seg("awake", 0, 11), seg("glowing", 12, 515)],
     petRect: defaultRect,
     species: "cat",
   },

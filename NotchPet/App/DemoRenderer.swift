@@ -54,6 +54,11 @@ enum DemoRenderer {
             Clip(name: "idle", sprite: mochi, segments: [(.awake, 6)], hopAt: 2),
             Clip(name: "petted", sprite: mochi, segments: [(.awake, 1), (.petted, 6), (.glowing, 4), (.awake, 1)]),
             Clip(name: "sleepy", sprite: mochi, segments: [(.sleepy, 6)]),
+            // The happy bounce, kept going: in the app it dies away over the
+            // afterglow, so for a looping card it restarts every 1.4 s. The
+            // short lead-in puts each restart where the bounce touches down
+            // (the clip starts at t = 10 000, 0.15 s past one), so it doesn't jump.
+            Clip(name: "happy", sprite: mochi, segments: [(.awake, 0.2)] + Array(repeating: (.glowing, 1.4), count: 6)),
             Clip(name: "gloomy", sprite: mochi, segments: [(.awake, 4)], gloom: Mood(happiness: 0.1).gloom),
         ]
         let pettedAgain: [(activity: Mood.Activity, seconds: Double)] = [(.awake, 1), (.petted, 5), (.glowing, 3)]

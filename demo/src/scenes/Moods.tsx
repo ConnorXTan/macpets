@@ -130,7 +130,7 @@ export const Moods: React.FC = () => {
             sub="bounces after a pet"
             wallpaper="radial-gradient(ellipse 90% 80% at 50% 110%, rgba(242,153,74,0.55), transparent 70%), linear-gradient(170deg, #3A2540, #1C1420)"
           >
-            <PetClip clip="petted" segment="glowing" loop width={PET_W} />
+            <PetClip clip="happy" startAt={12} loop width={PET_W} />
           </MoodCard>
         </Sequence>
         <Sequence from={b.cards + b.stagger} layout="none">
