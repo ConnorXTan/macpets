@@ -23,17 +23,18 @@ struct PetView: View {
 
     /// What the petting hand looks like: the built-in emoji, a picture of
     /// a hand (fingertips on its bottom edge), or a hand painted from the
-    /// user's photo at several curls, relaxed to pressing, all the same size
-    /// (see `HandPainter.stages`), so its fingers flex with each stroke.
+    /// user's photo, cupped over the head, at several presses, all the same
+    /// size (see `HandPainter.stages`), so it presses and wraps with each
+    /// stroke.
     enum HandLook {
         case emoji
         case image(CGImage)
         case painted([CGImage])
     }
 
-    /// How tall painted hand stages are painted: twice the tallest a hand
-    /// is drawn (0.8 of the largest pet, 160 points), which covers Retina.
-    static let paintedHandHeight = Int(2 * 0.8 * 160.0)
+    /// How big painted hand stages are painted: twice (for Retina) the
+    /// canvas of the tallest pet.
+    static let paintedHandHeight = Int(2 * HandPainter.sizeToPet * 160.0)
 
     var body: some View {
         TimelineView(.animation) { timeline in
@@ -183,8 +184,11 @@ struct PetView: View {
         case .emoji: sink = 0.16
         case .image, .painted: sink = 0.05
         }
-        let rest = top + pet.height * sink + 4 * hand.press
-        let contact = CGPoint(x: headX + hand.x * pet.width, y: rest - (1 - hand.reach) * 0.8 * size.height)
+        // A painted hand cups the head: its palm rests on top, and the
+        // pictures press and wrap by themselves.
+        let rest: Double
+        if case .painted = look { rest = top - pet.height * 0.1 } else { rest = top + pet.height * sink + 4 * hand.press }
+        let contact = CGPoint(x: headX + hand.x * pet.width, y: rest - (1 - hand.reach) * 0.4 * size.height)
         var h = ctx
         h.opacity = hand.reach
         h.translateBy(x: contact.x, y: contact.y)
@@ -199,10 +203,11 @@ struct PetView: View {
                    in: CGRect(x: -size.width / 2, y: -size.height, width: size.width, height: size.height))
         case .painted(let stages):
             // The stage for how hard it presses, cross-faded with the next
-            // so the fingers flex smoothly. Every stage has its lowest
-            // fingertip on the bottom edge, so the contact point holds.
+            // so the fingers wrap smoothly. Every stage shares one frame,
+            // with the palm at `HandPainter.contact` on the contact point.
             guard !stages.isEmpty else { return }
-            let rect = CGRect(x: -size.width / 2, y: -size.height, width: size.width, height: size.height)
+            let rect = CGRect(x: -HandPainter.contact.x * size.width, y: -HandPainter.contact.y * size.height,
+                              width: size.width, height: size.height)
             let at = min(1, max(0, hand.press)) * Double(stages.count - 1)
             let lower = min(stages.count - 1, Int(at)), upper = min(stages.count - 1, lower + 1)
             let blend = at - Double(lower)
@@ -220,7 +225,8 @@ struct PetView: View {
     }
 
     /// The hand's size: for the emoji its font size (as the height), for a
-    /// captured hand about 0.8 of the pet tall, but no wider than the pet.
+    /// picture of a hand about 0.8 of the pet tall but no wider than the
+    /// pet, for a painted hand its square canvas.
     private static func handSize(_ look: HandLook, pet: CGSize) -> CGSize {
         switch look {
         case .emoji:
@@ -228,9 +234,10 @@ struct PetView: View {
             return CGSize(width: size, height: size)
         case .image(let image):
             return pictureSize(image, pet: pet)
-        case .painted(let stages):
-            guard let first = stages.first else { return .zero }
-            return pictureSize(first, pet: pet)
+        case .painted:
+            // A square canvas around the cupped hand, scaled to the pet.
+            let side = HandPainter.sizeToPet * pet.height
+            return CGSize(width: side, height: side)
         }
     }
 
