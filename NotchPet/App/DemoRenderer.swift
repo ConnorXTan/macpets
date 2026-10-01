@@ -43,6 +43,12 @@ enum DemoRenderer {
         let mochi = PetModel.Sprite(image: DefaultPet.image()!, isCutout: true, name: DefaultPet.name,
                                     species: DefaultPet.species)
         write(DefaultPet.image(size: 1600)!, to: stills.appendingPathComponent("mochi.png"))
+        // Hands painted in a few skin tones, for the "a hand of your own" scene.
+        for (name, skin) in demoSkins {
+            var profile = HandProfile.standard
+            profile.skin = skin
+            write(HandPainter.render(profile.clamped(), height: 1024), to: stills.appendingPathComponent("hand-\(name).png"))
+        }
 
         var clips = [
             Clip(name: "idle", sprite: mochi, segments: [(.awake, 6)], hopAt: 2),
@@ -124,7 +130,7 @@ enum DemoRenderer {
             if index > 0 { since = start + Double(frame) / Double(fps) }
             segments.append(["activity": segment.activity.rawValue, "from": frame, "to": frame + count - 1])
             let state = PetView.State(sprite: clip.sprite, activity: segment.activity,
-                                      activitySince: since, gloom: clip.gloom, hand: .emoji)
+                                      activitySince: since, gloom: clip.gloom, hand: hand)
             for _ in 0..<count {
                 let t = start + Double(frame) / Double(fps)
                 let view = Canvas { ctx, size in
@@ -219,6 +225,16 @@ enum DemoRenderer {
     }
 
     // MARK: Files
+
+    /// The petting hand in every clip: painted in a neutral standard tone,
+    /// so nobody's own measurements end up in the video.
+    static let hand: PetView.HandLook = .painted(HandPainter.stages(.standard, height: PetView.paintedHandHeight))
+
+    static let demoSkins: [(String, HandProfile.Colour)] = [
+        ("fair", .init(red: 0.95, green: 0.80, blue: 0.70)),
+        ("medium", .init(red: 0.80, green: 0.60, blue: 0.47)),
+        ("deep", .init(red: 0.45, green: 0.30, blue: 0.22)),
+    ]
 
     static func write(_ image: CGImage, to url: URL) {
         guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)
