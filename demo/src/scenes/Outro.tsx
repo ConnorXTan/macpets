@@ -14,6 +14,9 @@ import { colors, fontFamily, sceneBackground } from "../theme";
 import { BEATS } from "../timings";
 import { MUSIC, hasMusic } from "../audio";
 import { Credits, PHOTO_CREDIT } from "./OwnPet";
+import { loadFont } from "@remotion/google-fonts/Caveat";
+
+const handwriting = loadFont("normal", { weights: ["600"], subsets: ["latin"] }).fontFamily;
 
 const b = BEATS.outro;
 const ease = Easing.bezier(0.16, 1, 0.3, 1);
@@ -59,6 +62,62 @@ const LineupPet: React.FC<{ still: string; species: string; delay: number }> = (
           <PlaceholderPet activity="awake" t={0} species={species} />
         </div>
       )}
+    </div>
+  );
+};
+
+/**
+ * A scribbled note under the user's own cat: "my cat" and a curved arrow
+ * up to it, written on after the line-up lands.
+ */
+const MyCatNote: React.FC = () => {
+  const frame = useCurrentFrame();
+  const t = b.pets + 16 + 34;
+  const write = interpolate(frame, [t, t + 22], [0, 1], { ...clamp, easing: Easing.out(Easing.quad) });
+  const draw = interpolate(frame, [t + 16, t + 40], [0, 1], { ...clamp, easing: Easing.inOut(Easing.quad) });
+  const head = interpolate(frame, [t + 38, t + 46], [0, 1], clamp);
+  const ink = colors.ink;
+  // In the box below the pet: the text to the lower left, the arrow
+  // curving from its end up to the cat's belly.
+  return (
+    <div style={{ position: "absolute", left: -170, top: PET_H + 4, width: 400, height: 120, pointerEvents: "none" }}>
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 46,
+          fontFamily: handwriting,
+          fontWeight: 600,
+          fontSize: 52,
+          color: ink,
+          rotate: "-6deg",
+          whiteSpace: "nowrap",
+          clipPath: `inset(-20% ${100 - 100 * write}% -20% -5%)`,
+        }}
+      >
+        my cat
+      </div>
+      <svg width={400} height={120} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
+        <path
+          d="M 150 78 C 210 92, 268 70, 272 6"
+          fill="none"
+          stroke={ink}
+          strokeWidth={4}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={1 - draw}
+        />
+        <path
+          d="M 258 22 L 272 2 L 285 23"
+          fill="none"
+          stroke={ink}
+          strokeWidth={4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={head}
+        />
+      </svg>
     </div>
   );
 };
@@ -133,7 +192,10 @@ export const Outro: React.FC = () => {
         <div style={{ display: "flex", gap: 40, marginTop: 70, alignItems: "flex-end" }}>
           <LineupPet still="stills/mochi.png" species="cat" delay={0} />
           <LineupPet still="stills/dog-cutout.png" species="dog" delay={8} />
-          <LineupPet still="stills/mine-cutout.png" species="cat" delay={16} />
+          <div style={{ position: "relative" }}>
+            <LineupPet still="stills/mine-cutout.png" species="cat" delay={16} />
+            <MyCatNote />
+          </div>
         </div>
       </div>
       {/* The music is CC BY 4.0: credited alongside the photo (see CREDITS.md). */}
