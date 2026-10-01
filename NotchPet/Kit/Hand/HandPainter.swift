@@ -17,7 +17,10 @@ public enum HandPainter {
     /// `HandStore`). 1 was the first painter (nothing stored); 2 calibrated
     /// the proportions to Vision's joints, reworked the thumb and nails and
     /// added the petting curl.
-    public static let version = 2
+    public static let version = 4
+
+    /// False for the cartoon look: no veins or tendon ridges.
+    static let realistic = false
 
     /// The curl a still picture of the hand (the library's tile) is painted at.
     public static let tileCurl = 0.3
@@ -658,8 +661,9 @@ struct Canvas {
                     flush[i] += Float(0.45 * g)
                 }
 
-                // Tendons fanning from the knuckles, and veins: faint ridges.
-                if who < 0 || bestHit.s < 0.1 {
+                // Tendons and veins: left out of the cartoon look (kept for a
+                // more realistic style, off for now).
+                if HandPainter.realistic, who < 0 || bestHit.s < 0.1 {
                     for tendon in a.tendons {
                         let (dist, t) = polylineDistance(p, tendon)
                         let strength = smoothstep(0.05, 0.25, t) * (1 - smoothstep(0.55, 1, t))
@@ -753,9 +757,7 @@ struct Canvas {
         // Where surfaces meet (between the fingers, the thumb's web) the
         // blurred height stands above the height: that's the occlusion.
         let wide = blur(relief, sigma: 0.045 * scale)
-        let edge = blur(alpha, sigma: max(0.6, 0.0035 * scale))
-        // How far inside the outline, softly: thin, light-catching edges.
-        let inside = blur(alpha, sigma: max(1, 0.022 * scale))
+        let edge = blur(alpha, sigma: max(1.0, 0.007 * scale))
         let cast = castShadows(relief, owner: owner, alpha: alpha)
 
         // Colours, linear.
@@ -767,11 +769,9 @@ struct Canvas {
         let chroma = hypot(lab.a, lab.b), hue = atan2(lab.b, lab.a) * 180 / .pi
         let flushTone = lin(Lab(l: lab.l - 7, chroma: chroma * 1.35 + 4, hue: hue - 14).colour) / skin
         let creaseTone = lin(Lab(l: lab.l - 22, chroma: chroma * 1.25, hue: hue - 8).colour) / skin
-        let veinTone = lin(Lab(l: lab.l - 5, chroma: chroma * 0.6, hue: hue - 70).colour) / skin
         let nails = Self.nailTones(lab)
         let nailBed = lin(nails.bed) / skin, lunula = lin(nails.moon) / skin, nailTip = lin(nails.tip) / skin
-        // Light through thin skin comes back warm and red.
-        let glow = lin(Lab(l: min(70, lab.l * 0.85 + 6), chroma: chroma * 1.5 + 10, hue: max(28, hue - 16)).colour)
+        let outline = shadow * 0.38
 
         let lightDir = normalize(SIMD3(-0.45, -0.55, 0.70))
         let half = normalize(lightDir + SIMD3(0, 0, 1))
@@ -794,24 +794,17 @@ struct Canvas {
                 var wrap = min(1, max(0, (ndl + 0.3) / 1.3))
                 wrap = mix1(wrap, max(wrap, 0.72), Double(nail[i]) * 0.45)
 
-                // Toned ramp: shadow, skin, highlight.
-                var colour: SIMD3<Double>
-                if wrap < 0.45 {
-                    colour = mix(shadow * 0.72, shadow, smoothstep(0.0, 0.45, wrap))
-                } else if wrap < 0.68 {
-                    colour = mix(shadow, skin, smoothstep(0.45, 0.68, wrap))
-                } else {
-                    colour = mix(skin, light, smoothstep(0.68, 1.0, wrap) * 0.9)
-                }
+                // Cartoon shading: three flat tones (shade, skin, light) with
+                // narrow soft steps between them.
+                var colour = mix(shadow, skin, smoothstep(0.40, 0.46, wrap))
+                colour = mix(colour, mix(skin, light, 0.45), smoothstep(0.86, 0.9, wrap))
 
                 // Albedo, as a tint on the lit skin.
                 var tint = SIMD3<Double>(1, 1, 1)
-                tint = mix(tint, flushTone, min(0.8, Double(flush[i])) * 0.55)
-                tint = mix(tint, veinTone, min(1, Double(vein[i])) * 0.10)
-                tint = mix(tint, creaseTone, Double(crease[i]) * 0.55)
-                let grain = noise(p.x * 23, p.y * 23) * 0.5 + noise(p.x * 140, p.y * 140) * 0.5
-                tint *= 1 + 0.035 * (grain - 0.5)
-                var gloss = 0.07 * (0.7 + 0.6 * noise(p.x * 40 + 3, p.y * 40))
+                tint = mix(tint, flushTone, min(0.8, Double(flush[i])) * 0.45)
+                // Creases as clean lines, only where they're clearly there.
+                tint = mix(tint, creaseTone, smoothstep(0.45, 0.6, Double(crease[i])) * 0.35)
+                var gloss = 0.0
                 var shine = 22.0
 
                 let m = Double(nail[i])
@@ -823,8 +816,8 @@ struct Canvas {
                     bed = mix(bed, lunula, (1 - smoothstep(0.05, 0.28, u)) * 0.5)
                     bed = mix(bed, nailTip, smoothstep(0.84, 0.95, hit.e) * 0.75)
                     tint = mix(tint, bed, m)
-                    gloss = mix1(gloss, 0.26, m)
-                    shine = mix1(shine, 70, m)
+                    gloss = mix1(gloss, 1, m)
+                    shine = mix1(shine, 40, m)
                     // The cuticle's thin, darker rim.
                     let q = (hit.q * tube.mirror - tube.nailShift) / tube.nailWidth
                     let cuticle = 0.10 * q * q
@@ -836,29 +829,21 @@ struct Canvas {
                 }
                 colour *= tint
                 // The reflection takes the light's warm white, not grey.
-                colour += SIMD3(1.0, 0.95, 0.90) * (0.16 * streak) * (0.6 + 0.4 * light.x)
+                colour = mix(colour, SIMD3(1.0, 0.97, 0.94), smoothstep(0.45, 0.55, streak) * 0.85)
 
                 // Occlusion where surfaces meet.
                 let cavity = max(0, Double(wide[i] - relief[i])) / (0.02 * scale)
-                colour = mix(colour, shadow * 0.55, min(0.6, cavity * 0.35))
-                // Fingers shading their neighbours.
-                colour = mix(colour, shadow * 0.62, 0.38 * Double(cast[i]))
+                colour = mix(colour, shadow, smoothstep(0.3, 0.5, cavity * 0.35) * 0.7)
+                // Fingers shading their neighbours, as a flat shade.
+                colour = mix(colour, shadow, smoothstep(0.35, 0.5, Double(cast[i])) * 0.6)
 
-                // A broad light from the top left across the whole hand.
-                let across = (p.x - origin.x) / (Double(width) / scale), down = (p.y - origin.y) / (Double(height) / scale)
-                colour *= 1.05 - 0.10 * (0.4 * across + 0.6 * down)
-
-                // Light through the skin at thin edges, warmest in shadow.
-                let thin = 1 - smoothstep(0.45, 0.92, Double(inside[i]))
-                colour += glow * (thin * (0.05 + 0.10 * (1 - wrap)) * (1 - 0.6 * m))
-
-                // Sheen.
+                // A crisp highlight on the nails.
                 let spec = pow(max(0, dot(normal, half)), shine) * gloss
-                colour += SIMD3(1.0, 0.96, 0.92) * spec
+                colour = mix(colour, SIMD3(1.0, 0.97, 0.94), smoothstep(0.35, 0.45, spec) * 0.9)
 
-                // A thin, soft, darker edge so the hand reads on any background.
-                let rim = 1 - smoothstep(0.55, 0.97, Double(edge[i]))
-                colour = mix(colour, shadow * 0.5, rim * 0.55)
+                // A bold, clean outline.
+                let rim = 1 - smoothstep(0.66, 0.8, Double(edge[i]))
+                colour = mix(colour, outline, rim)
 
                 let o = i * 4
                 out[o] = UInt8(min(255, max(0, Lab.gamma(colour.x) * 255 * cover + 0.5)))
