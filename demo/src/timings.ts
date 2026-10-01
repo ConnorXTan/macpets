@@ -18,6 +18,7 @@ export const TRANSITION = 20;
 export const SCENES = {
   hook: 240,
   hand: 480,
+  ownHand: 400,
   moods: 330,
   ownPet: 510,
   outro: 250,
@@ -52,6 +53,15 @@ export const BEATS = {
     dark: 190,
     handOut: 390,
     glow: 412,
+  },
+  ownHand: {
+    title: 6,
+    cameraIn: 20,
+    /** The hand lines up: the guide turns green, then 3-2-1. */
+    ready: 90,
+    shutter: 200,
+    painted: 222,
+    fan: 280,
   },
   moods: {
     title: 0,

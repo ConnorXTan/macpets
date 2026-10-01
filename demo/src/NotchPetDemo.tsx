@@ -6,6 +6,7 @@ import { CupHand } from "./scenes/CupHand";
 import { Hook } from "./scenes/Hook";
 import { Moods } from "./scenes/Moods";
 import { Outro } from "./scenes/Outro";
+import { OwnHand } from "./scenes/OwnHand";
 import { OwnPet } from "./scenes/OwnPet";
 import { SCENES, TRANSITION } from "./timings";
 
@@ -19,6 +20,10 @@ export const NotchPetDemo: React.FC = () => (
       <TransitionSeries.Transition presentation={fade()} timing={linearTiming({ durationInFrames: TRANSITION })} />
       <TransitionSeries.Sequence name="Cup your hand" durationInFrames={SCENES.hand} premountFor={30}>
         <CupHand />
+      </TransitionSeries.Sequence>
+      <TransitionSeries.Transition presentation={fade()} timing={linearTiming({ durationInFrames: TRANSITION })} />
+      <TransitionSeries.Sequence name="A hand of your own" durationInFrames={SCENES.ownHand} premountFor={30}>
+        <OwnHand />
       </TransitionSeries.Sequence>
       <TransitionSeries.Transition presentation={fade()} timing={linearTiming({ durationInFrames: TRANSITION })} />
       <TransitionSeries.Sequence name="Moods" durationInFrames={SCENES.moods} premountFor={30}>

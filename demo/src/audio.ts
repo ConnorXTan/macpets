@@ -39,6 +39,7 @@ export const FILES = {
   shimmer: "audio/sfx/shimmer.wav",
   chime: "audio/sfx/chime.wav",
   dim: "audio/sfx/dim.wav",
+  click: "audio/sfx/click.wav",
 };
 
 /** Linear gains (1 = the file as is). `master` scales everything. */
@@ -102,6 +103,10 @@ export const CUES = {
   title: onBeat(SCENE_START.hook + BEATS.hook.title),
   toHand: SCENE_START.hand - WHOOSH_LEAD,
   handDim: SCENE_START.hand + BEATS.hand.dark - 6,
+  toOwnHand: SCENE_START.ownHand - WHOOSH_LEAD,
+  shutter: SCENE_START.ownHand + BEATS.ownHand.shutter,
+  painted: SCENE_START.ownHand + BEATS.ownHand.painted + 4,
+  fan: SCENE_START.ownHand + BEATS.ownHand.fan + 4,
   toMoods: SCENE_START.moods - WHOOSH_LEAD,
   toOwnPet: SCENE_START.ownPet - WHOOSH_LEAD,
   scan: SCENE_START.ownPet + BEATS.ownPet.scan,

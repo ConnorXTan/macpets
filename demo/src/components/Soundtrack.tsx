@@ -97,6 +97,10 @@ export const Soundtrack: React.FC = () => {
       <HeartPops stretch={mochi} />
 
       {/* Moods */}
+      <Audio name="Whoosh: to own hand" src={staticFile(FILES.whoosh)} from={CUES.toOwnHand} volume={sfx(MIX.whoosh)} />
+      <Audio name="Click: shutter" src={staticFile(FILES.click)} from={CUES.shutter} volume={sfx(MIX.badge)} />
+      <Audio name="Pop: painted hand" src={staticFile(FILES.pops[0])} from={CUES.painted} volume={sfx(MIX.badge)} />
+      <Audio name="Shimmer: skin tones" src={staticFile(FILES.shimmer)} from={CUES.fan} volume={sfx(MIX.shimmer)} />
       <Audio name="Whoosh: to moods" src={staticFile(FILES.whoosh)} from={CUES.toMoods} volume={sfx(MIX.whoosh)} />
 
       {/* Your own pet */}
