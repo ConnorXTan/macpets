@@ -25,6 +25,8 @@ enum DemoRenderer {
         var gloom: Double = 0
         /// Seconds into the clip the first idle hop should land, if any.
         var hopAt: Double?
+        /// Drawn without the petting hand.
+        var noHand = false
     }
 
     /// Renders everything into `dir`; returns the process exit status.
@@ -58,7 +60,8 @@ enum DemoRenderer {
             // afterglow, so for a looping card it restarts every 1.4 s. The
             // short lead-in puts each restart where the bounce touches down
             // (the clip starts at t = 10 000, 0.15 s past one), so it doesn't jump.
-            Clip(name: "happy", sprite: mochi, segments: [(.awake, 0.2)] + Array(repeating: (.glowing, 1.4), count: 6)),
+            // No hand: nobody is petting it, it's just happy.
+            Clip(name: "happy", sprite: mochi, segments: [(.awake, 0.2)] + Array(repeating: (.glowing, 1.4), count: 6), noHand: true),
             Clip(name: "gloomy", sprite: mochi, segments: [(.awake, 4)], gloom: Mood(happiness: 0.1).gloom),
         ]
         let pettedAgain: [(activity: Mood.Activity, seconds: Double)] = [(.awake, 1), (.petted, 5), (.glowing, 3)]
@@ -135,7 +138,7 @@ enum DemoRenderer {
             if index > 0 { since = start + Double(frame) / Double(fps) }
             segments.append(["activity": segment.activity.rawValue, "from": frame, "to": frame + count - 1])
             let state = PetView.State(sprite: clip.sprite, activity: segment.activity,
-                                      activitySince: since, gloom: clip.gloom, hand: hand)
+                                      activitySince: since, gloom: clip.gloom, hand: clip.noHand ? nil : hand)
             for _ in 0..<count {
                 let t = start + Double(frame) / Double(fps)
                 let view = Canvas { ctx, size in

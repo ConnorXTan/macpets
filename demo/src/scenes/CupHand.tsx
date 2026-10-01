@@ -1,7 +1,7 @@
 import React from "react";
 import { Easing, Interactive, interpolate, useCurrentFrame } from "remotion";
 import { Caption } from "../components/Caption";
-import { CuppedHand, handCover, lightLevel } from "../components/Hand";
+import { CuppedHand, handCover, handStroke, lightLevel } from "../components/Hand";
 import { LightMeter } from "../components/LightMeter";
 import { CLOSE_CAMERA, NotchStage, SENSOR } from "../components/NotchStage";
 import { PettedPet } from "../components/PettedPet";
@@ -48,7 +48,7 @@ export const CupHand: React.FC = () => {
         }}
         dim={cover * 0.85}
         pet={<PettedPet clip="petted" pettedAt={b.dark} glowAt={b.glow} />}
-        overlay={<CuppedHand cover={cover} />}
+        overlay={<CuppedHand cover={cover} stroke={handStroke(frame, b)} />}
       />
       {/* callout: where the sensor is */}
       <svg

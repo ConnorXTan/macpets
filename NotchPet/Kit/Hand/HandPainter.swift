@@ -17,7 +17,7 @@ public enum HandPainter {
     /// `HandStore`). 1 was the first painter (nothing stored); 2 calibrated
     /// the proportions to Vision's joints, reworked the thumb and nails and
     /// added the petting curl.
-    public static let version = 4
+    public static let version = 5
 
     /// False for the cartoon look: no veins or tendon ridges.
     static let realistic = false
@@ -783,8 +783,12 @@ struct Canvas {
                 var cover = Double(alpha[i])
                 guard cover > 0.002 else { continue }
                 let p = unit(x, y)
-                // The forearm fades out from the top edge.
-                cover *= smootherstep(origin.y, origin.y + 0.60, p.y)
+                // The forearm fades out towards the top, sooner at its sides
+                // than its middle, so the wrist ends in a soft arch rather
+                // than a straight-sided block.
+                let up = (p.y - origin.y) / max(0.01, -origin.y)   // 0 at the top edge, 1 at the wrist
+                let side = Double(p.x) / 0.42
+                cover *= smootherstep(0.30, 0.95, up - 0.55 * side * side)
                 guard cover > 0.002 else { continue }
 
                 let hx = Double(sample(relief, x + 1, y) - sample(relief, x - 1, y)) / 2 + Double(tiltX[i])

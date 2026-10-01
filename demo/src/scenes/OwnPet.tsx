@@ -9,7 +9,7 @@ import {
   useCurrentFrame,
 } from "remotion";
 import { Caption } from "../components/Caption";
-import { CuppedHand, handCover, lightLevel } from "../components/Hand";
+import { CuppedHand, handCover, handStroke, lightLevel } from "../components/Hand";
 import { Check, Paw } from "../components/Icons";
 import { LightMeter } from "../components/LightMeter";
 import { useStaticImage } from "../components/manifest";
@@ -268,7 +268,7 @@ const DogUnderNotch: React.FC = () => {
         }}
         dim={cover * 0.85}
         pet={<PettedPet clip="dog" pettedAt={d.dark} glowAt={d.glow} />}
-        overlay={<CuppedHand cover={cover} />}
+        overlay={<CuppedHand cover={cover} stroke={handStroke(frame, d)} />}
       />
       <LightMeter
         level={lightLevel(frame, d)}

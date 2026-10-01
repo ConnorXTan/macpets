@@ -113,7 +113,27 @@ export const lightLevel = (frame: number, b: HandBeats) =>
     easing: [easeInOut, Easing.linear, easeInOut],
   });
 
-/** The hand for a cover amount, over the notch in stage points. */
-export const CuppedHand: React.FC<{ cover: number }> = ({ cover }) => (
-  <Hand x={NOTCH_CX} y={interpolate(cover, [0, 1], [-380, 66])} />
+/** One stroke of the app's petting hand (PetAnimator.strokePeriod). */
+const STROKE_FRAMES = 1.3 * 60;
+const smooth = (x: number) => x * x * (3 - 2 * x);
+
+/**
+ * How far the hand over the notch has slid sideways, in stage points: it
+ * strokes back and forth across the top of the lid in step with the app's
+ * hand on the pet (press and glide forward for 60% of a stroke, lift and
+ * slide back), from when petting starts until the hand lifts.
+ */
+export const handStroke = (frame: number, b: HandBeats, reach = 46) => {
+  const age = frame - b.dark;
+  if (age < 0) return -reach;
+  const p = (age / STROKE_FRAMES) % 1;
+  const glide = p < 0.6 ? -1 + 2 * smooth(p / 0.6) : 1 - 2 * smooth((p - 0.6) / 0.4);
+  // Ease out of the stroke as the hand lifts.
+  const settle = interpolate(frame, [b.handOut - 10, b.handOut + 20], [1, 0], clamp);
+  return reach * glide * settle;
+};
+
+/** The hand for a cover amount, over the notch in stage points, slid `stroke` sideways. */
+export const CuppedHand: React.FC<{ cover: number; stroke?: number }> = ({ cover, stroke = 0 }) => (
+  <Hand x={NOTCH_CX + stroke} y={interpolate(cover, [0, 1], [-380, 66])} />
 );
