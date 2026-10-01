@@ -74,9 +74,11 @@ export const Hand: React.FC<{
     </defs>
     {/* thumb, wrapping round the side of the lid */}
     <Finger cx={300} top={140} bottom={262} width={50} angle={-24} />
-    {/* back of the hand and wrist */}
+    {/* back of the hand and wrist; its lower edge dips into each finger and
+        rises into a rounded web between them, so no straight edge shows in
+        the gaps */}
     <path
-      d="M 112 -60 L 262 -60 C 266 40 296 110 306 168 C 312 200 306 222 298 236 L 64 236 C 56 208 56 172 68 140 C 88 96 106 40 112 -60 Z"
+      d="M 112 -60 L 262 -60 C 266 40 296 110 306 168 C 312 200 306 222 290 236 Q 264 246 258 214 Q 240 238 211 206 Q 186 238 161 206 Q 137 238 112 206 Q 92 236 70 220 C 56 200 56 172 68 140 C 88 96 106 40 112 -60 Z"
       fill="url(#skin)"
     />
     <ellipse cx={186} cy={170} rx={120} ry={80} fill="url(#sheen)" />
