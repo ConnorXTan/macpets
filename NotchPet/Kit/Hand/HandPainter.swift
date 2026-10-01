@@ -1,20 +1,55 @@
 import CoreGraphics
 import Foundation
 
-/// Paints the petting hand from a `HandProfile`: the back of a relaxed hand,
-/// fingers pointing down, the wrist fading out at the top. Semi-realistic
+/// Paints the petting hand from a `HandProfile`: the back of a hand in a
+/// relaxed petting pose, fingers pointing down and gently curved as if
+/// stroking fur, the wrist fading out at the top. Semi-realistic
 /// illustration rather than a photo: a bezier silhouette, then per-pixel
 /// shading of a height field built from the hand's anatomy (each finger a
-/// tapered cylinder, a softly domed back of the hand, knuckles, tendons,
-/// veins, nails, creases), lit from the top left with toned shadows.
+/// tapered cylinder bending away at its joints, a softly domed back of the
+/// hand, knuckles, tendons, veins, nails, creases), lit from the top left
+/// with toned shadows, soft cast shadows between the fingers and a warm
+/// glow where light passes through the skin's edges.
 /// CoreGraphics and arithmetic only; deterministic.
 public enum HandPainter {
+    /// Which painter drew a saved hand. Bump it whenever the painting
+    /// changes, so hands saved with a profile are painted again (see
+    /// `HandStore`). 1 was the first painter (nothing stored); 2 calibrated
+    /// the proportions to Vision's joints, reworked the thumb and nails and
+    /// added the petting curl.
+    public static let version = 2
+
+    /// The curl a still picture of the hand (the library's tile) is painted at.
+    public static let tileCurl = 0.3
+    /// How many curl stages `stages` paints by default.
+    public static let stageCount = 6
+
     /// A transparent picture `height` pixels tall (as wide as the hand
-    /// needs), fingertips on the bottom edge.
-    public static func render(_ profile: HandProfile, height: Int = 512) -> CGImage {
-        let anatomy = Anatomy(profile.clamped())
-        let canvas = Canvas(anatomy, height: max(48, height))
-        return canvas.paint()
+    /// needs), fingertips on the bottom edge. `curl` runs from 0, relaxed
+    /// and open, to 1, pressing into fur: the fingers flex more at their
+    /// middle and end joints and the tips foreshorten. Every curl of one
+    /// profile is painted at the same scale and width, the lowest
+    /// fingertip on the bottom edge, so the pictures can be swapped as the
+    /// hand presses without it jumping.
+    public static func render(_ profile: HandProfile, height: Int = 512, curl: Double = tileCurl) -> CGImage {
+        let shape = proportions(profile.clamped())
+        let frame = Frame(shape, height: max(48, height))
+        return Canvas(Anatomy(shape, curl: curl), frame: frame).paint()
+    }
+
+    /// `count` pictures of the hand curling from 0 to 1, as `render` paints
+    /// them, all the same size. Painted in parallel; call off the main thread.
+    public static func stages(_ profile: HandProfile, height: Int, count: Int = stageCount) -> [CGImage] {
+        let shape = proportions(profile.clamped())
+        let frame = Frame(shape, height: max(48, height))
+        let n = max(2, count)
+        var images = [CGImage?](repeating: nil, count: n)
+        images.withUnsafeMutableBufferPointer { out in
+            DispatchQueue.concurrentPerform(iterations: n) { k in
+                out[k] = Canvas(Anatomy(shape, curl: Double(k) / Double(n - 1)), frame: frame).paint()
+            }
+        }
+        return images.compactMap { $0 }
     }
 
     /// The hand in `photo`, measured and painted: what importing a photo
@@ -23,6 +58,81 @@ public enum HandPainter {
     public static func paint(from photo: CGImage, hint: HandGuide.Pose? = nil) throws -> PaintedHand {
         let profile = try HandProfile.measure(photo, hint: hint)
         return PaintedHand(image: render(profile), profile: profile)
+    }
+
+    // MARK: Proportions
+
+    /// The hand the painter draws for `HandProfile.standard`, in the
+    /// painter's own palm lengths (wrist to the middle knuckle): natural
+    /// adult proportions. Vision's joints sit differently from anatomy (its
+    /// wrist is often high, especially when the photo crops the forearm,
+    /// which makes every finger look long), so measurements are never
+    /// drawn as they are; `proportions` carries each person's differences
+    /// from the standard over to this hand instead.
+    static let natural = HandProfile(
+        side: nil, skin: HandProfile.standard.skin, palmLength: 0, palmWidth: 0.88,
+        index: .init(knuckle: 0.965, phalanges: [0.405, 0.245, 0.205], width: 0.215),
+        middle: .init(knuckle: 1.00, phalanges: [0.445, 0.275, 0.21], width: 0.222),
+        ring: .init(knuckle: 0.955, phalanges: [0.42, 0.265, 0.205], width: 0.207),
+        little: .init(knuckle: 0.875, phalanges: [0.32, 0.20, 0.185], width: 0.182),
+        thumb: .init(along: 0.20, out: 0.25, angle: 44, phalanges: [0.46, 0.33, 0.30], width: 0.26))
+
+    /// What the painter draws for a measured (clamped) profile, in its own
+    /// units: `natural`, with each measurement's difference from the
+    /// standard hand carried over, damped and limited. Anything measured
+    /// from the wrist (every length, and widths in palm lengths) shares
+    /// the wrist's error, so the hand's overall size against its palm moves
+    /// only a little; ratios that don't depend on the wrist (one finger
+    /// against the others, the hand's breadth against its fingers) keep
+    /// more of the person's own.
+    static func proportions(_ m: HandProfile) -> HandProfile {
+        let std = HandProfile.standard, nat = natural
+        func ratio(_ a: Double, _ b: Double) -> Double { a.isFinite && a > 0 && b > 0 ? a / b : 1 }
+        func damp(_ r: Double, _ power: Double, _ limit: Double) -> Double {
+            min(1 + limit, max(1 - limit, pow(r, power)))
+        }
+        func bias(_ d: Double, _ limit: Double) -> Double { d.isFinite ? min(limit, max(-limit, d)) : 0 }
+
+        let lengths = (0..<4).map { ratio(m.fingers[$0].length, std.fingers[$0].length) }
+        let g = lengths.reduce(0, +) / 4
+        let scale = damp(g, 0.3, 0.07)
+        let wide = ratio(m.palmWidth, std.palmWidth)
+        let breadth = damp(wide / g, 0.6, 0.1)
+        let across = scale * breadth
+
+        func finger(_ k: Int) -> HandProfile.Finger {
+            let f = m.fingers[k], s = std.fingers[k], n = nat.fingers[k]
+            let length = n.length * scale * damp(lengths[k] / g, 0.7, 0.1)
+            // The split between its bones: the natural one, moved part way
+            // by how the measured split differs from the standard's.
+            let split = (0..<3).map { i in
+                n.phalanges[i] / n.length
+                    * damp(ratio(f.phalanges[i] / max(1e-6, f.length), s.phalanges[i] / s.length), 0.5, 0.12)
+            }
+            let total = split.reduce(0, +)
+            return HandProfile.Finger(
+                knuckle: k == 1 ? 1 : min(1, n.knuckle + bias(0.5 * (f.knuckle - s.knuckle), 0.04)),
+                phalanges: split.map { $0 / total * length },
+                width: n.width * across * damp(ratio(f.width, s.width) / wide, 0.4, 0.1))
+        }
+        // The thumb's place comes from the palm (see `Anatomy`); where
+        // Vision put its base only nudges it, since Vision tends to put it
+        // on the palm's edge, wherever the thumb really starts.
+        let t = m.thumb, st = std.thumb, nt = nat.thumb
+        let thumbLength = scale * damp(ratio(t.phalanges.reduce(0, +), st.phalanges.reduce(0, +)) / g, 0.5, 0.1)
+        let thumb = HandProfile.Thumb(
+            along: nt.along + bias(0.3 * (t.along - st.along), 0.04),
+            out: nt.out * across + bias(0.25 * (t.out / m.palmWidth - st.out / std.palmWidth) * nat.palmWidth, 0.03),
+            angle: nt.angle + bias(0.35 * (t.angle - st.angle), 6),
+            phalanges: nt.phalanges.map { $0 * thumbLength },
+            width: nt.width * scale * damp(ratio(t.width, st.width) / wide, 0.4, 0.1))
+
+        var out = HandProfile(side: m.side, skin: m.skin, palmLength: m.palmLength,
+                              palmWidth: nat.palmWidth * across,
+                              index: finger(0), middle: finger(1), ring: finger(2), little: finger(3), thumb: thumb)
+        out.shadow = m.shadow
+        out.highlight = m.highlight
+        return out
     }
 }
 
@@ -40,9 +150,13 @@ public struct PaintedHand: Equatable {
 // MARK: - Anatomy
 
 /// The hand's shape in palm lengths, y running down from the wrist (0) to
-/// the middle knuckle (1), x across (the thumb on +x for a right hand).
+/// the middle knuckle (1), x across (the thumb on +x for a right hand), z
+/// up out of the picture. Built from a profile already in the painter's
+/// units (`HandPainter.proportions`).
 struct Anatomy {
     let profile: HandProfile
+    /// 0 relaxed, 1 pressing into fur.
+    let curl: Double
     /// +1 for a right hand, -1 for a left: x is flipped on the way in, so
     /// the light still comes from the top left.
     let mirror: Double
@@ -53,36 +167,51 @@ struct Anatomy {
     /// under the fingers instead of dipping into the webs, so its rounded
     /// edge is hidden beneath them.
     var body: [CGPoint] = []
-    /// Where the forearm is cut and fully faded.
-    let top = -0.36
-    let fadeTo = 0.24
+    /// Where the forearm is cut: well above any picture's top edge, which
+    /// is where it fades out.
+    let top = -1.2
+    /// The top edge of the picture of a straight, uncurled hand; `Frame`
+    /// scales every curl to fit it.
+    static let frameTop = -0.36
     /// The back of the hand's height over the table, in palm lengths.
     let palmHeight = 0.10
     var tendons: [[CGPoint]] = []
     var veins: [[CGPoint]] = []
 
-    init(_ profile: HandProfile) {
+    init(_ profile: HandProfile, curl: Double) {
         self.profile = profile
+        let c = min(1, max(0, curl.isFinite ? curl : 0))
+        self.curl = c
         mirror = profile.side == .left ? -1 : 1
         let m = mirror
         func point(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * m, y: y) }
+        func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * c }
 
         let fingers = profile.fingers
         let w = fingers.map(\.width)
-        // Knuckles side by side, spaced so the palm comes out its measured width.
+        // Knuckles side by side, spaced so the palm comes out its width.
         let unit = (w[1] + w[0]) / 2 + (w[1] + w[2]) / 2 + (w[2] + w[3]) / 2
         let spacing = min(1.2, max(0.92, (profile.palmWidth - (w[0] + w[3]) / 2 - 0.03) / unit))
         let xs = [spacing * (w[1] + w[0]) / 2, 0, -spacing * (w[1] + w[2]) / 2,
                   -spacing * ((w[1] + w[2]) / 2 + (w[2] + w[3]) / 2)]
-        // Relaxed and gently spread: a little fan, the little finger curling in.
-        let spread = [3.5, 0.5, -2.5, -6.5], bend = [-1.5, -0.5, 1.0, 2.5]
+        // A soft fan that closes a little as the hand cups: the outer
+        // fingers turn in along their length, the little finger most.
+        let spread = [mix(4.0, 2.5), mix(0.8, 0.5), mix(-2.6, -1.6), mix(-7.0, -4.5)]
+        let bend = [mix(-2.0, -3.5), mix(-0.6, -1.0), mix(1.4, 2.6), mix(3.4, 5.5)]
+        // Flexion, degrees, at the knuckle (MCP), middle (PIP) and end
+        // (DIP) joints: relaxed even when open, the little finger curled
+        // most; pressing flexes the middle and end joints most.
+        let curlier = [0.9, 1.0, 1.08, 1.22]
         for i in 0..<4 {
-            let f = fingers[i]
-            let mcp = point(xs[i], f.knuckle)
-            tubes.append(Tube(finger: f, base: mcp, angle: spread[i], bend: bend[i], mirror: m))
+            let k = curlier[i]
+            let flex = [mix(8, 16) * k, mix(15, 40) * k, mix(9, 26) * k]
+            tubes.append(Tube(finger: fingers[i], base: point(xs[i], fingers[i].knuckle), angle: spread[i],
+                              bend: bend[i], flex: flex, mirror: m))
         }
+        // The thumb comes out from under the palm's edge on its side,
+        // leaning out and down and turned so it is seen from its side.
         let t = profile.thumb
-        tubes.append(Tube(thumb: t, base: point(t.out, t.along), mirror: m))
+        tubes.append(Tube(thumb: t, base: point(t.out, t.along), curl: c, mirror: m))
 
         palm = Self.palmOutline(tubes: tubes, profile: profile, mirror: m, top: top, webs: true)
         body = Self.palmOutline(tubes: tubes, profile: profile, mirror: m, top: top, webs: false)
@@ -110,16 +239,21 @@ struct Anatomy {
         }
     }
 
+    /// The lowest point of the hand (largest y): a fingertip.
+    var bottom: Double {
+        tubes.map { $0.outline(step: 0.02).map(\.y).max() ?? 0 }.max() ?? 1
+    }
+
     /// The back of the hand and the wrist, as a closed loop of points to be
     /// smoothed: up the little-finger side, along the webs between the
     /// fingers (hidden under them except for the dips between), the web of
-    /// the thumb, round the ball of the thumb and up the wrist.
+    /// the thumb, down round the ball of the thumb and up the wrist.
     static func palmOutline(tubes: [Tube], profile: HandProfile, mirror m: Double, top: Double,
                             webs: Bool) -> [CGPoint] {
         let index = tubes[0], little = tubes[3], thumb = tubes[4]
         let wristHalf = 0.37 * profile.palmWidth
         var points: [CGPoint] = []
-        points.append(CGPoint(x: -wristHalf * 0.94 * m, y: top))
+        points.append(CGPoint(x: -wristHalf * 0.96 * m, y: top))
         points.append(CGPoint(x: -wristHalf * m, y: -0.02))
         // The little-finger side bows out a touch below the wrist.
         let outer = little.edge(at: 0.02 * little.length, side: -m)
@@ -145,30 +279,35 @@ struct Anatomy {
         }
         let indexEdge = index.edge(at: 0.10 * index.phalanges[0], side: m)
         points.append(indexEdge)
-        // The thumb's web: a soft, slightly hollow curve out to the thumb.
-        let webEnd = thumb.edge(at: thumb.phalanges[0] + 0.35 * thumb.phalanges[1], side: -m)
+        // The web of the thumb: the skin from the index knuckle out to the
+        // thumb's first joint, a little full (the muscle under it).
+        let webEnd = thumb.edge(at: thumb.phalanges[0] + 0.05 * thumb.phalanges[1], side: -m)
         let mid = CGPoint(x: (indexEdge.x + webEnd.x) / 2, y: (indexEdge.y + webEnd.y) / 2)
-        let pull = CGPoint(x: -0.03 * m, y: -0.02)
-        points.append(CGPoint(x: mid.x + pull.x, y: mid.y + pull.y))
+        points.append(CGPoint(x: mid.x - 0.015 * m, y: mid.y + 0.005))
         points.append(webEnd)
-        // Inside the thumb, then round the ball of it back to the wrist.
-        points.append(thumb.centre(at: 0.55 * thumb.phalanges[0]))
-        let ball = thumb.edge(at: 0.25 * thumb.phalanges[0], side: m)
-        points.append(ball)
-        points.append(CGPoint(x: wristHalf * m, y: -0.02))
-        points.append(CGPoint(x: wristHalf * 0.94 * m, y: top))
+        // Over the thumb's base, the palm's edge running back up to the
+        // wrist: the thumb comes out from under it.
+        points.append(thumb.edge(at: 0.62 * thumb.phalanges[0], side: m * 0.35))
+        points.append(thumb.edge(at: 0.30 * thumb.phalanges[0], side: m * 0.85))
+        points.append(CGPoint(x: wristHalf * 1.02 * m, y: 0.10))
+        points.append(CGPoint(x: wristHalf * m, y: -0.04))
+        points.append(CGPoint(x: wristHalf * 0.96 * m, y: top))
         return points
     }
 }
 
-/// A finger or the thumb: a tapered tube round a bent centre line, with a
-/// rounded tip.
+/// A finger or the thumb as drawn: a tapered tube round a bent centre
+/// line, with a rounded tip. Bones that bend away from the viewer are
+/// foreshortened, and `pitch` keeps how steeply, for the shading.
 struct Tube {
-    /// Base, first joint, second joint, and the tip cap's centre.
+    /// Base, first joint, second joint, and the tip cap's centre, as drawn.
     var joints: [CGPoint]
-    /// Arc length at each of `joints`.
+    /// Arc length (as drawn) at each of `joints`.
     var arc: [Double]
+    /// The bones' lengths as drawn.
     var phalanges: [Double]
+    /// How steeply each bone leans away from the viewer, 0...1 (the sine).
+    var pitch: [Double]
     /// Radius knots along the arc length.
     var knots: [(s: Double, r: Double)]
     /// How far the rounded tip reaches past its centre.
@@ -187,47 +326,72 @@ struct Tube {
     /// Arc lengths of the two knuckles along it (PIP, DIP; MP, IP).
     var creases: [Double] { [arc[1], arc[2]] }
 
-    init(finger f: HandProfile.Finger, base: CGPoint, angle: Double, bend: Double, mirror m: Double) {
-        let p = f.phalanges, w = f.width
-        let tipRadius = 0.425 * w
+    /// `flex` is each joint's bend away from the viewer in degrees: the
+    /// knuckle's (which tilts the whole finger), the middle joint's and the
+    /// end joint's.
+    init(finger f: HandProfile.Finger, base: CGPoint, angle: Double, bend: Double, flex: [Double], mirror m: Double) {
+        let w = f.width
         cap = 0.44 * w
-        phalanges = p
         isThumb = false
         mirror = m
-        (joints, arc) = Self.chain(base: base, lengths: [p[0], p[1], p[2] - cap],
-                                   angles: [angle, angle + bend, angle + 2 * bend], mirror: m)
-        let s1 = p[0], s2 = p[0] + p[1], end = p[0] + p[1] + p[2] - cap
-        knots = [(-0.1, 0.54 * w), (0, 0.52 * w), (0.5 * s1, 0.47 * w), (s1, 0.49 * w),
-                 (s1 + 0.5 * p[1], 0.44 * w), (s2, 0.45 * w), (s2 + 0.45 * p[2], 0.445 * w), (end, tipRadius)]
-        nailStart = s2 + 0.30 * p[2]
+        (joints, arc, phalanges, pitch) = Self.chain(
+            base: base, lengths: [f.phalanges[0], f.phalanges[1], f.phalanges[2] - cap],
+            angles: [angle, angle + bend, angle + 2 * bend], flex: flex, mirror: m)
+        phalanges[2] += cap
+        let p = phalanges, s1 = p[0], s2 = p[0] + p[1], end = arc[3]
+        // The bone between the joints slims; the end of a finger bending
+        // away shows its rounded pad, so the tip stays full.
+        let tipRadius = (0.425 + 0.03 * pitch[2]) * w
+        knots = [(-0.1, 0.54 * w), (0, 0.52 * w), (0.5 * s1, 0.47 * w), (s1, 0.495 * w),
+                 (s1 + 0.5 * p[1], 0.445 * w), (s2, 0.455 * w), (s2 + 0.45 * (end - s2), 0.45 * w),
+                 (end, tipRadius)]
+        nailStart = s2 + 0.30 * (end + cap - s2)
         nailWidth = 0.66
         nailShift = 0
     }
 
-    init(thumb t: HandProfile.Thumb, base: CGPoint, mirror m: Double) {
-        let p = t.phalanges, w = t.width
-        cap = 0.44 * w
-        phalanges = p
+    init(thumb t: HandProfile.Thumb, base: CGPoint, curl: Double, mirror m: Double) {
+        let w = t.width
+        cap = 0.42 * w
         isThumb = true
         mirror = m
-        (joints, arc) = Self.chain(base: base, lengths: [p[0], p[1], p[2] - cap],
-                                   angles: [t.angle, t.angle - 5, t.angle - 10], mirror: m)
-        let s1 = p[0], s2 = p[0] + p[1], end = p[0] + p[1] + p[2] - cap
-        knots = [(-0.1, 0.75 * w), (0, 0.72 * w), (0.55 * s1, 0.60 * w), (s1, 0.53 * w),
-                 (s1 + 0.5 * p[1], 0.47 * w), (s2, 0.49 * w), (s2 + 0.45 * p[2], 0.47 * w), (end, 0.44 * w)]
-        nailStart = s2 + 0.28 * p[2]
-        nailWidth = 0.52
-        nailShift = 0.28
+        // Its long bone runs down and out under the palm's edge; the two
+        // bones past it curve back towards the fingers. The whole thumb
+        // sits lower than the back of the hand and leans away, so it is
+        // foreshortened: shorter than the fingers, though it is no shorter.
+        (joints, arc, phalanges, pitch) = Self.chain(
+            base: base, lengths: [t.phalanges[0], t.phalanges[1], t.phalanges[2] - cap],
+            angles: [t.angle, t.angle - 18 - 4 * curl, t.angle - 30 - 8 * curl],
+            flex: [12, 4 + 5 * curl, 10 + 14 * curl], mirror: m)
+        phalanges[2] += cap
+        let p = phalanges, s1 = p[0], s2 = p[0] + p[1], end = arc[3]
+        // Much broader than a finger: the ball of the thumb, a knobbly MP
+        // joint, the waist of the first bone, the IP joint and the pad.
+        knots = [(-0.1, 0.64 * w), (0, 0.62 * w), (0.55 * s1, 0.56 * w), (s1, 0.55 * w),
+                 (s1 + 0.5 * p[1], 0.48 * w), (s2, 0.50 * w), (s2 + 0.45 * (end - s2), 0.51 * w),
+                 (end, 0.47 * w)]
+        nailStart = s2 + 0.22 * (end + cap - s2)
+        nailWidth = 0.40
+        nailShift = 0.50
     }
 
-    static func chain(base: CGPoint, lengths: [Double], angles: [Double], mirror m: Double) -> ([CGPoint], [Double]) {
-        var points = [base], arc = [0.0]
-        for (len, angle) in zip(lengths, angles) {
+    /// The bones as drawn: each `lengths` bone at its angle in the picture,
+    /// shortened by how far it leans away (`flex`, accumulated joint by joint).
+    static func chain(base: CGPoint, lengths: [Double], angles: [Double], flex: [Double], mirror m: Double)
+        -> (joints: [CGPoint], arc: [Double], bones: [Double], pitch: [Double]) {
+        var points = [base], arc = [0.0], bones: [Double] = [], pitch: [Double] = []
+        var lean = 0.0
+        for (k, (len, angle)) in zip(lengths, angles).enumerated() {
+            lean += flex[k]
+            let tilt = min(80, lean) * .pi / 180
+            let drawn = len * cos(tilt)
             let a = angle * .pi / 180, last = points[points.count - 1]
-            points.append(CGPoint(x: last.x + sin(a) * len * m, y: last.y + cos(a) * len))
-            arc.append(arc[arc.count - 1] + len)
+            points.append(CGPoint(x: last.x + sin(a) * drawn * m, y: last.y + cos(a) * drawn))
+            arc.append(arc[arc.count - 1] + drawn)
+            bones.append(drawn)
+            pitch.append(sin(tilt))
         }
-        return (points, arc)
+        return (points, arc, bones, pitch)
     }
 
     /// The radius at arc length `s`, eased between the knots so joints
@@ -240,6 +404,24 @@ struct Tube {
             return a.r + (b.r - a.r) * t * t * (3 - 2 * t)
         }
         return knots[knots.count - 1].r
+    }
+
+    /// How steeply the top of the tube falls away along its length at arc
+    /// length `s` (rise over run, as drawn; negative going down), eased
+    /// across the joints.
+    func slope(_ s: Double) -> Double {
+        func bone(_ i: Int) -> Double {
+            let p = min(0.985, pitch[min(pitch.count - 1, max(0, i))])
+            return -p / sqrt(1 - p * p)
+        }
+        guard s > 0 else { return bone(0) * smoothstep(-0.06, 0, s) }
+        var i = 0
+        while i < arc.count - 2 && s > arc[i + 1] { i += 1 }
+        var v = bone(i)
+        let ease = 0.035
+        if i > 0 { v = mix1(bone(i - 1), v, smoothstep(arc[i] - ease, arc[i] + ease, s)) }
+        if i < pitch.count - 1 { v = mix1(v, bone(i + 1), smoothstep(arc[i + 1] - ease, arc[i + 1] + ease, s)) }
+        return v
     }
 
     /// The direction of the segment holding arc length `s`.
@@ -335,6 +517,36 @@ struct Tube {
     }
 }
 
+/// Where a hand's pictures are painted: pixels per palm length and the
+/// picture's size, the same for every curl of one hand (from the uncurled
+/// hand, which reaches furthest), and the left edge.
+struct Frame {
+    let width: Int
+    let height: Int
+    let scale: Double
+    let left: Double
+    static let pad = 2.0
+
+    init(_ profile: HandProfile, height: Int) {
+        var minX = Double.infinity, maxX = -Double.infinity
+        var reach = 0.0
+        for curl in [0.0, 1.0] {
+            let a = Anatomy(profile, curl: curl)
+            for p in a.palm + a.tubes.flatMap({ $0.outline(step: 0.02) }) where p.y > Anatomy.frameTop {
+                minX = min(minX, p.x)
+                maxX = max(maxX, p.x)
+            }
+            reach = max(reach, a.bottom)
+        }
+        scale = (Double(height) - Self.pad) / (reach - Anatomy.frameTop)
+        self.height = height
+        width = Int(((maxX - minX) * scale + 2 * Self.pad).rounded(.up))
+        // Centred in the rounded-up width, so a left hand is exactly a
+        // right hand's mirror image.
+        left = minX - (Double(width) / scale - (maxX - minX)) / 2
+    }
+}
+
 // MARK: - Painting
 
 /// The pixels: the anatomy scaled into a bitmap, the silhouette filled with
@@ -345,23 +557,16 @@ struct Canvas {
     let height: Int
     /// Pixels per palm length.
     let scale: Double
+    /// The top left corner, palm lengths: the lowest fingertip sits on the
+    /// bottom edge.
     let origin: CGPoint
 
-    init(_ anatomy: Anatomy, height: Int) {
+    init(_ anatomy: Anatomy, frame: Frame) {
         self.anatomy = anatomy
-        var minX = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
-        for p in anatomy.palm + anatomy.tubes.flatMap({ $0.outline(step: 0.02) }) {
-            minX = min(minX, p.x)
-            maxX = max(maxX, p.x)
-            maxY = max(maxY, p.y)
-        }
-        let pad = 2.0
-        scale = (Double(height) - pad) / (maxY - anatomy.top)
-        self.height = height
-        width = Int(((maxX - minX) * scale + 2 * pad).rounded(.up))
-        // Centred in the rounded-up width, so a left hand is exactly a
-        // right hand's mirror image.
-        origin = CGPoint(x: minX - (Double(width) / scale - (maxX - minX)) / 2, y: anatomy.top)
+        width = frame.width
+        height = frame.height
+        scale = frame.scale
+        origin = CGPoint(x: frame.left, y: anatomy.bottom + (Frame.pad - Double(frame.height)) / scale)
     }
 
     /// Pixel centre → palm lengths.
@@ -380,6 +585,10 @@ struct Canvas {
         var relief = [Float](repeating: 0, count: n)
         var owner = [Int8](repeating: -1, count: n)
         var hits = [Tube.Hit](repeating: Tube.Hit(s: 0, q: 0, e: 2, radius: 1), count: n)
+        // How the surface tilts away where a bone bends from the viewer, on
+        // top of the relief's own slopes.
+        var tiltX = [Float](repeating: 0, count: n)
+        var tiltY = [Float](repeating: 0, count: n)
         var crease = [Float](repeating: 0, count: n)
         var nail = [Float](repeating: 0, count: n)
         var flush = [Float](repeating: 0, count: n)
@@ -418,10 +627,10 @@ struct Canvas {
                     // from under its edge.
                     let th: Double
                     if tube.isThumb {
-                        let rise = 0.5 + 0.4 * smoothstep(0, tube.phalanges[0] + tube.phalanges[1], hit.s)
+                        let rise = 0.42 + 0.48 * smoothstep(0.2 * tube.phalanges[0], tube.phalanges[0] + 0.6 * tube.phalanges[1], hit.s)
                         th = sqrt(1 - e * e) * 0.85 * hit.radius * rise
                     } else {
-                        let lift = 0.03 * (1 - smoothstep(0, 0.85 * tube.phalanges[0], hit.s))
+                        let lift = (0.022 + 0.008 * a.curl) * (1 - smoothstep(0, 0.85 * tube.phalanges[0], hit.s))
                         // Behind the knuckle it carries on as the bone under
                         // the back of the hand, fading out towards the wrist.
                         let fade = 0.25 + 0.75 * smoothstep(-0.55, 0.0, hit.s) - 0.25 * (1 - smoothstep(-0.8, -0.5, hit.s))
@@ -437,15 +646,15 @@ struct Canvas {
                 }
 
                 // Knuckles: rounded bumps where the fingers meet the hand,
-                // warmer skin over them.
+                // warmer skin over them; they stand out more as the hand cups.
                 for k in 0..<4 {
                     let tube = tubes[k]
                     let c = tube.centre(at: 0.02), d = tube.direction(at: 0)
                     let ox = p.x - c.x, oy = p.y - c.y
                     let along = ox * d.x + oy * d.y, across = ox * d.y - oy * d.x
                     let r = tube.radius(0)
-                    let g = exp(-(along * along) / (2 * 0.07 * 0.07) - (across * across) / (2 * 0.6 * r * 0.6 * r))
-                    h += (k == 3 ? 0.018 : 0.025) * g
+                    let g = exp(-(along * along) / (2 * 0.075 * 0.075) - (across * across) / (2 * 0.75 * r * 0.75 * r))
+                    h += ((k == 3 ? 0.012 : 0.016) + 0.006 * a.curl) * g
                     flush[i] += Float(0.45 * g)
                 }
 
@@ -468,6 +677,25 @@ struct Canvas {
                 if who >= 0 {
                     let tube = tubes[who]
                     let hit = bestHit
+                    // Bones bending away tilt the surface with them; less
+                    // towards the sides, which face sideways anyway.
+                    let d = tube.direction(at: hit.s)
+                    let fall = max(-1.1, 0.32 * tube.slope(hit.s)) * sqrt(max(0, 1 - min(1, hit.e) * min(1, hit.e)))
+                    // Cupped: the hand domes over the fur, so the outer
+                    // fingers face a little outwards.
+                    let cup = (0.10 + 0.22 * a.curl) * tube.joints[0].x / 0.4 * smoothstep(0, 0.2, hit.s)
+                    tiltX[i] = Float(fall * d.x - (tube.isThumb ? 0 : cup))
+                    tiltY[i] = Float(fall * d.y)
+                    // The middle joint rides up as it bends: a rounded knuckle.
+                    if !tube.isThumb {
+                        let bump = exp(-pow((hit.s - tube.arc[1]) / 0.05, 2)) * sqrt(max(0, 1 - hit.q * hit.q))
+                        h += (0.003 + 0.010 * tube.pitch[1]) * bump
+                    } else {
+                        // The thumb's first joint, a knob on its outer side.
+                        let knob = exp(-pow((hit.s - tube.arc[1]) / 0.06, 2)) * smoothstep(-0.6, 0.6, hit.q * tube.mirror)
+                        h += 0.008 * knob
+                    }
+
                     // Creases across the two finger joints, concentric arcs
                     // bowing round the joint; stronger at the middle one.
                     var c = 0.0
@@ -475,12 +703,16 @@ struct Canvas {
                         let lines: [(Double, Double)] = j == 0
                             ? [(-0.030, 0.55), (-0.012, 0.9), (0.006, 1.0), (0.024, 0.6)]
                             : [(-0.010, 0.6), (0.008, 0.75)]
+                        // A bent joint stretches the skin over it: its
+                        // creases draw closer together and smooth out.
+                        let bent = tube.pitch[min(j + 1, tube.pitch.count - 1)]
+                        let squeeze = 1 - 0.35 * bent, smooth = tube.isThumb ? 1 : 1 - 0.55 * bent
                         for (n, (offset, strength)) in lines.enumerated() {
                             let wobble = 0.004 * sin(Double(who * 7 + n * 3 + j) + hit.q * 2.3)
-                            let line = s0 + offset * (1 + 0.9 * hit.q * hit.q) + wobble
+                            let line = s0 + offset * squeeze * (1 + 0.9 * hit.q * hit.q) + wobble
                             let width = max(0.0045, 0.55 * px)
                             let reach = 0.62 + 0.18 * sin(Double(who * 5 + n * 11 + j * 3))
-                            c += strength * exp(-pow((hit.s - line) / width, 2))
+                            c += strength * smooth * exp(-pow((hit.s - line) / width, 2))
                                 * (1 - smoothstep(reach - 0.3, reach, abs(hit.q)))
                         }
                         // Warmer skin over the joint.
@@ -499,8 +731,8 @@ struct Canvas {
                     let u = (hit.s - tube.nailStart) / max(0.01, tube.length - tube.nailStart)
                     let cuticle = 0.10 * q * q   // the U
                     let edgeSoft = 0.9 * px
-                    let side = smoothstep(1, 1 - edgeSoft / (tube.nailWidth * hit.radius), abs(q))
-                    let back = smoothstep(cuticle, cuticle + edgeSoft / (tube.length - tube.nailStart), u)
+                    let side = smoothstep(1, 1 - 1.8 * edgeSoft / (tube.nailWidth * hit.radius), abs(q))
+                    let back = smoothstep(cuticle, cuticle + 2 * edgeSoft / (tube.length - tube.nailStart), u)
                     let tipEdge = smoothstep(0.96, 0.96 - edgeSoft / tube.cap, hit.e)
                     let m = side * back * tipEdge
                     nail[i] = Float(m)
@@ -522,6 +754,9 @@ struct Canvas {
         // blurred height stands above the height: that's the occlusion.
         let wide = blur(relief, sigma: 0.045 * scale)
         let edge = blur(alpha, sigma: max(0.6, 0.0035 * scale))
+        // How far inside the outline, softly: thin, light-catching edges.
+        let inside = blur(alpha, sigma: max(1, 0.022 * scale))
+        let cast = castShadows(relief, owner: owner, alpha: alpha)
 
         // Colours, linear.
         func lin(_ c: HandProfile.Colour) -> SIMD3<Double> {
@@ -533,11 +768,10 @@ struct Canvas {
         let flushTone = lin(Lab(l: lab.l - 7, chroma: chroma * 1.35 + 4, hue: hue - 14).colour) / skin
         let creaseTone = lin(Lab(l: lab.l - 22, chroma: chroma * 1.25, hue: hue - 8).colour) / skin
         let veinTone = lin(Lab(l: lab.l - 5, chroma: chroma * 0.6, hue: hue - 70).colour) / skin
-        // Nail beds are pink whatever the skin: blood under a clear plate.
-        let nailHue = hue + (30 - hue) * 0.7
-        let nailPink = lin(Lab(l: min(90, lab.l + 4), chroma: max(14, chroma * 0.9), hue: nailHue).colour) / skin
-        let nailTip = lin(Lab(l: min(92, lab.l + 12), chroma: max(8, chroma * 0.45), hue: hue + 10).colour) / skin
-        let lunula = lin(Lab(l: min(92, lab.l + 8), chroma: max(8, chroma * 0.6), hue: hue - 5).colour) / skin
+        let nails = Self.nailTones(lab)
+        let nailBed = lin(nails.bed) / skin, lunula = lin(nails.moon) / skin, nailTip = lin(nails.tip) / skin
+        // Light through thin skin comes back warm and red.
+        let glow = lin(Lab(l: min(70, lab.l * 0.85 + 6), chroma: chroma * 1.5 + 10, hue: max(28, hue - 16)).colour)
 
         let lightDir = normalize(SIMD3(-0.45, -0.55, 0.70))
         let half = normalize(lightDir + SIMD3(0, 0, 1))
@@ -549,12 +783,12 @@ struct Canvas {
                 var cover = Double(alpha[i])
                 guard cover > 0.002 else { continue }
                 let p = unit(x, y)
-                // The forearm fades out towards the top.
-                cover *= smootherstep(a.top, a.fadeTo, p.y)
+                // The forearm fades out from the top edge.
+                cover *= smootherstep(origin.y, origin.y + 0.60, p.y)
                 guard cover > 0.002 else { continue }
 
-                let hx = Double(sample(relief, x + 1, y) - sample(relief, x - 1, y)) / 2
-                let hy = Double(sample(relief, x, y + 1) - sample(relief, x, y - 1)) / 2
+                let hx = Double(sample(relief, x + 1, y) - sample(relief, x - 1, y)) / 2 + Double(tiltX[i])
+                let hy = Double(sample(relief, x, y + 1) - sample(relief, x, y - 1)) / 2 + Double(tiltY[i])
                 let normal = normalize(SIMD3(-hx, -hy, 1))
                 let ndl = dot(normal, lightDir)
                 var wrap = min(1, max(0, (ndl + 0.3) / 1.3))
@@ -581,14 +815,15 @@ struct Canvas {
                 var shine = 22.0
 
                 let m = Double(nail[i])
+                var streak = 0.0
                 if m > 0, owner[i] >= 0 {
                     let tube = tubes[Int(owner[i])], hit = hits[i]
                     let u = (hit.s - tube.nailStart) / max(0.01, tube.length - tube.nailStart)
-                    var bed = nailPink
-                    bed = mix(bed, lunula, (1 - smoothstep(0.05, 0.28, u)) * 0.45)
-                    bed = mix(bed, nailTip, smoothstep(0.84, 0.95, hit.e) * 0.7)
+                    var bed = nailBed
+                    bed = mix(bed, lunula, (1 - smoothstep(0.05, 0.28, u)) * 0.5)
+                    bed = mix(bed, nailTip, smoothstep(0.84, 0.95, hit.e) * 0.75)
                     tint = mix(tint, bed, m)
-                    gloss = mix1(gloss, 0.30, m)
+                    gloss = mix1(gloss, 0.26, m)
                     shine = mix1(shine, 70, m)
                     // The cuticle's thin, darker rim.
                     let q = (hit.q * tube.mirror - tube.nailShift) / tube.nailWidth
@@ -597,18 +832,25 @@ struct Canvas {
                     tint = mix(tint, creaseTone, rim * 0.35)
                     // A soft window reflection on the lit side of the nail.
                     let qi = hit.q / tube.nailWidth
-                    let streak = exp(-pow((qi + 0.35) / 0.22, 2)) * smoothstep(0.1, 0.35, u) * (1 - smoothstep(0.65, 0.9, u))
-                    colour += SIMD3(repeating: 0.20 * streak * m)
+                    streak = exp(-pow((qi + 0.35) / 0.22, 2)) * smoothstep(0.1, 0.35, u) * (1 - smoothstep(0.65, 0.9, u)) * m
                 }
                 colour *= tint
+                // The reflection takes the light's warm white, not grey.
+                colour += SIMD3(1.0, 0.95, 0.90) * (0.16 * streak) * (0.6 + 0.4 * light.x)
 
                 // Occlusion where surfaces meet.
                 let cavity = max(0, Double(wide[i] - relief[i])) / (0.02 * scale)
                 colour = mix(colour, shadow * 0.55, min(0.6, cavity * 0.35))
+                // Fingers shading their neighbours.
+                colour = mix(colour, shadow * 0.62, 0.38 * Double(cast[i]))
 
                 // A broad light from the top left across the whole hand.
-                let across = (p.x - origin.x) / (Double(width) / scale), down = (p.y - a.top) / (Double(height) / scale)
+                let across = (p.x - origin.x) / (Double(width) / scale), down = (p.y - origin.y) / (Double(height) / scale)
                 colour *= 1.05 - 0.10 * (0.4 * across + 0.6 * down)
+
+                // Light through the skin at thin edges, warmest in shadow.
+                let thin = 1 - smoothstep(0.45, 0.92, Double(inside[i]))
+                colour += glow * (thin * (0.05 + 0.10 * (1 - wrap)) * (1 - 0.6 * m))
 
                 // Sheen.
                 let spec = pow(max(0, dot(normal, half)), shine) * gloss
@@ -626,6 +868,50 @@ struct Canvas {
             }
         }
         return HandCutout.image(out, width: width, height: height)!
+    }
+
+    /// Nail colours for skin `lab`: blood under a clear plate, so the bed
+    /// is the skin lighter and a touch pinker, never violet; the moon paler
+    /// still and the free edge ivory. Every tone keeps the skin's own warm
+    /// hue (only nudged towards red), so they stay natural from the
+    /// lightest skin to the deepest.
+    static func nailTones(_ lab: Lab) -> (bed: HandProfile.Colour, moon: HandProfile.Colour, tip: HandProfile.Colour) {
+        let chroma = hypot(lab.a, lab.b), hue = atan2(lab.b, lab.a) * 180 / .pi
+        let lift = 5 + 0.16 * max(0, 80 - lab.l)
+        let bedHue = max(36, hue - 8)
+        let bed = Lab(l: min(88, lab.l + lift), chroma: chroma * 0.82 + 3, hue: bedHue)
+        let moon = Lab(l: min(92, lab.l + lift + 8), chroma: chroma * 0.5 + 2, hue: hue + 4)
+        let tip = Lab(l: min(93, lab.l + lift + 16), chroma: max(6, chroma * 0.4), hue: max(hue, 66))
+        return (bed.colour, moon.colour, tip.colour)
+    }
+
+    /// 0...1: how much each pixel of a finger or the thumb is shaded by
+    /// another one standing between it and the light (up and to the left),
+    /// marched across the height field and softened.
+    func castShadows(_ relief: [Float], owner: [Int8], alpha: [Float]) -> [Float] {
+        var shade = [Float](repeating: 0, count: width * height)
+        let reach = 0.10 * scale, steps = 12
+        // Lower than the key light, so the shadows show.
+        let toLight = (x: -0.63, y: -0.77), rise: Float = 0.42
+        let soft = Float(max(1, 0.006 * scale))
+        for y in 0..<height {
+            for x in 0..<width {
+                let i = y * width + x
+                guard alpha[i] > 0.05, owner[i] >= 0 || relief[i] > 0 else { continue }
+                var dark: Float = 0
+                for k in 1...steps {
+                    let t = reach * Double(k) / Double(steps)
+                    let sx = Int((Double(x) + toLight.x * t).rounded()), sy = Int((Double(y) + toLight.y * t).rounded())
+                    guard sx >= 0, sy >= 0, sx < width, sy < height else { break }
+                    let j = sy * width + sx
+                    guard owner[j] >= 0, owner[j] != owner[i] else { continue }
+                    let above = relief[j] - (relief[i] + rise * Float(t))
+                    dark = max(dark, min(1, above / soft))
+                }
+                shade[i] = dark
+            }
+        }
+        return blur(shade, sigma: max(1, 0.01 * scale))
     }
 
     // MARK: Helpers

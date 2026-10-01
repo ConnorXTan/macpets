@@ -21,12 +21,19 @@ struct PetView: View {
         var still = false
     }
 
-    /// What the petting hand looks like: the built-in emoji, or a hand
-    /// painted from the user's photo, fingertips on its bottom edge.
+    /// What the petting hand looks like: the built-in emoji, a picture of
+    /// a hand (fingertips on its bottom edge), or a hand painted from the
+    /// user's photo at several curls, relaxed to pressing, all the same size
+    /// (see `HandPainter.stages`), so its fingers flex with each stroke.
     enum HandLook {
         case emoji
         case image(CGImage)
+        case painted([CGImage])
     }
+
+    /// How tall painted hand stages are painted: twice the tallest a hand
+    /// is drawn (0.8 of the largest pet, 160 points), which covers Retina.
+    static let paintedHandHeight = Int(2 * 0.8 * 160.0)
 
     var body: some View {
         TimelineView(.animation) { timeline in
@@ -174,7 +181,7 @@ struct PetView: View {
         let sink: Double
         switch look {
         case .emoji: sink = 0.16
-        case .image: sink = 0.05
+        case .image, .painted: sink = 0.05
         }
         let rest = top + pet.height * sink + 4 * hand.press
         let contact = CGPoint(x: headX + hand.x * pet.width, y: rest - (1 - hand.reach) * 0.8 * size.height)
@@ -190,6 +197,25 @@ struct PetView: View {
             // Fingertips (the bottom centre) on the contact point.
             h.draw(Image(decorative: image, scale: 1),
                    in: CGRect(x: -size.width / 2, y: -size.height, width: size.width, height: size.height))
+        case .painted(let stages):
+            // The stage for how hard it presses, cross-faded with the next
+            // so the fingers flex smoothly. Every stage has its lowest
+            // fingertip on the bottom edge, so the contact point holds.
+            guard !stages.isEmpty else { return }
+            let rect = CGRect(x: -size.width / 2, y: -size.height, width: size.width, height: size.height)
+            let at = min(1, max(0, hand.press)) * Double(stages.count - 1)
+            let lower = min(stages.count - 1, Int(at)), upper = min(stages.count - 1, lower + 1)
+            let blend = at - Double(lower)
+            h.drawLayer { layer in
+                layer.opacity = 1 - blend
+                layer.draw(Image(decorative: stages[lower], scale: 1), in: rect)
+                guard blend > 0.001, upper != lower else { return }
+                // Added, not laid over: a true mix of the two, opaque
+                // wherever both are.
+                layer.blendMode = .plusLighter
+                layer.opacity = blend
+                layer.draw(Image(decorative: stages[upper], scale: 1), in: rect)
+            }
         }
     }
 
@@ -201,9 +227,17 @@ struct PetView: View {
             let size = min(pet.height, 1.2 * pet.width) * 0.75
             return CGSize(width: size, height: size)
         case .image(let image):
-            let aspect = Double(image.width) / Double(max(1, image.height))
-            let height = min(0.8 * pet.height, pet.width / max(aspect, 0.01))
-            return CGSize(width: height * aspect, height: height)
+            return pictureSize(image, pet: pet)
+        case .painted(let stages):
+            guard let first = stages.first else { return .zero }
+            return pictureSize(first, pet: pet)
         }
+    }
+
+    /// A picture of a hand about 0.8 of the pet tall, no wider than the pet.
+    private static func pictureSize(_ image: CGImage, pet: CGSize) -> CGSize {
+        let aspect = Double(image.width) / Double(max(1, image.height))
+        let height = min(0.8 * pet.height, pet.width / max(aspect, 0.01))
+        return CGSize(width: height * aspect, height: height)
     }
 }

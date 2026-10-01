@@ -8,11 +8,15 @@ public struct Hand: Codable, Equatable, Identifiable, LibraryItem {
     public var id: UUID
     public var name: String
     public var created: Date
+    /// The `HandPainter.version` that painted the picture; nil for hands
+    /// saved before it was kept (painted by version 1, or cut out of a photo).
+    public var painter: Int?
 
-    public init(id: UUID = UUID(), name: String, created: Date = Date()) {
+    public init(id: UUID = UUID(), name: String, created: Date = Date(), painter: Int? = nil) {
         self.id = id
         self.name = name
         self.created = created
+        self.painter = painter
     }
 }
 
@@ -47,12 +51,21 @@ public enum HandChoice: Equatable, Hashable {
 /// `directory`, each holding `hand.json`, `image.png` and, for hands
 /// painted from a photo, `profile.json` (the measurements it was painted
 /// from, so it can be painted again).
+///
+/// Loading the library repaints, in the background, any hand with a profile
+/// that an older `HandPainter` drew, then loads it again. Hands without a
+/// profile (cut out of a photo by older versions) are left as they are.
 @MainActor
 public final class HandStore: ObservableObject {
     @Published public private(set) var hands: [Hand] = []
+    /// Repainting stale hands, while it runs; await it to wait for them.
+    public private(set) var repainting: Task<Void, Never>?
 
     public var directory: URL { files.directory }
     private let files: LibraryFolder
+    /// Hands already sent to be repainted, so one that can't be written
+    /// isn't tried on every reload.
+    private var repainted: Set<UUID> = []
 
     /// `~/Library/Application Support/NotchPet/hands`, or
     /// `$NOTCHPET_HANDS_DIR` for development.
@@ -77,17 +90,62 @@ public final class HandStore: ObservableObject {
     /// Reads every hand folder; broken ones are skipped, not deleted.
     public func reload() {
         hands = files.load()
+        repaintStale()
+    }
+
+    /// Hands painted by an older painter that can be painted again.
+    var stale: [(Hand, HandProfile)] {
+        hands.filter { ($0.painter ?? 1) < HandPainter.version && !repainted.contains($0.id) }
+            .compactMap { hand in profile(for: hand.id).map { (hand, $0) } }
+    }
+
+    /// Repaints the stale hands' pictures (at the tile's curl) off the main
+    /// thread, records the painter in each `hand.json`, then reloads.
+    private func repaintStale() {
+        guard repainting == nil else { return }
+        let stale = self.stale
+        guard !stale.isEmpty else { return }
+        repainted.formUnion(stale.map(\.0.id))
+        let files = self.files
+        repainting = Task.detached(priority: .utility) { [weak self] in
+            for (hand, profile) in stale {
+                let image = HandPainter.render(profile)
+                Self.save(image, for: hand.id, in: files)
+            }
+            await self?.finishRepainting()
+        }
+    }
+
+    private func finishRepainting() {
+        repainting = nil
+        reload()
+    }
+
+    /// The new picture, then the painter in its JSON as it is on disk now
+    /// (it may have been renamed meanwhile). A hand deleted meanwhile stays
+    /// deleted.
+    private nonisolated static func save(_ image: CGImage, for id: UUID, in files: LibraryFolder) {
+        let json = files.folder(for: id).appendingPathComponent(files.metadata)
+        guard let data = try? Data(contentsOf: json), var hand = try? JSONDecoder().decode(Hand.self, from: data),
+              let png = LibraryFolder.pngData(image) else { return }
+        do {
+            try png.write(to: files.imageURL(for: id), options: .atomic)
+            hand.painter = HandPainter.version
+            try files.write(hand)
+        } catch {
+            return
+        }
     }
 
     public func profileURL(for id: UUID) -> URL {
         folder(for: id).appendingPathComponent("profile.json")
     }
 
-    /// Saves a new hand, with the profile it was painted from if any, and
-    /// returns it.
+    /// Saves a new hand, with the profile it was painted from if any (the
+    /// picture then taken to be the current painter's), and returns it.
     @discardableResult
     public func add(image: CGImage, name: String, profile: HandProfile? = nil) throws -> Hand {
-        let hand = Hand(name: name)
+        let hand = Hand(name: name, painter: profile == nil ? nil : HandPainter.version)
         try files.add(hand, image: image)
         if let profile {
             do {

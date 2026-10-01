@@ -5,11 +5,14 @@ import Foundation
 /// of it: the skin's colour, the hand's proportions and which hand it is.
 /// The photo is only a reference; none of its pixels end up in the drawing.
 ///
-/// Lengths and widths are in palm lengths (wrist to the middle knuckle), so
-/// a profile doesn't care how big the hand was in the photo. Every value is
-/// clamped to a plausible human range (`clamped`), and the pose is not kept
-/// at all: the painter always draws the fingers relaxed and gently spread,
-/// so a crooked or badly detected photo still gives a nice hand.
+/// Lengths and widths are in palm lengths (wrist to the middle knuckle, as
+/// Vision places those joints), so a profile doesn't care how big the hand
+/// was in the photo. Every value is clamped to the range Vision reports for
+/// real hands (`clamped`), and the pose is not kept at all: the painter
+/// always draws its own petting pose, and carries only each measurement's
+/// difference from `standard` over to a hand of natural proportions (see
+/// `HandPainter.proportions`), so a crooked or badly detected photo still
+/// gives a nice hand.
 public struct HandProfile: Codable, Equatable, Sendable {
     public enum Side: String, Codable, Sendable {
         case left, right
@@ -102,23 +105,30 @@ public struct HandProfile: Codable, Equatable, Sendable {
     /// Index, middle, ring, little.
     public var fingers: [Finger] { [index, middle, ring, little] }
 
-    /// An average adult hand, with a warm light-medium skin tone.
+    /// An average adult hand as Vision measures one, with a warm
+    /// light-medium skin tone. Vision's joints aren't anatomy's: its finger
+    /// bones come out longer against the palm, the index knuckle sits about
+    /// level with the middle one, and the thumb's base (CMC) lands on the
+    /// palm's edge, well out from its middle. Calibrated on photos of real
+    /// hands, back and palm, so a typical hand measures about this.
     public static let standard = HandProfile(
         side: nil,
         skin: Colour(red: 0.87, green: 0.68, blue: 0.56),
         palmLength: 0,
-        palmWidth: 0.86,
-        index: Finger(knuckle: 0.96, phalanges: [0.41, 0.24, 0.20], width: 0.200),
-        middle: Finger(knuckle: 1.00, phalanges: [0.45, 0.28, 0.21], width: 0.205),
-        ring: Finger(knuckle: 0.96, phalanges: [0.42, 0.27, 0.21], width: 0.190),
-        little: Finger(knuckle: 0.88, phalanges: [0.33, 0.20, 0.18], width: 0.165),
-        thumb: Thumb(along: 0.22, out: 0.28, angle: 30, phalanges: [0.42, 0.31, 0.27], width: 0.225))
+        palmWidth: 1.08,
+        index: Finger(knuckle: 1.01, phalanges: [0.45, 0.28, 0.28], width: 0.230),
+        middle: Finger(knuckle: 1.00, phalanges: [0.48, 0.31, 0.27], width: 0.225),
+        ring: Finger(knuckle: 0.92, phalanges: [0.43, 0.28, 0.28], width: 0.205),
+        little: Finger(knuckle: 0.78, phalanges: [0.33, 0.20, 0.23], width: 0.180),
+        thumb: Thumb(along: 0.25, out: 0.44, angle: 27, phalanges: [0.48, 0.44, 0.37], width: 0.250))
 
     // MARK: Clamping
 
-    /// Each measurement pulled into a plausible human range: lengths and
-    /// widths within about a third of the standard hand's, the skin into
-    /// the range skin comes in. Anything not a number becomes the standard.
+    /// Each measurement pulled into the range Vision gives for real hands:
+    /// lengths and widths within about half again of the standard hand's
+    /// (wide, since a cropped wrist stretches every length and the painter
+    /// damps them anyway), the skin into the range skin comes in. Anything
+    /// not a number becomes the standard.
     public func clamped() -> HandProfile {
         let std = Self.standard
         func fit(_ v: Double, _ range: ClosedRange<Double>, _ fallback: Double) -> Double {
@@ -128,27 +138,27 @@ public struct HandProfile: Codable, Equatable, Sendable {
             fit(v, (standard * low)...(standard * high), standard)
         }
         func finger(_ f: Finger, _ s: Finger) -> Finger {
-            Finger(knuckle: fit(f.knuckle, (s.knuckle - 0.07)...min(1, s.knuckle + 0.07), s.knuckle),
+            Finger(knuckle: fit(f.knuckle, (s.knuckle - 0.14)...min(1.1, s.knuckle + 0.12), s.knuckle),
                    phalanges: (0..<3).map { i in
-                       scaled(i < f.phalanges.count ? f.phalanges[i] : .nan, s.phalanges[i], 0.72, 1.3)
+                       scaled(i < f.phalanges.count ? f.phalanges[i] : .nan, s.phalanges[i], 0.6, 1.6)
                    },
-                   width: scaled(f.width, s.width, 0.75, 1.3))
+                   width: scaled(f.width, s.width, 0.6, 1.6))
         }
         var out = HandProfile(
             side: side,
             skin: Self.plausibleSkin(skin),
             palmLength: palmLength.isFinite ? max(0, palmLength) : 0,
-            palmWidth: fit(palmWidth, 0.72...1.05, std.palmWidth),
+            palmWidth: fit(palmWidth, 0.80...1.45, std.palmWidth),
             index: finger(index, std.index), middle: finger(middle, std.middle),
             ring: finger(ring, std.ring), little: finger(little, std.little),
-            thumb: Thumb(along: fit(thumb.along, 0.08...0.36, std.thumb.along),
-                         out: fit(thumb.out, 0.16...0.32, std.thumb.out),
-                         angle: fit(thumb.angle, 24...45, std.thumb.angle),
+            thumb: Thumb(along: fit(thumb.along, 0.10...0.40, std.thumb.along),
+                         out: fit(thumb.out, 0.20...0.60, std.thumb.out),
+                         angle: fit(thumb.angle, 10...50, std.thumb.angle),
                          phalanges: (0..<3).map { i in
                              scaled(i < thumb.phalanges.count ? thumb.phalanges[i] : .nan,
-                                    std.thumb.phalanges[i], 0.72, 1.3)
+                                    std.thumb.phalanges[i], 0.6, 1.6)
                          },
-                         width: scaled(thumb.width, std.thumb.width, 0.9, 1.3)))
+                         width: scaled(thumb.width, std.thumb.width, 0.55, 1.6)))
         // The palm is measured to the middle knuckle.
         out.middle.knuckle = 1
         return out

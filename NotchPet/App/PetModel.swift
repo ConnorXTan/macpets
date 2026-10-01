@@ -72,6 +72,8 @@ final class PetModel: ObservableObject {
     private var applied: (sensor: Bool, sensitivity: Sensitivity)?
     /// The hand preference `hand` was loaded for.
     private var appliedHand: HandChoice?
+    /// Painting the chosen hand's curl stages.
+    private var handPainting: Task<Void, Never>?
 
     /// The steady clock the animation runs on.
     static var clock: Double { Date().timeIntervalSinceReferenceDate }
@@ -331,13 +333,33 @@ final class PetModel: ObservableObject {
         }
     }
 
+    /// Shows the chosen hand. A hand painted from a profile is first shown
+    /// as its saved picture while its curl stages are painted off the main
+    /// thread (6 pictures about 150x256 pixels, under 1 MB, ~35 ms), then
+    /// strokes with them.
     private func loadHand() {
         appliedHand = Preferences.hand
-        switch handChoice {
+        handPainting?.cancel()
+        handPainting = nil
+        let choice = handChoice
+        switch choice {
         case .none: hand = nil
         case .emoji: hand = .emoji
-        case .captured(let id): hand = hands.image(for: id).map { .image($0) }
+        case .captured(let id):
+            hand = hands.image(for: id).map { .image($0) }
+            guard let profile = hands.profile(for: id) else { return }
+            let height = PetView.paintedHandHeight
+            handPainting = Task.detached(priority: .userInitiated) { [weak self] in
+                let stages = HandPainter.stages(profile, height: height)
+                guard !Task.isCancelled else { return }
+                await self?.showPainted(stages, for: choice)
+            }
         }
+    }
+
+    private func showPainted(_ stages: [CGImage], for choice: HandChoice) {
+        guard handChoice == choice, !stages.isEmpty else { return }
+        hand = .painted(stages)
     }
 
     // MARK: Launch at login

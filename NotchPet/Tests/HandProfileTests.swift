@@ -101,16 +101,16 @@ final class HandProfileTests: XCTestCase {
         let c = p.clamped()
         let s = HandProfile.standard
         XCTAssertEqual(c.side, .left)
-        XCTAssertEqual(c.palmWidth, 0.72)
-        XCTAssertEqual(c.index.phalanges, [s.index.phalanges[0] * 1.3, s.index.phalanges[1] * 0.72,
+        XCTAssertEqual(c.palmWidth, 0.80)
+        XCTAssertEqual(c.index.phalanges, [s.index.phalanges[0] * 1.6, s.index.phalanges[1] * 0.6,
                                            s.index.phalanges[2]])
-        XCTAssertEqual(c.index.width, s.index.width * 1.3, accuracy: 1e-9)
-        XCTAssertLessThanOrEqual(c.index.knuckle, 1)
+        XCTAssertEqual(c.index.width, s.index.width * 1.6, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(c.index.knuckle, 1.1, "Vision's index knuckle can sit past the middle one")
         XCTAssertEqual(c.little.phalanges, s.little.phalanges, "missing bones are the standard's")
         XCTAssertEqual(c.little.width, s.little.width, "infinity is not a width")
-        XCTAssertEqual(c.thumb.angle, 45)
-        XCTAssertEqual(c.thumb.along, 0.08)
-        XCTAssertEqual(c.thumb.out, 0.32)
+        XCTAssertEqual(c.thumb.angle, 50)
+        XCTAssertEqual(c.thumb.along, 0.10)
+        XCTAssertEqual(c.thumb.out, 0.60)
         // Blue is not skin: pulled to a warm hue, and the tones follow it.
         let lab = Lab(c.skin)
         let hue = atan2(lab.b, lab.a) * 180 / .pi

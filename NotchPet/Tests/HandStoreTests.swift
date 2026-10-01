@@ -88,4 +88,51 @@ final class HandStoreTests: XCTestCase {
         XCTAssertEqual(store.resolve(.captured(hand.id)), .none)
         XCTAssertEqual(store.resolve(.captured(UUID())), .none)
     }
+
+    func testRepaintsHandsAnOlderPainterDrew() async throws {
+        let store = HandStore(directory: dir)
+        var profile = HandProfile.standard
+        profile.side = .left
+        let old = try XCTUnwrap(DefaultPet.image(size: 40))
+        // Saved now: already the current painter's.
+        let current = try store.add(image: HandPainter.render(profile, height: 64), name: "New", profile: profile)
+        XCTAssertEqual(current.painter, HandPainter.version)
+        // Saved by the first painter (no version kept), and a cut-out hand
+        // with no profile to paint from.
+        let stale = try store.add(image: old, name: "Old", profile: profile)
+        let cutout = try store.add(image: old, name: "Cut out")
+        XCTAssertNil(cutout.painter)
+        let json = store.folder(for: stale.id).appendingPathComponent("hand.json")
+        try JSONEncoder().encode(Hand(id: stale.id, name: "Renamed", created: stale.created)).write(to: json)
+        await store.repainting?.value
+
+        let reopened = HandStore(directory: dir)
+        await reopened.repainting?.value
+        XCTAssertNil(reopened.repainting)
+        let repainted = try XCTUnwrap(reopened.hand(stale.id))
+        XCTAssertEqual(repainted.painter, HandPainter.version)
+        XCTAssertEqual(repainted.name, "Renamed", "a rename on disk is kept")
+        let image = try XCTUnwrap(reopened.image(for: stale.id))
+        let fresh = HandPainter.render(profile)
+        XCTAssertEqual(image.width, fresh.width)
+        XCTAssertEqual(image.height, fresh.height)
+        // The others are untouched.
+        XCTAssertEqual(reopened.image(for: cutout.id)?.width, old.width)
+        XCTAssertNil(reopened.hand(cutout.id)?.painter)
+        XCTAssertEqual(reopened.image(for: current.id)?.height, 64)
+    }
+
+    func testOlderHandJSONStillLoads() throws {
+        let store = HandStore(directory: dir)
+        let hand = try store.add(image: try XCTUnwrap(DefaultPet.image(size: 40)), name: "Mine")
+        let json = store.folder(for: hand.id).appendingPathComponent("hand.json")
+        // What version 1 wrote: no painter key.
+        let data = try JSONSerialization.data(withJSONObject: [
+            "id": hand.id.uuidString, "name": "Mine", "created": hand.created.timeIntervalSinceReferenceDate,
+        ])
+        try data.write(to: json)
+        store.reload()
+        XCTAssertEqual(store.hand(hand.id)?.name, "Mine")
+        XCTAssertNil(store.hand(hand.id)?.painter)
+    }
 }
