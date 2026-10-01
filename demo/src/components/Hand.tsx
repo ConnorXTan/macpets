@@ -72,24 +72,25 @@ export const Hand: React.FC<{
         <stop offset="1" stopColor="rgba(255,240,228,0)" />
       </radialGradient>
     </defs>
+    {/* Thumb and fingers first: the back of the hand is drawn over their
+        square bases, so only rounded shapes show. */}
     {/* thumb, wrapping round the side of the lid */}
-    <Finger cx={300} top={140} bottom={262} width={50} angle={-24} />
-    {/* back of the hand and wrist; its lower edge dips into each finger and
-        rises into a rounded web between them, so no straight edge shows in
-        the gaps */}
+    <Finger cx={268} top={134} bottom={262} width={50} angle={-24} />
+    {/* pinky, ring, middle, index (left to right, seen from the back) */}
+    <Finger cx={88} top={190} bottom={292} width={40} angle={7} />
+    <Finger cx={137} top={190} bottom={322} width={46} angle={2} />
+    <Finger cx={186} top={190} bottom={332} width={48} />
+    <Finger cx={236} top={190} bottom={318} width={46} angle={-3} />
+    {/* back of the hand and wrist; its lower edge bulges over each finger
+        like a knuckle and rises into a web between them */}
     <path
-      d="M 112 -60 L 262 -60 C 266 40 296 110 306 168 C 312 200 306 222 290 236 Q 264 246 258 214 Q 240 238 211 206 Q 186 238 161 206 Q 137 238 112 206 Q 92 236 70 220 C 56 200 56 172 68 140 C 88 96 106 40 112 -60 Z"
+      d="M 112 -60 L 262 -60 C 266 40 300 100 306 150 C 312 186 292 206 262 208 Q 238 240 211 212 Q 186 242 161 212 Q 137 240 112 212 Q 88 234 64 212 C 54 190 56 165 68 140 C 88 96 106 40 112 -60 Z"
       fill="url(#skin)"
     />
     <ellipse cx={186} cy={170} rx={120} ry={80} fill="url(#sheen)" />
-    {/* pinky, ring, middle, index (left to right, seen from the back) */}
-    <Finger cx={88} top={196} bottom={292} width={40} angle={7} />
-    <Finger cx={137} top={200} bottom={322} width={46} angle={2} />
-    <Finger cx={186} top={200} bottom={332} width={48} />
-    <Finger cx={236} top={196} bottom={318} width={46} angle={-3} />
     {/* knuckles */}
     {[88, 137, 186, 236].map((k) => (
-      <ellipse key={k} cx={k} cy={206} rx={15} ry={8} fill="rgba(255, 232, 214, 0.28)" />
+      <ellipse key={k} cx={k} cy={214} rx={15} ry={8} fill="rgba(255, 232, 214, 0.28)" />
     ))}
   </svg>
 );
