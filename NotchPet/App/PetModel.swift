@@ -159,7 +159,8 @@ final class PetModel: ObservableObject {
             lastSave = now
         }
 
-        if Preferences.autoRecalibrate, Preferences.sensorEnabled,
+        // The sensor recalibrates itself now and then; always on.
+        if Preferences.sensorEnabled,
            autoCalibration.check(Self.reading(sensor.status), now: now) != nil {
             sensor.restart()
         }
