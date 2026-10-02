@@ -92,6 +92,8 @@ extension Species {
 public enum Preferences {
     public static let showPetKey = "showPet"
     public static let sensorEnabledKey = "sensorEnabled"
+    /// Recalibrate the light sensor by itself now and then (see `AutoCalibration`).
+    public static let autoRecalibrateKey = "autoRecalibrate"
     public static let sensitivityKey = "sensitivity"
     public static let purrKey = "purr"
     public static let purrVolumeKey = "purrVolume"
@@ -113,6 +115,7 @@ public enum Preferences {
         defaults.register(defaults: [
             showPetKey: true,
             sensorEnabledKey: true,
+            autoRecalibrateKey: true,
             sensitivityKey: Sensitivity.normal.rawValue,
             purrKey: false,
             purrVolumeKey: 0.5,
@@ -128,6 +131,7 @@ public enum Preferences {
 
     public static var showPet: Bool { UserDefaults.standard.bool(forKey: showPetKey) }
     public static var sensorEnabled: Bool { UserDefaults.standard.bool(forKey: sensorEnabledKey) }
+    public static var autoRecalibrate: Bool { UserDefaults.standard.bool(forKey: autoRecalibrateKey) }
     /// Whether the pet makes its sound (a purr, or a dog's) while petted.
     public static var purr: Bool { UserDefaults.standard.bool(forKey: purrKey) }
     /// How loud that sound is, 0 to 1.

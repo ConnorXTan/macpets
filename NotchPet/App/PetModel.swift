@@ -68,6 +68,7 @@ final class PetModel: ObservableObject {
     private var purrPreviewUntil = Date.distantPast
     private var awakeSince = Date()
     private var lastSave = Date()
+    private var autoCalibration = AutoCalibration(now: Date())
     private var timer: Timer?
     private var applied: (sensor: Bool, sensitivity: Sensitivity)?
     /// The hand preference `hand` was loaded for.
@@ -156,6 +157,22 @@ final class PetModel: ObservableObject {
         if now.timeIntervalSince(lastSave) > 30 {
             Preferences.save(mood)
             lastSave = now
+        }
+
+        if Preferences.autoRecalibrate, Preferences.sensorEnabled,
+           autoCalibration.check(Self.reading(sensor.status), now: now) != nil {
+            sensor.restart()
+        }
+    }
+
+    /// The sensor's status as `AutoCalibration` reads it.
+    private static func reading(_ status: LightSensor.Status) -> AutoCalibration.Reading {
+        switch status {
+        case .armed: return .armed
+        case .covered: return .covered
+        case .fault: return .fault
+        case .calibrating: return .calibrating
+        case .off, .unavailable: return .off
         }
     }
 

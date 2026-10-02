@@ -515,6 +515,7 @@ private struct SensorRoom: View {
     @ObservedObject var sensor: LightSensor
     @AppStorage(Preferences.sensorEnabledKey) private var enabled = true
     @AppStorage(Preferences.sensitivityKey) private var sensitivity = Sensitivity.normal.rawValue
+    @AppStorage(Preferences.autoRecalibrateKey) private var autoRecalibrate = true
 
     private var level: Sensitivity { Sensitivity(rawValue: sensitivity) ?? .normal }
 
@@ -533,6 +534,13 @@ private struct SensorRoom: View {
                     .pickerStyle(.segmented)
                     Text(caption(level))
                         .font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
+                }
+                .disabled(!enabled)
+                .opacity(enabled ? 1 : 0.5)
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "arrow.triangle.2.circlepath", title: "Recalibrate automatically",
+                        caption: "Every few minutes when you're not petting, and when the room's light changes a lot.") {
+                    Toggle("", isOn: $autoRecalibrate).labelsHidden().toggleStyle(.switch)
                 }
                 .disabled(!enabled)
                 .opacity(enabled ? 1 : 0.5)
