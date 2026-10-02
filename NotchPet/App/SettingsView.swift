@@ -346,13 +346,13 @@ private struct PetsRoom: View {
                 .font(Theme.rounded(13, .semibold))
                 .foregroundStyle(Theme.inkSoft)
             LazyVGrid(columns: columns, spacing: 12) {
-                PetTile(art: .symbol("hand.raised.slash"), name: "No hand", detail: "Just the pet",
-                        selected: chosen == .none, selectedDetail: "Stroking") { model.chooseHand(.none) }
-                PetTile(art: .emoji("\u{1FAF3}"), name: "Emoji", detail: "Built in",
-                        selected: chosen == .emoji, selectedDetail: "Stroking") { model.chooseHand(.emoji) }
+                PetTile(art: .symbol("hand.raised.slash"), name: "No hand",
+                        selected: chosen == .none) { model.chooseHand(.none) }
+                PetTile(art: .emoji("\u{1FAF3}"), name: "Emoji",
+                        selected: chosen == .emoji) { model.chooseHand(.emoji) }
                 ForEach(hands.hands) { hand in
-                    PetTile(art: .image(hands.image(for: hand.id)), name: hand.name, detail: "Your hand",
-                            selected: chosen == .captured(hand.id), selectedDetail: "Stroking") {
+                    PetTile(art: .image(hands.image(for: hand.id)), name: hand.name,
+                            selected: chosen == .captured(hand.id)) {
                         model.chooseHand(.captured(hand.id))
                     }
                     .contextMenu {
@@ -396,11 +396,7 @@ private struct PetTile: View {
 
     let art: Art
     let name: String
-    /// The line under the name, if any.
-    var detail: String?
     let selected: Bool
-    /// The line under the name on the chosen tile, if any.
-    var selectedDetail: String?
     let choose: () -> Void
 
     var body: some View {
@@ -437,13 +433,7 @@ private struct PetTile: View {
                             .transition(.scale(scale: 0.4).combined(with: .opacity))
                     }
                 }
-                VStack(spacing: 1) {
-                    Text(name).font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
-                    if let line = selected ? selectedDetail : detail {
-                        Text(line)
-                            .font(Theme.rounded(11)).foregroundStyle(selected ? Theme.berry : Theme.inkSoft)
-                    }
-                }
+                Text(name).font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
             }
             .padding(10)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -453,7 +443,7 @@ private struct PetTile: View {
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(selected ? "\(name), \(selectedDetail?.lowercased() ?? "selected")" : name)
+        .accessibilityLabel(selected ? "\(name), selected" : name)
     }
 }
 
