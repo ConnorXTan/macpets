@@ -94,7 +94,8 @@ final class HandPainterTests: XCTestCase {
             XCTAssertEqual(image.height, h)
             let a = try alpha(image)
             // The lowest fingertip on the bottom edge, at every curl.
-            let bottom = (h - 5..<h).flatMap { y in (0..<w).filter { a[y * w + $0] > 128 } }
+            // Types spelled out: older compilers pick a deprecated flatMap here.
+            let bottom: [Int] = (h - 5..<h).flatMap { (y: Int) -> [Int] in (0..<w).filter { a[y * w + $0] > 128 } }
             XCTAssertFalse(bottom.isEmpty)
             contact.append(Double(bottom.reduce(0, +)) / Double(bottom.count))
             fingers.append(h - webRow(a, width: w, height: h))
