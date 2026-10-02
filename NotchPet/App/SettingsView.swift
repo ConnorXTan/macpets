@@ -308,10 +308,6 @@ private struct PetsRoom: View {
                 Label(error, systemImage: "exclamationmark.bubble.fill")
                     .font(Theme.rounded(12, .medium))
                     .foregroundStyle(Theme.alarm)
-            } else {
-                Text("Click a pet to bring them to the notch. Right-click to rename or say goodbye.")
-                    .font(Theme.rounded(12))
-                    .foregroundStyle(Theme.inkSoft)
             }
 
             handPicker.padding(.top, 10)
@@ -373,9 +369,6 @@ private struct PetsRoom: View {
                 model.importHandPhoto(url)
                 return true
             } isTargeted: { handDropTargeted = $0 }
-            Text("A hand appears and strokes your pet while you pet it.")
-                .font(Theme.rounded(12))
-                .foregroundStyle(Theme.inkSoft)
         }
     }
 }
