@@ -36,7 +36,10 @@ struct PetView: View {
     static let paintedHandHeight = Int(2 * 0.8 * 160.0)
 
     var body: some View {
-        TimelineView(.animation) { timeline in
+        // 30 frames a second: the pet's motion is slow (breathing, bounces,
+        // drifting hearts), so it looks the same as the display's 120 Hz at
+        // a fraction of the CPU.
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             Canvas { ctx, size in
                 let state = State(sprite: model.sprite, activity: model.activity,
                                   activitySince: model.activitySince, gloom: model.gloom,
