@@ -140,7 +140,10 @@ client can match on them.
     pet folder's UUID, so local and server ids match), update `name`,
     `species`, `is_cutout`, `image_path`, and delete their own `photo` pets.
     Nothing else: `xp`, `owner_id`, `kind` are never client-writable
-    (column-level grants + RLS).
+    (column-level grants + RLS). `owner_id` defaults to `auth.uid()` and
+    `kind` to `'photo'`, so an insert sends only `id`, `name`, `species`,
+    `is_cutout`, `image_path`; a retried insert that hits 23505 falls back to
+    an update of those columns.
 - `petting_state` (internal, no client access): `user_id pk`,
   `last_report_at`, `streak_seconds`, `day date`, `day_base_xp int`.
 - `petting_reports` (internal audit): `user_id`, `reported_at`,
