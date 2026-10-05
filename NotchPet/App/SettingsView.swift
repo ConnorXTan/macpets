@@ -3,19 +3,22 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Settings as the pet's own room: the pet itself, alive, across the top
-/// (it reacts as you pet it), then three tabs of cards on cream paper.
+/// (it reacts as you pet it), then four tabs of cards on cream paper.
 struct SettingsView: View {
     @ObservedObject var model: PetModel
+    let account: Account
+    let sync: PetSync
     @AppStorage("settingsTab") private var tab = Tab.general
 
     enum Tab: String, CaseIterable {
-        case general, pets, sensor
+        case general, pets, sensor, account
 
         var title: String {
             switch self {
             case .general: return "General"
             case .pets: return "Pets"
             case .sensor: return "Sensor"
+            case .account: return "Account"
             }
         }
 
@@ -24,6 +27,7 @@ struct SettingsView: View {
             case .general: return "heart.fill"
             case .pets: return "pawprint.fill"
             case .sensor: return "hand.raised.fill"
+            case .account: return "person.crop.circle.fill"
             }
         }
     }
@@ -38,6 +42,7 @@ struct SettingsView: View {
                     case .general: GeneralRoom(model: model)
                     case .pets: PetsRoom(model: model, store: model.store, hands: model.hands)
                     case .sensor: SensorRoom(sensor: model.sensor)
+                    case .account: AccountRoom(model: model, account: account, sync: sync)
                     }
                 }
                 .padding(.horizontal, 2)
@@ -493,6 +498,114 @@ private struct AdoptTile: View {
         }
         .buttonStyle(.plain)
         .disabled(importing)
+    }
+}
+
+// MARK: Account
+
+private struct AccountRoom: View {
+    @ObservedObject var model: PetModel
+    @ObservedObject var account: Account
+    @ObservedObject var sync: PetSync
+    @State private var renaming = false
+    @State private var newName = ""
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Card(title: "You") {
+                RoomRow(symbol: "envelope.fill", title: "Email", caption: account.email ?? "Not known yet") {
+                    EmptyView()
+                }
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "at", title: "Username",
+                        caption: account.username.map { "@\($0)" } ?? "Not picked yet") {
+                    Button("Change…") {
+                        newName = account.username ?? ""
+                        renaming = true
+                    }
+                    .buttonStyle(SoftButtonStyle())
+                    .disabled(account.working)
+                }
+            }
+
+            Card(title: "Level") {
+                if let level = sync.level(forActivePet: model.activePetID) {
+                    LevelMeter(name: model.sprite.name, level: level)
+                } else {
+                    RoomRow(symbol: "sparkles", title: "\(model.sprite.name) earns XP while petted",
+                            caption: "Levels show up once NotchPet reaches the server.") { EmptyView() }
+                }
+            }
+
+            Card(title: "Leaving") {
+                RoomRow(symbol: "rectangle.portrait.and.arrow.right", title: "Sign out",
+                        caption: "\(model.sprite.name) waits here until you sign back in.") {
+                    Button("Sign Out") { Task { await account.signOut() } }
+                        .buttonStyle(SoftButtonStyle())
+                }
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "trash.fill", title: "Delete account",
+                        caption: "Removes your username, XP and pet pictures from the server.") {
+                    Button("Delete…") { confirmingDelete = true }
+                        .buttonStyle(SoftButtonStyle())
+                        .disabled(account.working)
+                }
+            }
+
+            if let error = account.error {
+                Label(error, systemImage: "exclamationmark.bubble.fill")
+                    .font(Theme.rounded(12, .medium))
+                    .foregroundStyle(Theme.alarm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .alert("Change your username", isPresented: $renaming) {
+            TextField("Username", text: $newName)
+            Button("Change") { Task { await account.claim(username: newName) } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("3 to 20 letters, numbers or underscores.")
+        }
+        .alert("Delete your account?", isPresented: $confirmingDelete) {
+            Button("Delete Account", role: .destructive) { Task { await account.deleteAccount() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your username, your pets' XP and their pictures are removed from the server for good. "
+                + "Pets on this Mac stay.")
+        }
+    }
+}
+
+/// The pet on screen's level, and a bar of the way to the next.
+private struct LevelMeter: View {
+    let name: String
+    let level: Level
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(name) is level \(level.number)")
+                    .font(Theme.rounded(14, .medium)).foregroundStyle(Theme.ink)
+                Spacer()
+                Text("\(level.xpIntoLevel) / \(level.xpForLevel) XP")
+                    .font(Theme.rounded(12).monospacedDigit()).foregroundStyle(Theme.inkSoft)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.wash)
+                    Capsule()
+                        .fill(Theme.berry)
+                        .frame(width: max(10, geo.size.width * level.progress))
+                        .animation(.easeOut(duration: 0.3), value: level.progress)
+                }
+            }
+            .frame(height: 10)
+            Text("\(level.next - level.xp) XP to level \(level.number + 1). Earned while you pet them.")
+                .font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(name) is level \(level.number), \(level.xpIntoLevel) of \(level.xpForLevel) XP")
     }
 }
 

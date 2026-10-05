@@ -27,6 +27,8 @@ final class NotchWindow {
     /// Where the pet stands right now, in screen points.
     private var feet: CGPoint = .zero
     private var drag: (mouse: CGPoint, feet: CGPoint, live: CGPoint?)?
+    /// Out while signed out, whatever Show Pet says.
+    private var isShown = false
 
     init(model: PetModel) {
         self.model = model
@@ -74,7 +76,13 @@ final class NotchWindow {
     }
 
     func show() {
+        isShown = true
         applyPreferences()
+    }
+
+    func hide() {
+        isShown = false
+        panel.orderOut(nil)
     }
 
     private func applyPreferences() {
@@ -87,7 +95,7 @@ final class NotchWindow {
             layout()
         }
         if panel.alphaValue != Preferences.petOpacity { panel.alphaValue = Preferences.petOpacity }
-        if Preferences.showPet {
+        if isShown && Preferences.showPet {
             if !panel.isVisible { panel.orderFrontRegardless() }
         } else if panel.isVisible {
             panel.orderOut(nil)

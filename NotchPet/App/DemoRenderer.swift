@@ -210,7 +210,10 @@ enum DemoRenderer {
         UserDefaults.standard.setVolatileDomain(["settingsTab": SettingsView.Tab.pets.rawValue],
                                                 forName: UserDefaults.argumentDomain)
         let model = PetModel(store: store, hands: HandStore(directory: dir.appendingPathComponent("hands")))
-        let view = SettingsView(model: model)
+        // The Pets tab never reaches the account; a backend that goes nowhere will do.
+        let offline = UnconfiguredBackend()
+        let view = SettingsView(model: model, account: Account(backend: offline),
+                                sync: PetSync(backend: offline, store: store))
         // ImageRenderer leaves the ScrollView (an NSScrollView) empty, so the
         // window is laid out off screen and its views asked to draw instead.
         for (suffix, appearance) in [("", NSAppearance.Name.aqua), ("-dark", .darkAqua)] {
