@@ -1,7 +1,7 @@
 -- Contract signatures, security definer hardening, execute and table grants.
 begin;
 \ir _helpers.psql
-select plan(18);
+select plan(19);
 
 -- exact signatures the Swift client is built against
 select results_eq(
@@ -90,6 +90,16 @@ select ok(
   not has_any_column_privilege('authenticated', 'public.xp_weekly', 'insert, update')
   and not has_table_privilege('authenticated', 'public.xp_weekly', 'delete, truncate'),
   'authenticated cannot write xp_weekly'
+);
+
+select is(
+  (select array_agg(c.relname::text order by c.relname)
+     from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'S'
+      and (has_sequence_privilege('anon', c.oid, 'usage, select, update')
+           or has_sequence_privilege('authenticated', c.oid, 'usage, select, update'))),
+  null,
+  'clients have no sequence privileges in public'
 );
 
 -- pets column grants

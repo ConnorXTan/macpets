@@ -142,6 +142,7 @@ revoke all on table
   public.profiles, public.pets, public.petting_state,
   public.petting_reports, public.xp_weekly
 from public, anon, authenticated;
+revoke all on sequence public.petting_reports_id_seq from public, anon, authenticated;
 
 -- Server-side code (future Edge Functions) uses service_role, which bypasses
 -- RLS. Granted explicitly so it doesn't depend on default privileges.
