@@ -78,7 +78,7 @@ export const Hook: React.FC = () => {
             textShadow: "0 6px 40px rgba(0,0,0,0.5)",
           }}
         >
-          notchpet
+          mac pets
         </Interactive.Div>
         <Interactive.Div
           name="Tagline"

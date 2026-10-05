@@ -170,7 +170,7 @@ export const Outro: React.FC = () => {
             }),
           }}
         >
-          notchpet
+          mac pets
         </Interactive.Div>
         <Interactive.Div
           name="Outro sub"

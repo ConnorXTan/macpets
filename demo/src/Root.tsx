@@ -1,6 +1,6 @@
 import React from "react";
 import { Composition, Folder } from "remotion";
-import { NotchPetDemo } from "./NotchPetDemo";
+import { MacPetsDemo } from "./MacPetsDemo";
 import { CupHand } from "./scenes/CupHand";
 import { Hook } from "./scenes/Hook";
 import { OwnHand } from "./scenes/OwnHand";
@@ -13,8 +13,8 @@ import { FPS, HEIGHT, SCENES, TOTAL_DURATION, WIDTH } from "./timings";
 export const RemotionRoot: React.FC = () => (
   <>
     <Composition
-      id="NotchPetDemo"
-      component={NotchPetDemo}
+      id="MacPetsDemo"
+      component={MacPetsDemo}
       durationInFrames={TOTAL_DURATION}
       fps={FPS}
       width={WIDTH}

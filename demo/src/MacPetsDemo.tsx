@@ -11,7 +11,7 @@ import { OwnPet } from "./scenes/OwnPet";
 import { SCENES, TRANSITION } from "./timings";
 
 /** The whole demo. Scene lengths and the crossfade live in timings.ts, sound cues in audio.ts. */
-export const NotchPetDemo: React.FC = () => (
+export const MacPetsDemo: React.FC = () => (
   <>
     <TransitionSeries>
       <TransitionSeries.Sequence name="Hook" durationInFrames={SCENES.hook} premountFor={30}>
