@@ -189,14 +189,19 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(account.state, .signedOut)
     }
 
-    func testARefusedSessionIsForgotten() async {
+    func testARefusedRequestOnlySignsOutOnceTheSessionIsGone() async {
         backend.username = "biscuit"
         await signIn()
+        backend.failing[.claim] = .notSignedIn
+        let claimed = await account.claim(username: "pudding")
+        XCTAssertFalse(claimed)
+        XCTAssertEqual(account.state, .signedIn, "a token refreshed too late isn't the end of the session")
+        XCTAssertEqual(account.error, CloudError.notSignedIn.message)
+
+        backend.savedSession = nil // the SDK gave up on it
         backend.failing[.profile] = .notSignedIn
         await account.refreshProfile()
         XCTAssertEqual(account.state, .signedOut)
-        XCTAssertEqual(backend.calls.last, .signOut, "the saved session goes too")
-        XCTAssertNil(backend.savedSession)
     }
 
     func testDeleteAccount() async {

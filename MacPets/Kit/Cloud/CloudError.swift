@@ -33,7 +33,7 @@ public enum CloudError: Error, Equatable {
         switch self {
         case .offline: return "Can't reach Mac Pets right now. Check your connection and try again."
         case .notConfigured: return "This build of Mac Pets doesn't know where its server is yet."
-        case .notSignedIn: return "You've been signed out. Sign in again to carry on."
+        case .notSignedIn: return "Couldn't confirm your sign-in. Try again in a moment."
         case .invalidEmail: return "That doesn't look like an email address."
         case .invalidCode: return "That code didn't work. Check it, or send a new one."
         case .tooManyCodes: return "Too many tries for now. Wait a minute, then send a new code."

@@ -137,7 +137,7 @@ public final class Account: ObservableObject {
         do {
             apply(try await backend.profile())
         } catch CloudError.notSignedIn {
-            await signOut()
+            sessionRefused()
         } catch {
             // Offline or a hiccup; `needsProfile` says to try again later.
         }
@@ -198,8 +198,7 @@ public final class Account: ObservableObject {
             return true
         } catch {
             let failure = CloudError.from(error)
-            // The server no longer knows this session: forget it here too.
-            if failure == .notSignedIn, session != nil { await signOut() }
+            if failure == .notSignedIn { sessionRefused() }
             self.error = failure.message
             return false
         }
@@ -211,6 +210,14 @@ public final class Account: ObservableObject {
         username = profile.username
         defaults.set(profile.username, forKey: Self.usernameKey(session.userID))
         state = profile.username == nil ? .needsUsername : .signedIn
+    }
+
+    /// A request came back "not signed in" (`not_authenticated`). If the SDK
+    /// has dropped the session too, it's over. If it still holds one, the
+    /// token just wasn't refreshed in time (the request went out without
+    /// it), so stay signed in and let the next request try again.
+    private func sessionRefused() {
+        if session != nil, backend.savedSession == nil { clear() }
     }
 
     /// The server ended the session (or we did, and this is the echo).
