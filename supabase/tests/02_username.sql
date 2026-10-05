@@ -1,7 +1,7 @@
 -- claim_username: format, reserved names, taken (case-insensitive), rename.
 begin;
 \ir _helpers.psql
-select plan(27);
+select plan(30);
 
 select tests.create_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@macpets.test');
 select tests.create_user('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@macpets.test');
@@ -24,6 +24,9 @@ select throws_ok($$select public.claim_username('Support')$$, 'P0001', 'username
 select throws_ok($$select public.claim_username('MOCHI')$$, 'P0001', 'username_reserved', 'mochi is reserved');
 select throws_ok($$select public.claim_username('notchpet_team')$$, 'P0001', 'username_reserved', 'names starting with notchpet are reserved');
 select throws_ok($$select public.claim_username('MacPets_HQ')$$, 'P0001', 'username_reserved', 'names starting with macpets are reserved');
+select throws_ok($$select public.claim_username('MacPets')$$, 'P0001', 'username_reserved', 'macpets is reserved');
+select throws_ok($$select public.claim_username('mac_pet_help')$$, 'P0001', 'username_reserved', 'names starting with mac_pet are reserved');
+select throws_ok($$select public.claim_username('notchpet')$$, 'P0001', 'username_reserved', 'the old app name stays reserved');
 
 -- valid, lowercased
 select is((public.claim_username('Connor_1')).username::text, 'connor_1', 'valid name is stored lowercased');
