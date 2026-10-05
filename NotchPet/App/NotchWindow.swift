@@ -86,6 +86,7 @@ final class NotchWindow {
             position = Preferences.petPosition
             layout()
         }
+        if panel.alphaValue != Preferences.petOpacity { panel.alphaValue = Preferences.petOpacity }
         if Preferences.showPet {
             if !panel.isVisible { panel.orderFrontRegardless() }
         } else if panel.isVisible {

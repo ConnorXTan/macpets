@@ -166,6 +166,7 @@ private struct GeneralRoom: View {
     @AppStorage(Preferences.purrSoundKey) private var purrSound = PurrSound.sgerbic.rawValue
     @AppStorage(Preferences.dogSoundKey) private var dogSound = DogSound.pant.rawValue
     @AppStorage(Preferences.petHeightKey) private var petHeight = 100.0
+    @AppStorage(Preferences.petOpacityKey) private var petOpacity = 1.0
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
     @AppStorage(Preferences.stillKey) private var still = false
 
@@ -187,6 +188,17 @@ private struct GeneralRoom: View {
                         Slider(value: Binding(get: { petHeight }, set: { petHeight = ($0 / 10).rounded() * 10 }),
                                in: 60...160).frame(width: 130)
                         Image(systemName: "pawprint.fill").font(.system(size: 15))
+                    }
+                    .foregroundStyle(Theme.inkSoft)
+                }
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "circle.lefthalf.filled", title: "Opacity",
+                        caption: "\(Int((petOpacity * 100).rounded()))%") {
+                    HStack(spacing: 8) {
+                        Image(systemName: "circle.dotted").font(.system(size: 11))
+                        Slider(value: Binding(get: { petOpacity }, set: { petOpacity = ($0 * 20).rounded() / 20 }),
+                               in: 0.3...1).frame(width: 130)
+                        Image(systemName: "circle.fill").font(.system(size: 11))
                     }
                     .foregroundStyle(Theme.inkSoft)
                 }

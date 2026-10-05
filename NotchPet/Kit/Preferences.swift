@@ -106,6 +106,8 @@ public enum Preferences {
     public static let handKey = "hand"
     public static let moodKey = "mood"
     public static let petHeightKey = "petHeight"
+    /// How solid the pet looks, 0.3 to 1.
+    public static let petOpacityKey = "petOpacity"
     /// Where the pet was dragged to, "x,y" of its feet; empty under the notch.
     public static let petPositionKey = "petPosition"
 
@@ -121,6 +123,7 @@ public enum Preferences {
             pointerPettingKey: false,
             stillKey: false,
             petHeightKey: 100.0,
+            petOpacityKey: 1.0,
             petPositionKey: "",
             handKey: "",
         ])
@@ -154,6 +157,10 @@ public enum Preferences {
     public static var petHeight: Double {
         let h = UserDefaults.standard.double(forKey: petHeightKey)
         return h > 0 ? min(160, max(60, h)) : 100
+    }
+
+    public static var petOpacity: Double {
+        min(1, max(0.3, UserDefaults.standard.double(forKey: petOpacityKey)))
     }
 
     /// Where the pet's feet were dragged to, in screen points, or nil for
