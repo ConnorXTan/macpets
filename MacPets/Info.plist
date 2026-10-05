@@ -5,17 +5,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>MacPets</string>
+	<string>Mac Pets</string>
 	<key>CFBundleExecutable</key>
 	<string>MacPets</string>
 	<key>CFBundleIconFile</key>
 	<string>MacPets</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.connortan.notchpet</string>
+	<string>com.connortan.macpets</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>MacPets</string>
+	<string>Mac Pets</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -29,7 +29,7 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>NotchPet uses the camera once, to take a photo of your hand to pet with. The photo stays on your Mac.</string>
+	<string>Mac Pets uses the camera once, to take a photo of your hand to pet with. The photo stays on your Mac.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>

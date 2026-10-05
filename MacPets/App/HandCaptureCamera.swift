@@ -25,7 +25,7 @@ final class HandCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     /// Called on the main thread with each reading.
     var onReading: ((Reading) -> Void)?
 
-    private let queue = DispatchQueue(label: "com.connortan.notchpet.handcamera")
+    private let queue = DispatchQueue(label: "com.connortan.macpets.handcamera")
     private let output = AVCaptureVideoDataOutput()
     private var configured = false
     // Touched only on `queue`.

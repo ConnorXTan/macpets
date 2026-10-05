@@ -11,7 +11,7 @@ struct HandCaptureView: View {
     var body: some View {
         VStack(spacing: 14) {
             VStack(spacing: 4) {
-                Text("Show NotchPet your hand")
+                Text("Show Mac Pets your hand")
                     .font(Theme.rounded(20, .bold))
                     .foregroundStyle(Theme.ink)
                 Text("Back of your hand to the camera, fingers up and together, beside your face.")
@@ -25,11 +25,11 @@ struct HandCaptureView: View {
                 switch model.stage {
                 case .asking:
                     Stage(symbol: "camera.fill", title: "Asking for the camera…",
-                          caption: "NotchPet takes one photo of your hand. It stays on your Mac.")
+                          caption: "Mac Pets takes one photo of your hand. It stays on your Mac.")
                 case .denied:
-                    Stage(symbol: "video.slash.fill", title: "NotchPet can't see the camera",
-                          caption: "Allow NotchPet under Privacy & Security › Camera, then open this again. "
-                              + "You may need to quit and reopen NotchPet.") {
+                    Stage(symbol: "video.slash.fill", title: "Mac Pets can't see the camera",
+                          caption: "Allow Mac Pets under Privacy & Security › Camera, then open this again. "
+                              + "You may need to quit and reopen Mac Pets.") {
                         Button("Open System Settings") { model.openPrivacySettings() }
                             .buttonStyle(SoftButtonStyle(prominent: true))
                     }

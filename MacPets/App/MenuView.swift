@@ -32,7 +32,7 @@ struct MenuView: View {
         Divider()
         Button("Settings…") { SettingsWindow.show(openSettings) }
             .keyboardShortcut(",")
-        Button("Quit NotchPet") { NSApp.terminate(nil) }
+        Button("Quit Mac Pets") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 
@@ -44,9 +44,9 @@ struct MenuView: View {
 }
 
 /// Opening Settings from a menu bar app with no Dock icon. `SettingsLink`
-/// alone only orders the window front within NotchPet, and NotchPet is not
+/// alone only orders the window front within Mac Pets, and Mac Pets is not
 /// the active app, so a second visit lands behind whatever you were using.
-/// Wait for the menu to close, force NotchPet active (the cooperative
+/// Wait for the menu to close, force Mac Pets active (the cooperative
 /// `activate()` can be refused while another app holds focus), open, then
 /// pull the window above everything else.
 @MainActor

@@ -100,7 +100,7 @@ public final class LightSensor: ObservableObject {
             self?.run(engine, generation: run)
             self?.finished.signal()
         }
-        thread.name = "notchpet.sensor"
+        thread.name = "macpets.sensor"
         thread.qualityOfService = .userInitiated
         self.thread = thread
         thread.start()
