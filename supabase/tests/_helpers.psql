@@ -1,0 +1,156 @@
+-- Shared helpers for the pgTAP tests, pulled in with `\ir _helpers.psql`
+-- right after `begin;`. Everything here is created inside the test's
+-- transaction and rolled back with it.
+--
+-- Users and roles:
+--   tests.create_user(uid, email)  insert an auth user (fires the new-user trigger)
+--   tests.login_as(uid)            act as that signed-in user (role authenticated)
+--   tests.login_anon()             act as an anonymous client (role anon)
+--   tests.logout()                 back to postgres, no JWT
+-- Fixtures and inspection (security definer, so they work while acting as a
+-- client):
+--   tests.mochi(uid)               the user's default pet id
+--   tests.add_photo_pet(uid, id, name)
+--   tests.set_slots(uid, n)
+--   tests.set_state(uid, ago, streak, day_base, day)
+--                                  petting_state with last_report_at = now - ago
+--                                  (ago null means no previous report)
+--   tests.state(uid)               the user's petting_state row
+--   tests.pet(id)                  a pets row, bypassing RLS
+--   tests.weekly_xp(uid)           xp_weekly for this UTC week
+
+set local client_min_messages = warning;
+create extension if not exists pgtap with schema extensions;
+
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create function tests.create_user(uid uuid, email text)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into auth.users (id, email, aud, role)
+  values (uid, email, 'authenticated', 'authenticated')
+  returning id;
+$$;
+
+create function tests.login_as(uid uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform pg_catalog.set_config('role', 'authenticated', true);
+  perform pg_catalog.set_config(
+    'request.jwt.claims',
+    pg_catalog.json_build_object('sub', uid, 'role', 'authenticated')::text,
+    true);
+end;
+$$;
+
+create function tests.login_anon()
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform pg_catalog.set_config('role', 'anon', true);
+  perform pg_catalog.set_config('request.jwt.claims', '{"role":"anon"}', true);
+end;
+$$;
+
+create function tests.logout()
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform pg_catalog.set_config('role', 'postgres', true);
+  perform pg_catalog.set_config('request.jwt.claims', '', true);
+end;
+$$;
+
+create function tests.mochi(uid uuid)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  select p.id from public.pets p where p.owner_id = uid and p.kind = 'default';
+$$;
+
+create function tests.add_photo_pet(uid uuid, pet uuid, pet_name text)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.pets (id, owner_id, kind, name)
+  values (pet, uid, 'photo', pet_name)
+  returning id;
+$$;
+
+create function tests.set_slots(uid uuid, n int)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.profiles set pet_slots = n where id = uid;
+$$;
+
+create function tests.set_state(
+  uid      uuid,
+  ago      interval,
+  streak   int  default 0,
+  day_base int  default 0,
+  day      date default (pg_catalog.clock_timestamp() at time zone 'utc')::date
+)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.petting_state as s
+    (user_id, last_report_at, streak_seconds, day, day_base_xp)
+  values (uid, pg_catalog.clock_timestamp() - ago, streak, day, day_base)
+  on conflict (user_id) do update
+    set last_report_at = excluded.last_report_at,
+        streak_seconds = excluded.streak_seconds,
+        day            = excluded.day,
+        day_base_xp    = excluded.day_base_xp;
+$$;
+
+create function tests.state(uid uuid)
+returns public.petting_state
+language sql
+security definer
+set search_path = ''
+as $$
+  select s.* from public.petting_state s where s.user_id = uid;
+$$;
+
+create function tests.pet(pet uuid)
+returns public.pets
+language sql
+security definer
+set search_path = ''
+as $$
+  select p.* from public.pets p where p.id = pet;
+$$;
+
+create function tests.weekly_xp(uid uuid)
+returns bigint
+language sql
+security definer
+set search_path = ''
+as $$
+  select w.xp from public.xp_weekly w
+   where w.user_id = uid
+     and w.week_start = pg_catalog.date_trunc(
+           'week', pg_catalog.clock_timestamp() at time zone 'utc')::date;
+$$;
+
+grant execute on all functions in schema tests to anon, authenticated;
