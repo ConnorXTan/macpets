@@ -24,19 +24,32 @@ make test     # the C sensor engine's tests
 
 Needs macOS 14+. Macs without an ambient light sensor can switch on pointer petting in Settings instead.
 
+### Accounts
+
+NotchPet needs you signed in (email and a 6-digit code). Debug builds talk to
+the local Supabase stack: `supabase start` from the repo root (with Docker
+Desktop running), and the codes land in the local mail viewer at
+http://127.0.0.1:54324. Point a build elsewhere with `NOTCHPET_SUPABASE_URL`
+and `NOTCHPET_SUPABASE_KEY`. Release builds read `SupabaseURL` and
+`SupabaseKey` from `NotchPet/Info.plist`, placeholders until the cloud project
+is ready. See `docs/BACKEND_PLAN.md`.
+
 ## Layout
 
 | Path | What |
 | --- | --- |
 | `src/`, `include/` | the C light sensor engine (lightswitch), exposed to Swift as `CLightSensor` |
-| `NotchPet/Kit` | `PetKit`: mood, animation, pet library, photo cut-out, sensor wrapper |
+| `NotchPet/Kit` | `PetKit`: mood, animation, pet library, photo cut-out, sensor wrapper, account and sync (`Cloud/`) |
 | `NotchPet/App` | the app: notch window, menu bar extra, Settings, purr |
 | `NotchPet/Resources/Sounds` | the purr recordings |
 | `tools/mkicon.swift` | draws the app icon |
 | `docs/SIGNAL.md` | where the detector's thresholds come from |
 
 Pets are stored in `~/Library/Application Support/NotchPet/pets`
-(override with `NOTCHPET_PETS_DIR`).
+(override with `NOTCHPET_PETS_DIR`). Release builds keep the sign-in in the
+Keychain; debug builds, re-signed on every build, keep it in
+`~/Library/Application Support/NotchPet/session` (override with
+`NOTCHPET_SESSION_DIR`) so the Keychain doesn't ask each launch.
 
 ## Sounds
 

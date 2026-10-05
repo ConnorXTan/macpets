@@ -120,7 +120,7 @@ final class PetModel: ObservableObject {
         guard let timer else { return }
         timer.invalidate()
         self.timer = nil
-        defaultsObserver.map(NotificationCenter.default.removeObserver)
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
         defaultsObserver = nil
         sensor.stop()
         applied = nil
@@ -232,13 +232,13 @@ final class PetModel: ObservableObject {
     }
 
     func rename(_ id: UUID, to name: String) {
-        guard (try? store.rename(id, to: name)) != nil else { return }
-        sync?.renamed(id)
+        if (try? store.rename(id, to: name)) != nil { sync?.renamed(id) }
         loadSprite()
     }
 
     func delete(_ id: UUID) {
-        guard (try? store.delete(id)) != nil else { return }
+        try? store.delete(id)
+        // Gone from this Mac either way (perhaps already, in Finder).
         sync?.deleted(id)
         if Preferences.activePet == id { Preferences.activePet = nil }
         loadSprite()

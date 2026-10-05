@@ -47,13 +47,18 @@ struct MenuView: View {
         Button(model.importing ? "Cutting Out…" : "Import a Photo…") { model.importWithPanel() }
             .disabled(model.importing)
         Divider()
-        Text(account.username.map { "Signed in as @\($0)" } ?? account.email.map { "Signed in as \($0)" } ?? "Signed in")
+        Text(signedInAs)
         Button("Sign Out") { Task { await account.signOut() } }
         Divider()
         Button("Settings…") { SettingsWindow.show(openSettings) }
             .keyboardShortcut(",")
         Button("Quit NotchPet") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    private var signedInAs: String {
+        if let username = account.username { return "Signed in as @\(username)" }
+        return account.email.map { "Signed in as \($0)" } ?? "Signed in"
     }
 
     /// "Level 3  ▰▰▰▰▰▱▱▱▱▱  150/300 XP": the level, and a bar of the way
