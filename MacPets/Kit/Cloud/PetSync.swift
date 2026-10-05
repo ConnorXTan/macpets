@@ -27,6 +27,8 @@ public final class PetSync: ObservableObject {
     /// Give up on a change the server keeps refusing after this many tries
     /// (being offline doesn't count).
     static let maxAttempts = 5
+    /// The `pets` bucket takes PNGs up to 2 MiB.
+    static let maxPictureBytes = 2 * 1024 * 1024
 
     /// The account's pets on the server, with their XP; the last list seen
     /// until a fresh one arrives.
@@ -252,10 +254,11 @@ public final class PetSync: ObservableObject {
         String(name.prefix(40))
     }
 
-    /// The pet's `image.png`, shrunk if it's over the bucket's 2 MB limit.
+    /// The pet's `image.png`, shrunk if it's over the bucket's limit (only
+    /// pets imported before pictures were capped at `PetCutout.maxSide`).
     private func picture(for id: UUID) -> Data? {
         guard let data = try? Data(contentsOf: store.imageURL(for: id)) else { return nil }
-        guard data.count > 2_000_000, let image = store.image(for: id) else { return data }
+        guard data.count > Self.maxPictureBytes, let image = store.image(for: id) else { return data }
         return LibraryFolder.pngData(PetCutout.scaled(image, maxSide: PetCutout.maxSide))
     }
 
