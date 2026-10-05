@@ -5,9 +5,9 @@ This is the contract the build agents work against; change it here first.
 
 ## Decisions
 
-- **Sign-in required.** The app does nothing until you're signed in. A saved
-  session keeps working offline (the pet still shows), but XP only counts while
-  the server can be reached.
+- **Sign-in required.** The app does nothing until you're signed in. With a
+  saved session it keeps running offline: the pet shows and can be petted, but
+  no XP is earned. Offline petting is dropped, never queued and sent later.
 - **Pay to win.** Treats and pet slots multiply XP, and boosted XP is what the
   leaderboards rank.
 - **Friends see each other's pets**: the cut-out picture, name, species, level
@@ -117,3 +117,76 @@ get free XP or coins out of the local stack.
   coin pack ~$4.99 so the fixed fee doesn't eat it
 - Supabase Pro ($25/mo) right before taking real money, in its own org (Free
   has no backups)
+
+## Phase 1 contract
+
+Exact enough for the db and Swift agents to build in parallel. Error codes are
+raised as the exception *message* (`raise exception 'username_taken'`) so the
+client can match on them.
+
+### Tables
+
+- `profiles`: `id uuid pk references auth.users on delete cascade`,
+  `username citext unique` (null until claimed), `pet_slots int not null default 1`,
+  `created_at timestamptz not null default now()`.
+- `pets`: `id uuid pk default gen_random_uuid()`,
+  `owner_id uuid not null references profiles on delete cascade`,
+  `kind text not null check (kind in ('default','photo'))`,
+  `name text not null` (1–40 chars), `species text not null default 'unknown'`
+  (`cat` / `dog` / `unknown`), `is_cutout bool not null default true`,
+  `image_path text` (null for the default pet), `xp bigint not null default 0`,
+  `created_at`, `updated_at`.
+  - Clients may insert their own `photo` pets **with their own id** (the local
+    pet folder's UUID, so local and server ids match), update `name`,
+    `species`, `is_cutout`, `image_path`, and delete their own `photo` pets.
+    Nothing else: `xp`, `owner_id`, `kind` are never client-writable
+    (column-level grants + RLS).
+- `petting_state` (internal, no client access): `user_id pk`,
+  `last_report_at`, `streak_seconds`, `day date`, `day_base_xp int`.
+- `petting_reports` (internal audit): `user_id`, `reported_at`,
+  `seconds_claimed`, `seconds_credited`, `base_xp`.
+- `xp_weekly`: `user_id`, `week_start date` (Monday, UTC), `xp bigint`,
+  pk `(user_id, week_start)`. Clients read their own rows.
+
+A trigger on `auth.users` insert creates the profile (no username) and the
+user's default pet: `kind 'default'`, name `Mochi`, species `cat`. In the app,
+"no imported pet selected" (`Preferences.activePet == nil`) maps to that row.
+
+Storage: private bucket `pets`, objects at `<owner_id>/<pet_id>.png`, PNG only,
+2 MB max. Owner can read and write their own folder (phase 2 adds friends' read).
+
+### Functions
+
+- `level_for_xp(xp bigint) returns int`, immutable:
+  `floor(sqrt(xp / 100.0)) + 1`. Level L starts at `100 × (L−1)²` XP. The Swift
+  client mirrors this exactly.
+- `claim_username(name text) returns profiles`: lowercases, then requires
+  `^[a-z0-9_]{3,20}$` (`username_invalid`), not reserved (`username_reserved`:
+  admin, support, notchpet, mochi, …), not taken (`username_taken`). Can be
+  called again to rename.
+- `report_petting(pet_ids uuid[], seconds int)
+  returns table(pet_id uuid, xp_gained int, xp bigint, level int)`:
+  - every id must be the caller's pet (`not_your_pet`) and
+    `cardinality(pet_ids) <= pet_slots` (`too_many_pets`);
+  - credited = `least(seconds, 60, elapsed since last report + 2)`, or
+    `least(seconds, 60)` on the first report;
+  - streak: if the last report was under 90 s ago, `streak += credited`, else
+    `streak = credited`; content factor is 1.0 up to 600 s, 0.5 up to 1200 s,
+    0.25 beyond;
+  - daily cap: at most 3600 base XP per user per UTC day;
+  - each listed pet gains `base × multiplier` (multiplier is 1 until phase 3),
+    added to `pets.xp` and the caller's `xp_weekly` row in the same transaction.
+- `delete_account() returns void`: deletes the caller's auth user (cascades)
+  and their storage folder.
+
+The numbers (1 XP per petted second, 60 s window, 10 min streak, 1 h daily cap,
+level curve) are first guesses; they live in one place so they can be tuned.
+
+### Client
+
+- Login is email + 6-digit code (`signInWithOTP`, then `verifyOTP` type
+  `.email`). The auth email templates show `{{ .Token }}`.
+- The app reports every 60 s, only when there were petted seconds, with the
+  ids of the pets on screen. Offline (or on error) those seconds are dropped.
+- Dev builds talk to the local stack (`http://127.0.0.1:54321`); the release
+  build will read the cloud URL and publishable key from Info.plist.
