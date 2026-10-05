@@ -69,6 +69,13 @@ public final class PetSync: ObservableObject {
         return pets.first { $0.id == serverID }
     }
 
+    /// The pets on screen as `report_petting` wants them: the active pet's
+    /// server id, once the server has that pet (one still uploading would
+    /// only be refused).
+    public func reportableIDs(forActivePet active: UUID?) -> [UUID] {
+        pet(serverID(forActivePet: active)).map { [$0.id] } ?? []
+    }
+
     /// The level of the local pet `active` (nil for Mochi), if the server
     /// has it.
     public func level(forActivePet active: UUID?) -> Level? {

@@ -43,6 +43,18 @@ final class PetSyncTests: XCTestCase {
         XCTAssertEqual(sync.level(forActivePet: nil)?.number, 2)
     }
 
+    func testReportsOnlyPetsTheServerHas() async throws {
+        let biscuit = try addLocalPet("Biscuit")
+        XCTAssertEqual(sync.reportableIDs(forActivePet: nil), [], "not fetched yet")
+        backend.failing[.upload] = .offline
+        await sync.start(owner: owner)
+        XCTAssertEqual(sync.reportableIDs(forActivePet: nil), [mochi])
+        XCTAssertEqual(sync.reportableIDs(forActivePet: biscuit.id), [], "still uploading")
+        backend.failing = [:]
+        await sync.flush()
+        XCTAssertEqual(sync.reportableIDs(forActivePet: biscuit.id), [biscuit.id])
+    }
+
     func testNoDefaultUntilFetched() {
         XCTAssertNil(sync.serverID(forActivePet: nil))
         XCTAssertNil(sync.level(forActivePet: nil))
