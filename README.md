@@ -1,4 +1,4 @@
-# notchpet
+# Mac Pets
 
 Your pet, cut out of a photo, living under the MacBook notch. The ambient
 light sensor sits in the notch beside the camera, so covering the notch with

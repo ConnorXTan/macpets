@@ -102,7 +102,7 @@ get free XP or coins out of the local stack.
 
 - **Local**: `supabase start` from the repo root (needs Docker Desktop
   running). Develop and test here; nothing touches the cloud.
-- **Cloud**: project `qcbjqsiiyuqjceswbbhw` in the "Notch Pet" org, region
+- **Cloud**: project `qcbjqsiiyuqjceswbbhw` in the "Mac Pets" org (renamed from "Notch Pet"), region
   us-east-2, Free plan. The repo is linked (`supabase link`), so
   `supabase db push` ships migrations there. Push only tested migrations.
 
@@ -162,7 +162,7 @@ Storage: private bucket `pets`, objects at `<owner_id>/<pet_id>.png`, PNG only,
   client mirrors this exactly.
 - `claim_username(name text) returns profiles`: lowercases, then requires
   `^[a-z0-9_]{3,20}$` (`username_invalid`), not reserved (`username_reserved`:
-  admin, support, notchpet, mochi, …), not taken (`username_taken`). Can be
+  admin, support, macpets, notchpet, mochi, …), not taken (`username_taken`). Can be
   called again to rename.
 - `report_petting(pet_ids uuid[], seconds int)
   returns table(pet_id uuid, xp_gained int, xp bigint, level int)`:

@@ -1,4 +1,4 @@
-# notchpet — the pet app (Swift) and the sensor lab (C) it is built on.
+# Mac Pets — the pet app (Swift) and the sensor lab (C) it is built on.
 #
 # The C side is the original lightswitch engine: a hardware-free gesture
 # detector plus a CLI for watching, recording and replaying the sensor.
