@@ -198,4 +198,13 @@ final class PetSyncTests: XCTestCase {
         await sync.flush()
         XCTAssertTrue(backend.uploads.isEmpty, "nothing is sent while signed out")
     }
+
+    func testInsertLeavesOwnerAndKindToTheServer() throws {
+        let id = UUID(), owner = UUID()
+        let row = PetRow(id: id, ownerID: owner, name: "Rex", species: .dog, isCutout: true,
+                         imagePath: PetSync.picturePath(owner: owner, pet: id))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any])
+        XCTAssertEqual(Set(json.keys), ["id", "name", "species", "is_cutout", "image_path"],
+                       "the server refuses inserts naming owner_id or kind")
+    }
 }

@@ -145,9 +145,10 @@ public struct PetRow: Encodable, Equatable {
         PetChanges(name: name, species: species, isCutout: isCutout, imagePath: imagePath)
     }
 
+    /// `ownerID` and `kind` stay off the wire: the server fills them in
+    /// (`auth.uid()` and `'photo'`) and refuses an insert that names them.
     enum CodingKeys: String, CodingKey {
-        case id, kind, name, species
-        case ownerID = "owner_id"
+        case id, name, species
         case isCutout = "is_cutout"
         case imagePath = "image_path"
     }
