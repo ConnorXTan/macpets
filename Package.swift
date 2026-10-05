@@ -20,6 +20,10 @@ let package = Package(
         .executable(name: "NotchPet", targets: ["NotchPet"]),
         .library(name: "PetKit", targets: ["PetKit"]),
     ],
+    dependencies: [
+        // Accounts, synced pets and server-side XP (PetKit's Cloud folder).
+        .package(url: "https://github.com/supabase/supabase-swift", from: "2.55.0"),
+    ],
     targets: [
         // The C engine. Only the pieces the app needs are compiled; main.c,
         // config, the terminal UI, actions and the CLI glow overlay stay with the
@@ -29,7 +33,7 @@ let package = Package(
             path: ".",
             exclude: [
                 "NotchPet", "tests", "tools", "docs", "examples",
-                "build", "demo", "Makefile", "README.md", "LICENSE", ".github",
+                "build", "demo", "supabase", "Makefile", "README.md", "LICENSE", ".github",
                 "src/main.c", "src/ui.c", "src/glow.c", "src/overlay_macos.m",
                 "src/action.c", "src/mediakey_macos.m", "src/config.c",
             ],
@@ -48,7 +52,10 @@ let package = Package(
         ),
         .target(
             name: "PetKit",
-            dependencies: ["CLightSensor"],
+            dependencies: [
+                "CLightSensor",
+                .product(name: "Supabase", package: "supabase-swift"),
+            ],
             path: "NotchPet/Kit"
         ),
         .executableTarget(
