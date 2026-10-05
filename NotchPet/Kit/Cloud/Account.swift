@@ -137,7 +137,7 @@ public final class Account: ObservableObject {
         do {
             apply(try await backend.profile())
         } catch CloudError.notSignedIn {
-            clear()
+            await signOut()
         } catch {
             // Offline or a hiccup; `needsProfile` says to try again later.
         }
@@ -197,8 +197,10 @@ public final class Account: ObservableObject {
             try await work()
             return true
         } catch {
-            if CloudError.from(error) == .notSignedIn, session != nil { clear() }
-            self.error = CloudError.from(error).message
+            let failure = CloudError.from(error)
+            // The server no longer knows this session: forget it here too.
+            if failure == .notSignedIn, session != nil { await signOut() }
+            self.error = failure.message
             return false
         }
     }

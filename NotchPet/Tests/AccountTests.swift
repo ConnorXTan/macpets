@@ -189,6 +189,16 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(account.state, .signedOut)
     }
 
+    func testARefusedSessionIsForgotten() async {
+        backend.username = "biscuit"
+        await signIn()
+        backend.failing[.profile] = .notSignedIn
+        await account.refreshProfile()
+        XCTAssertEqual(account.state, .signedOut)
+        XCTAssertEqual(backend.calls.last, .signOut, "the saved session goes too")
+        XCTAssertNil(backend.savedSession)
+    }
+
     func testDeleteAccount() async {
         backend.username = "biscuit"
         await signIn()
