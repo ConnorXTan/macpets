@@ -142,7 +142,7 @@ final class MockBackend: CloudBackend {
 
 /// A UserDefaults of its own for each test.
 func scratchDefaults() -> UserDefaults {
-    let name = "notchpet-tests-\(UUID().uuidString)"
+    let name = "macpets-tests-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name)!
     defaults.removePersistentDomain(forName: name)
     return defaults

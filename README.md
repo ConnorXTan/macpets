@@ -26,12 +26,12 @@ Needs macOS 14+. Macs without an ambient light sensor can switch on pointer pett
 
 ### Accounts
 
-NotchPet needs you signed in (email and a 6-digit code). Debug builds talk to
+Mac Pets needs you signed in (email and a 6-digit code). Debug builds talk to
 the local Supabase stack: `supabase start` from the repo root (with Docker
 Desktop running), and the codes land in the local mail viewer at
-http://127.0.0.1:54324. Point a build elsewhere with `NOTCHPET_SUPABASE_URL`
-and `NOTCHPET_SUPABASE_KEY`. Release builds read `SupabaseURL` and
-`SupabaseKey` from `NotchPet/Info.plist`, placeholders until the cloud project
+http://127.0.0.1:54324. Point a build elsewhere with `MACPETS_SUPABASE_URL`
+and `MACPETS_SUPABASE_KEY`. Release builds read `SupabaseURL` and
+`SupabaseKey` from `MacPets/Info.plist`, placeholders until the cloud project
 is ready. See `docs/BACKEND_PLAN.md`.
 
 ## Layout

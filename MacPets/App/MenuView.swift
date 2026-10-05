@@ -21,7 +21,7 @@ struct MenuView: View {
             Text("Sign in to wake your pet")
             Button("Sign In…") { SignInWindow.show(account) }
             Divider()
-            Button("Quit NotchPet") { NSApp.terminate(nil) }
+            Button("Quit Mac Pets") { NSApp.terminate(nil) }
                 .keyboardShortcut("q")
         }
     }

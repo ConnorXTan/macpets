@@ -73,7 +73,7 @@ struct SignInView: View {
 
     private var emailStep: some View {
         VStack(spacing: 18) {
-            Heading(title: "Sign in to NotchPet",
+            Heading(title: "Sign in to Mac Pets",
                     caption: "Your pet earns XP while you pet it. We'll email you a 6-digit code, no password needed.")
             RoomField(focused: focus == .email) {
                 TextField("you@example.com", text: $email)
@@ -278,7 +278,7 @@ private struct LinkButton: View {
 }
 
 /// The sign-in window: one of it, shown while signed out and closed on
-/// signing in. Closing it by hand leaves NotchPet in the menu bar, where
+/// signing in. Closing it by hand leaves Mac Pets in the menu bar, where
 /// Sign In… brings it back.
 @MainActor
 enum SignInWindow {
@@ -304,7 +304,7 @@ enum SignInWindow {
         let window = NSWindow(contentViewController: host)
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.setFrame(NSRect(origin: .zero, size: SignInView.size), display: false)
-        window.title = "Sign In to NotchPet"
+        window.title = "Sign In to Mac Pets"
         window.isReleasedWhenClosed = false
         window.isMovableByWindowBackground = true
         return window

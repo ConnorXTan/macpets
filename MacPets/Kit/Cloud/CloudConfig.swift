@@ -1,11 +1,11 @@
 import Foundation
 
-/// Where the NotchPet server is, and the key the app shows it.
+/// Where the Mac Pets server is, and the key the app shows it.
 ///
 /// Debug builds talk to the local Supabase stack (`supabase start` from the
 /// repo root). Release builds read `SupabaseURL` and `SupabaseKey` from
-/// Info.plist. Either can be pointed elsewhere with `NOTCHPET_SUPABASE_URL`
-/// and `NOTCHPET_SUPABASE_KEY`.
+/// Info.plist. Either can be pointed elsewhere with `MACPETS_SUPABASE_URL`
+/// and `MACPETS_SUPABASE_KEY`.
 public struct CloudConfig: Equatable {
     public var url: URL
     /// The project's publishable key. Public by design: row-level security,
@@ -17,8 +17,8 @@ public struct CloudConfig: Equatable {
         self.key = key
     }
 
-    public static let urlVariable = "NOTCHPET_SUPABASE_URL"
-    public static let keyVariable = "NOTCHPET_SUPABASE_KEY"
+    public static let urlVariable = "MACPETS_SUPABASE_URL"
+    public static let keyVariable = "MACPETS_SUPABASE_KEY"
     public static let urlInfoKey = "SupabaseURL"
     public static let keyInfoKey = "SupabaseKey"
     /// How Info.plist marks a value still to be filled in.

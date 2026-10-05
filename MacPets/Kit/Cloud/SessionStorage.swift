@@ -12,7 +12,7 @@ enum SessionStorage {
         #if DEBUG
         FileSessionStorage(directory: FileSessionStorage.defaultDirectory)
         #else
-        KeychainLocalStorage(service: "com.connortan.notchpet")
+        KeychainLocalStorage(service: "com.connortan.macpets")
         #endif
     }
 }
@@ -21,10 +21,10 @@ enum SessionStorage {
 struct FileSessionStorage: AuthLocalStorage {
     let directory: URL
 
-    /// `~/Library/Application Support/NotchPet/session`, or
-    /// `$NOTCHPET_SESSION_DIR` for development.
+    /// `~/Library/Application Support/MacPets/session`, or
+    /// `$MACPETS_SESSION_DIR` for development.
     static var defaultDirectory: URL {
-        LibraryFolder.defaultDirectory("session", override: "NOTCHPET_SESSION_DIR")
+        LibraryFolder.defaultDirectory("session", override: "MACPETS_SESSION_DIR")
     }
 
     func store(key: String, value: Data) throws {

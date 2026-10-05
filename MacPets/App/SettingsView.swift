@@ -534,7 +534,7 @@ private struct AccountRoom: View {
                     LevelMeter(name: model.sprite.name, level: level)
                 } else {
                     RoomRow(symbol: "sparkles", title: "\(model.sprite.name) earns XP while petted",
-                            caption: "Levels show up once NotchPet reaches the server.") { EmptyView() }
+                            caption: "Levels show up once Mac Pets reaches the server.") { EmptyView() }
                 }
             }
 
