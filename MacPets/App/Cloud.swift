@@ -1,0 +1,80 @@
+import AppKit
+import Combine
+import PetKit
+
+/// The account side of the app, and the gate the pet waits behind.
+///
+/// Signed in (a saved session counts, even offline) the pet shows, the
+/// library syncs, and petting earns XP. Otherwise the pet is hidden and the
+/// sign-in window shows: email, code, then a username if there isn't one.
+@MainActor
+final class Cloud {
+    let account: Account
+    let sync: PetSync
+    let xp: XPReporter
+
+    /// How often to retry what didn't get through: sync changes owed, and a
+    /// profile that couldn't be read at launch.
+    static let retryInterval: TimeInterval = 120
+
+    private let model: PetModel
+    private var window: NotchWindow?
+    private var watching: AnyCancellable?
+    private var heartbeat: Timer?
+
+    init(model: PetModel) {
+        let config = CloudConfig.current()
+        let backend: CloudBackend = config.map { SupabaseBackend(config: $0) } ?? UnconfiguredBackend()
+        let sync = PetSync(backend: backend, store: model.store)
+        let xp = XPReporter(backend: backend) { [weak model, weak sync] in
+            sync?.reportableIDs(forActivePet: model?.activePetID) ?? []
+        }
+        xp.isEnabled = false
+        xp.onReport = { [weak sync] in sync?.apply($0) }
+        model.sync = sync
+        model.xp = xp
+        self.model = model
+        self.sync = sync
+        self.xp = xp
+        account = Account(backend: backend)
+        if config == nil { account.error = CloudError.notConfigured.message }
+    }
+
+    /// Picks up a saved session (or not) and follows the account from then on.
+    func start(window: NotchWindow) {
+        self.window = window
+        // Restore first, so a signed-in launch never flashes the sign-in window.
+        account.restore()
+        watching = account.$state.removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] state in
+            self?.follow(state)
+        }
+        heartbeat = Timer.scheduledTimer(withTimeInterval: Self.retryInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.retry() }
+        }
+    }
+
+    private func follow(_ state: Account.State) {
+        if state == .signedIn, let owner = account.session?.userID {
+            SignInWindow.close()
+            model.start()
+            window?.show()
+            xp.isEnabled = true
+            Task { await sync.start(owner: owner) }
+        } else {
+            window?.hide()
+            model.stop()
+            xp.isEnabled = false
+            sync.stop()
+            SettingsWindow.close()
+            SignInWindow.show(account)
+        }
+    }
+
+    private func retry() {
+        guard account.session != nil else { return }
+        Task {
+            if account.needsProfile { await account.refreshProfile() }
+            if account.state == .signedIn { await sync.retry() }
+        }
+    }
+}

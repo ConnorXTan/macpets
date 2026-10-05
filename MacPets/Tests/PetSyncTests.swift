@@ -1,0 +1,201 @@
+import XCTest
+@testable import PetKit
+
+@MainActor
+final class PetSyncTests: XCTestCase {
+    var dir: URL!
+    var store: PetStore!
+    var backend: MockBackend!
+    var defaults: UserDefaults!
+    var sync: PetSync!
+    let mochi = UUID()
+
+    override func setUp() async throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("petsync-\(UUID().uuidString)")
+        store = PetStore(directory: dir)
+        backend = MockBackend()
+        backend.serverPets = [ServerPet(id: mochi, kind: .default, name: "Mochi", species: .cat, xp: 250)]
+        defaults = scratchDefaults()
+        sync = PetSync(backend: backend, store: store, defaults: defaults)
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    func addLocalPet(_ name: String, species: Species = .cat) throws -> Pet {
+        try store.add(image: XCTUnwrap(DefaultPet.image(size: 80)), name: name, isCutout: true, species: species)
+    }
+
+    var owner: UUID { backend.userID }
+
+    func path(_ pet: UUID) -> String { PetSync.picturePath(owner: owner, pet: pet) }
+
+    // MARK: Ids
+
+    func testMochiIsTheDefaultRow() async throws {
+        let biscuit = try addLocalPet("Biscuit")
+        await sync.start(owner: owner)
+        XCTAssertEqual(sync.defaultPetID, mochi)
+        XCTAssertEqual(sync.serverID(forActivePet: nil), mochi, "no imported pet chosen means Mochi")
+        XCTAssertEqual(sync.serverID(forActivePet: biscuit.id), biscuit.id, "an imported pet keeps its own id")
+        XCTAssertEqual(sync.level(forActivePet: nil), Level(xp: 250))
+        XCTAssertEqual(sync.level(forActivePet: nil)?.number, 2)
+    }
+
+    func testReportsOnlyPetsTheServerHas() async throws {
+        let biscuit = try addLocalPet("Biscuit")
+        XCTAssertEqual(sync.reportableIDs(forActivePet: nil), [], "not fetched yet")
+        backend.failing[.upload] = .offline
+        await sync.start(owner: owner)
+        XCTAssertEqual(sync.reportableIDs(forActivePet: nil), [mochi])
+        XCTAssertEqual(sync.reportableIDs(forActivePet: biscuit.id), [], "still uploading")
+        backend.failing = [:]
+        await sync.flush()
+        XCTAssertEqual(sync.reportableIDs(forActivePet: biscuit.id), [biscuit.id])
+    }
+
+    func testNoDefaultUntilFetched() {
+        XCTAssertNil(sync.serverID(forActivePet: nil))
+        XCTAssertNil(sync.level(forActivePet: nil))
+    }
+
+    func testPicturePathIsLowercase() {
+        let owner = UUID(uuidString: "C495A4E8-606D-439F-BD89-7C3ECC05DA2F")!
+        let pet = UUID(uuidString: "0A1B2C3D-4E5F-4061-8293-A4B5C6D7E8F9")!
+        XCTAssertEqual(PetSync.picturePath(owner: owner, pet: pet),
+                       "c495a4e8-606d-439f-bd89-7c3ecc05da2f/0a1b2c3d-4e5f-4061-8293-a4b5c6d7e8f9.png")
+    }
+
+    // MARK: First sign-in
+
+    func testFirstSignInUploadsEveryLocalPet() async throws {
+        let biscuit = try addLocalPet("Biscuit")
+        let rex = try addLocalPet("Rex", species: .dog)
+        await sync.start(owner: owner)
+
+        XCTAssertEqual(Set(backend.uploads.keys), [path(biscuit.id), path(rex.id)])
+        XCTAssertEqual(backend.uploads[path(biscuit.id)], try Data(contentsOf: store.imageURL(for: biscuit.id)),
+                       "the picture is the pet's image.png")
+        let inserted = backend.calls.compactMap { if case .insert(let row) = $0 { return row } else { return nil } }
+        XCTAssertEqual(inserted.count, 2)
+        let rexRow = try XCTUnwrap(inserted.first { $0.id == rex.id })
+        XCTAssertEqual(rexRow, PetRow(id: rex.id, ownerID: owner, name: "Rex", species: .dog, isCutout: true,
+                                      imagePath: path(rex.id)))
+        XCTAssertEqual(rexRow.kind, .photo)
+        XCTAssertTrue(sync.pending.isEmpty)
+        XCTAssertEqual(Set(sync.pets.map(\.id)), [mochi, biscuit.id, rex.id])
+
+        // Signing in again uploads nothing new.
+        backend.calls = []
+        await sync.refresh()
+        XCTAssertEqual(backend.calls, [.pets])
+    }
+
+    func testPicturesGoUpBeforeRows() async throws {
+        let biscuit = try addLocalPet("Biscuit")
+        await sync.start(owner: owner)
+        XCTAssertEqual(Array(backend.calls.dropFirst()),
+                       [.upload(path(biscuit.id)), .insert(PetRow(id: biscuit.id, ownerID: owner, name: "Biscuit",
+                                                                   species: .cat, isCutout: true,
+                                                                   imagePath: path(biscuit.id)))])
+    }
+
+    func testOfflineFirstSignInUploadsLater() async throws {
+        let biscuit = try addLocalPet("Biscuit")
+        backend.failing[.pets] = .offline
+        await sync.start(owner: owner)
+        XCTAssertTrue(backend.uploads.isEmpty)
+
+        backend.failing = [:]
+        await sync.retry()
+        XCTAssertEqual(Set(backend.uploads.keys), [path(biscuit.id)])
+        XCTAssertTrue(sync.pending.isEmpty)
+    }
+
+    // MARK: Keeping in step
+
+    func testImportRenameDeleteFollowTheLibrary() async throws {
+        await sync.start(owner: owner)
+        let biscuit = try addLocalPet("Biscuit")
+        sync.added(biscuit.id)
+        await sync.flush()
+        XCTAssertNotNil(backend.serverPets.first { $0.id == biscuit.id })
+
+        try store.rename(biscuit.id, to: "Sir Biscuit")
+        sync.renamed(biscuit.id)
+        await sync.flush()
+        XCTAssertEqual(backend.calls.last, .update(biscuit.id, PetChanges(name: "Sir Biscuit")))
+        XCTAssertEqual(backend.serverPets.first { $0.id == biscuit.id }?.name, "Sir Biscuit")
+
+        try store.delete(biscuit.id)
+        sync.deleted(biscuit.id)
+        await sync.flush()
+        XCTAssertNil(backend.serverPets.first { $0.id == biscuit.id })
+        XCTAssertNil(backend.uploads[path(biscuit.id)])
+        XCTAssertEqual(sync.pets.map(\.id), [mochi])
+        XCTAssertTrue(sync.pending.isEmpty)
+    }
+
+    func testOfflineChangesWaitOnDiskAndRetry() async throws {
+        await sync.start(owner: owner)
+        let biscuit = try addLocalPet("Biscuit")
+        backend.failing[.upload] = .offline
+        sync.added(biscuit.id)
+        await sync.flush()
+        XCTAssertEqual(sync.pending, [biscuit.id: .create])
+
+        // Quit and relaunch: the queue is still there.
+        let relaunched = PetSync(backend: backend, store: store, defaults: defaults)
+        backend.failing = [:]
+        await relaunched.start(owner: owner)
+        XCTAssertTrue(relaunched.pending.isEmpty)
+        XCTAssertNotNil(backend.serverPets.first { $0.id == biscuit.id })
+    }
+
+    func testRenameBeforeCreateSendsTheNewName() async throws {
+        await sync.start(owner: owner)
+        let biscuit = try addLocalPet("Biscuit")
+        backend.failing[.upload] = .offline
+        sync.added(biscuit.id)
+        await sync.flush()
+        try store.rename(biscuit.id, to: "Pudding")
+        sync.renamed(biscuit.id)
+        XCTAssertEqual(sync.pending[biscuit.id], .create, "still to be created, under its new name")
+        backend.failing = [:]
+        await sync.flush()
+        XCTAssertEqual(backend.serverPets.first { $0.id == biscuit.id }?.name, "Pudding")
+    }
+
+    func testRefusedChangesAreDroppedEventually() async throws {
+        await sync.start(owner: owner)
+        let biscuit = try addLocalPet("Biscuit")
+        backend.failing[.insert] = .server("nope")
+        sync.added(biscuit.id)
+        for _ in 0..<PetSync.maxAttempts { await sync.flush() }
+        XCTAssertTrue(sync.pending.isEmpty, "a change the server keeps refusing doesn't block the queue forever")
+    }
+
+    func testLongNamesAreTrimmedForTheServer() async throws {
+        let long = try addLocalPet(String(repeating: "a", count: 60))
+        await sync.start(owner: owner)
+        XCTAssertEqual(backend.serverPets.first { $0.id == long.id }?.name.count, 40)
+    }
+
+    func testReportedXPUpdatesLevels() async throws {
+        await sync.start(owner: owner)
+        sync.apply([PettingResult(petID: mochi, xpGained: 60, xp: 8100, level: 10)])
+        XCTAssertEqual(sync.level(forActivePet: nil)?.number, 10)
+    }
+
+    func testSignOutForgetsThePets() async throws {
+        await sync.start(owner: owner)
+        sync.stop()
+        XCTAssertTrue(sync.pets.isEmpty)
+        XCTAssertNil(sync.serverID(forActivePet: nil))
+        let biscuit = try addLocalPet("Biscuit")
+        sync.added(biscuit.id)
+        await sync.flush()
+        XCTAssertTrue(backend.uploads.isEmpty, "nothing is sent while signed out")
+    }
+}

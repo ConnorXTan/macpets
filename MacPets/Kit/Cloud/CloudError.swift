@@ -1,0 +1,80 @@
+import Foundation
+
+/// What can go wrong talking to the server, worded for people by `message`.
+/// Every `CloudBackend` method throws one of these.
+///
+/// The server's own errors arrive as the exception message
+/// (`raise exception 'username_taken'`, see docs/BACKEND_PLAN.md) and are
+/// matched by `init(serverMessage:)`.
+public enum CloudError: Error, Equatable {
+    /// No connection, or the server didn't answer.
+    case offline
+    /// This build has no server to talk to (a release Info.plist still
+    /// holding its placeholders).
+    case notConfigured
+    /// There is no session, or the server ended it.
+    case notSignedIn
+    case invalidEmail
+    /// The 6-digit code was wrong or has expired.
+    case invalidCode
+    /// Too many codes asked for; the server makes you wait.
+    case tooManyCodes
+    case usernameTaken
+    case usernameInvalid
+    case usernameReserved
+    case notYourPet
+    case tooManyPets
+    /// The row is already there (a unique key clash).
+    case alreadyExists
+    /// Anything else, with the server's words for the log.
+    case server(String)
+
+    public var message: String {
+        switch self {
+        case .offline: return "Can't reach NotchPet right now. Check your connection and try again."
+        case .notConfigured: return "This build of NotchPet doesn't know where its server is yet."
+        case .notSignedIn: return "You've been signed out. Sign in again to carry on."
+        case .invalidEmail: return "That doesn't look like an email address."
+        case .invalidCode: return "That code didn't work. Check it, or send a new one."
+        case .tooManyCodes: return "Too many tries for now. Wait a minute, then send a new code."
+        case .usernameTaken: return "That username is taken. Try another."
+        case .usernameInvalid: return "Usernames are 3 to 20 letters, numbers or underscores."
+        case .usernameReserved: return "That username is reserved. Try another."
+        case .notYourPet: return "That pet belongs to another account."
+        case .tooManyPets: return "More pets on screen than your pet slots allow."
+        case .alreadyExists: return "That's already on your account."
+        case .server: return "Something went wrong on our side. Try again in a moment."
+        }
+    }
+
+    /// Worth trying again later without anything changing.
+    public var isTransient: Bool {
+        self == .offline
+    }
+
+    /// The error code a server function raised, or `.server` for one this
+    /// app doesn't know.
+    public init(serverMessage: String) {
+        switch serverMessage.trimmingCharacters(in: .whitespacesAndNewlines) {
+        case "username_taken": self = .usernameTaken
+        case "username_invalid": self = .usernameInvalid
+        case "username_reserved": self = .usernameReserved
+        case "not_your_pet": self = .notYourPet
+        case "too_many_pets": self = .tooManyPets
+        case "not_authenticated": self = .notSignedIn
+        default: self = .server(serverMessage)
+        }
+    }
+
+    /// Any error from the network or the SDK as a `CloudError`. The SDK's
+    /// own error types are mapped by `SupabaseBackend`; this covers the
+    /// rest.
+    public static func from(_ error: Error) -> CloudError {
+        switch error {
+        case let error as CloudError: return error
+        case is URLError: return .offline
+        case is DecodingError: return .server("unexpected reply: \(error)")
+        default: return .server(String(describing: error))
+        }
+    }
+}

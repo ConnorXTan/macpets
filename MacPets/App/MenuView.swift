@@ -1,20 +1,37 @@
 import PetKit
 import SwiftUI
 
-/// The menu bar extra: how the pet is doing, a few switches, and the way
-/// into Settings.
+/// The menu bar extra: how the pet is doing, its level, a few switches, the
+/// account, and the way into Settings. Signed out, only the way to sign in.
 struct MenuView: View {
     @ObservedObject var model: PetModel
     @ObservedObject var store: PetStore
     @ObservedObject var sensor: LightSensor
+    @ObservedObject var account: Account
+    @ObservedObject var sync: PetSync
     @AppStorage(Preferences.showPetKey) private var showPet = true
     @AppStorage(Preferences.purrKey) private var purr = false
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        if account.state == .signedIn {
+            signedIn
+        } else {
+            Text("Sign in to wake your pet")
+            Button("Sign In…") { SignInWindow.show(account) }
+            Divider()
+            Button("Quit NotchPet") { NSApp.terminate(nil) }
+                .keyboardShortcut("q")
+        }
+    }
+
+    @ViewBuilder private var signedIn: some View {
         Text("\(model.sprite.name) is \(model.moodLabel)")
         Text(Self.hearts(model.happiness))
+        if let level = sync.level(forActivePet: model.activePetID) {
+            Text(Self.levelLine(level))
+        }
         Text(SensorStatusText.short(sensor.status))
         Divider()
         Toggle("Show Pet", isOn: $showPet)
@@ -30,10 +47,26 @@ struct MenuView: View {
         Button(model.importing ? "Cutting Out…" : "Import a Photo…") { model.importWithPanel() }
             .disabled(model.importing)
         Divider()
+        Text(signedInAs)
+        Button("Sign Out") { Task { await account.signOut() } }
+        Divider()
         Button("Settings…") { SettingsWindow.show(openSettings) }
             .keyboardShortcut(",")
         Button("Quit Mac Pets") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    private var signedInAs: String {
+        if let username = account.username { return "Signed in as @\(username)" }
+        return account.email.map { "Signed in as \($0)" } ?? "Signed in"
+    }
+
+    /// "Level 3  ▰▰▰▰▰▱▱▱▱▱  150/300 XP": the level, and a bar of the way
+    /// through it.
+    static func levelLine(_ level: Level) -> String {
+        let filled = min(9, Int((level.progress * 10).rounded(.down)))
+        let bar = String(repeating: "▰", count: filled) + String(repeating: "▱", count: 10 - filled)
+        return "Level \(level.number)  \(bar)  \(level.xpIntoLevel)/\(level.xpForLevel) XP"
     }
 
     /// Five hearts, filled to the nearest half.
@@ -64,6 +97,12 @@ enum SettingsWindow {
                     window.orderFrontRegardless()
                 }
             }
+        }
+    }
+
+    static func close() {
+        for window in NSApp.windows where window.identifier?.rawValue == identifier {
+            window.close()
         }
     }
 }

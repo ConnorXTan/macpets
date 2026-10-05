@@ -1,0 +1,210 @@
+import Foundation
+import Supabase
+
+/// The real server: Supabase auth (email and a 6-digit code), the
+/// `profiles` and `pets` tables, the `pets` storage bucket, and the phase 1
+/// functions `claim_username`, `report_petting` and `delete_account`.
+@MainActor
+public final class SupabaseBackend: CloudBackend {
+    public var onSessionEnded: (() -> Void)?
+
+    private let client: SupabaseClient
+    private var listening: Task<Void, Never>?
+
+    public convenience init(config: CloudConfig) {
+        self.init(config: config, storage: SessionStorage.makeDefault())
+    }
+
+    init(config: CloudConfig, storage: any AuthLocalStorage) {
+        client = SupabaseClient(
+            supabaseURL: config.url, supabaseKey: config.key,
+            options: SupabaseClientOptions(auth: .init(
+                storage: storage,
+                // Codes, not links: nothing ever comes back through a URL.
+                flowType: .implicit,
+                emitLocalSessionAsInitialSession: true
+            ))
+        )
+        let auth = client.auth
+        listening = Task { [weak self] in
+            for await (event, _) in auth.authStateChanges where event == .signedOut || event == .userDeleted {
+                self?.onSessionEnded?()
+            }
+        }
+    }
+
+    deinit {
+        listening?.cancel()
+    }
+
+    public var savedSession: CloudSession? {
+        client.auth.currentSession.map { CloudSession(userID: $0.user.id, email: $0.user.email) }
+    }
+
+    // MARK: Signing in
+
+    public func sendCode(to email: String) async throws {
+        try await mapped { try await client.auth.signInWithOTP(email: email, shouldCreateUser: true) }
+    }
+
+    public func verify(email: String, code: String) async throws -> CloudSession {
+        try await mapped {
+            let response = try await client.auth.verifyOTP(email: email, token: code, type: .email)
+            guard let session = response.session else { throw CloudError.invalidCode }
+            return CloudSession(userID: session.user.id, email: session.user.email)
+        }
+    }
+
+    public func signOut() async {
+        // Clears the session here first, then tells the server; offline,
+        // the second half just doesn't happen.
+        try? await client.auth.signOut(scope: .local)
+    }
+
+    public func profile() async throws -> Profile {
+        let id = try userID()
+        return try await mapped {
+            try await client.from("profiles").select("id,username,pet_slots")
+                .eq("id", value: id.uuidString.lowercased()).single().execute().value
+        }
+    }
+
+    public func claimUsername(_ name: String) async throws -> Profile {
+        do {
+            let data = try await mapped { try await client.rpc("claim_username", params: ["name": name]).execute().data }
+            return try Self.decodeOne(Profile.self, from: data)
+        } catch CloudError.alreadyExists {
+            // Two people claiming the same name at once: the unique index wins.
+            throw CloudError.usernameTaken
+        }
+    }
+
+    public func deleteAccount() async throws {
+        try await mapped { _ = try await client.rpc("delete_account").execute() }
+        await signOut()
+    }
+
+    // MARK: Pets
+
+    public func pets() async throws -> [ServerPet] {
+        let id = try userID()
+        return try await mapped {
+            try await client.from("pets").select(ServerPet.columns)
+                .eq("owner_id", value: id.uuidString.lowercased())
+                .order("created_at").execute().value
+        }
+    }
+
+    public func insertPet(_ row: PetRow) async throws {
+        do {
+            try await mapped { _ = try await client.from("pets").insert(row, returning: .minimal).execute() }
+        } catch CloudError.alreadyExists {
+            try await updatePet(row.id, row.changes)
+        }
+    }
+
+    public func updatePet(_ id: UUID, _ changes: PetChanges) async throws {
+        try await mapped {
+            _ = try await client.from("pets").update(changes, returning: .minimal)
+                .eq("id", value: id.uuidString.lowercased()).execute()
+        }
+    }
+
+    public func deletePet(_ id: UUID) async throws {
+        try await mapped {
+            _ = try await client.from("pets").delete(returning: .minimal)
+                .eq("id", value: id.uuidString.lowercased()).execute()
+        }
+    }
+
+    public func uploadPicture(_ png: Data, to path: String) async throws {
+        try await mapped {
+            _ = try await client.storage.from("pets")
+                .upload(path, data: png, options: FileOptions(contentType: "image/png", upsert: true))
+        }
+    }
+
+    public func removePicture(at path: String) async throws {
+        try await mapped { _ = try await client.storage.from("pets").remove(paths: [path]) }
+    }
+
+    // MARK: XP
+
+    private struct PettingReport: Encodable {
+        let petIDs: [UUID]
+        let seconds: Int
+
+        enum CodingKeys: String, CodingKey {
+            case seconds
+            case petIDs = "pet_ids"
+        }
+    }
+
+    public func reportPetting(petIDs: [UUID], seconds: Int) async throws -> [PettingResult] {
+        try await mapped {
+            try await client.rpc("report_petting", params: PettingReport(petIDs: petIDs, seconds: seconds))
+                .execute().value
+        }
+    }
+
+    // MARK: Helpers
+
+    private func userID() throws -> UUID {
+        guard let id = client.auth.currentUser?.id else { throw CloudError.notSignedIn }
+        return id
+    }
+
+    /// Runs `work`, turning whatever it throws into a `CloudError`.
+    private func mapped<T>(_ work: () async throws -> T) async throws -> T {
+        do {
+            return try await work()
+        } catch {
+            throw Self.cloudError(error)
+        }
+    }
+
+    /// The SDK's errors as `CloudError`s.
+    static func cloudError(_ error: Error) -> CloudError {
+        switch error {
+        case let error as PostgrestError:
+            switch error.code {
+            case "23505": return .alreadyExists
+            case "PGRST301", "PGRST303": return .notSignedIn
+            default: return CloudError(serverMessage: error.message)
+            }
+        case let error as AuthError:
+            switch error.errorCode {
+            case .otpExpired: return .invalidCode
+            case .overEmailSendRateLimit, .overRequestRateLimit: return .tooManyCodes
+            case ErrorCode("email_address_invalid"), .validationFailed: return .invalidEmail
+            case .sessionNotFound, .refreshTokenNotFound, .userNotFound: return .notSignedIn
+            default:
+                if case .sessionMissing = error { return .notSignedIn }
+                return .server(error.message)
+            }
+        case let error as StorageError:
+            return .server(error.message)
+        case let error as HTTPError:
+            return .server("HTTP \(error.response.statusCode)")
+        default:
+            return CloudError.from(error)
+        }
+    }
+
+    /// A function returning one row comes back as an object; be ready for a
+    /// one-row array too.
+    static func decodeOne<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        let decoder = PostgrestClient.Configuration.jsonDecoder
+        do {
+            if let one = try? decoder.decode(T.self, from: data) { return one }
+            guard let first = try decoder.decode([T].self, from: data).first else {
+                throw CloudError.server("empty reply")
+            }
+            return first
+        } catch let error as CloudError {
+            throw error
+        } catch {
+            throw CloudError.from(error)
+        }
+    }
+}

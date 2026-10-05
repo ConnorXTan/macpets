@@ -35,6 +35,10 @@ final class PetModel: ObservableObject {
     let hands: HandStore
     let sensor: LightSensor
     let purr = Purr()
+    /// Told about imports, renames and deletes, to keep the server in step.
+    var sync: PetSync?
+    /// Counts petted time towards XP.
+    var xp: XPReporter?
 
     @Published private(set) var sprite: Sprite
     /// The hand drawn stroking the pet while petted; nil for none.
@@ -70,6 +74,7 @@ final class PetModel: ObservableObject {
     private var lastSave = Date()
     private var autoCalibration = AutoCalibration(now: Date())
     private var timer: Timer?
+    private var defaultsObserver: NSObjectProtocol?
     private var applied: (sensor: Bool, sensitivity: Sensitivity)?
     /// The hand preference `hand` was loaded for.
     private var appliedHand: HandChoice?
@@ -94,12 +99,16 @@ final class PetModel: ObservableObject {
 
     // MARK: Lifecycle
 
+    /// Wakes the pet: the sensor, the tick, and watching the preferences.
+    /// Started on signing in, stopped on signing out; either twice is fine.
     func start() {
+        guard timer == nil else { return }
         sensor.onCover = { [weak self] in MainActor.assumeIsolated { self?.handOn = true } }
         sensor.onUncover = { [weak self] in MainActor.assumeIsolated { self?.handOn = false } }
         applyPreferences()
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
-                                               queue: .main) { [weak self] _ in
+        defaultsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
             MainActor.assumeIsolated { self?.applyPreferences() }
         }
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
@@ -108,8 +117,15 @@ final class PetModel: ObservableObject {
     }
 
     func stop() {
-        timer?.invalidate()
+        guard let timer else { return }
+        timer.invalidate()
+        self.timer = nil
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+        defaultsObserver = nil
         sensor.stop()
+        applied = nil
+        handOn = false
+        pointerPetting = false
         purr.stop()
         mood.advance(to: Date(), petting: false)
         Preferences.save(mood)
@@ -137,7 +153,9 @@ final class PetModel: ObservableObject {
         trackPointer(now)
 
         // A hidden pet can't be petted, by hand or pointer.
-        mood.advance(to: now, petting: (handOn && Preferences.showPet) || pointerPetting)
+        let petted = (handOn && Preferences.showPet) || pointerPetting
+        mood.advance(to: now, petting: petted)
+        xp?.tick(petted: petted, now: now)
         let next = mood.activity(at: now, awakeSince: awakeSince)
         if next != activity {
             activity = next
@@ -214,12 +232,14 @@ final class PetModel: ObservableObject {
     }
 
     func rename(_ id: UUID, to name: String) {
-        try? store.rename(id, to: name)
+        if (try? store.rename(id, to: name)) != nil { sync?.renamed(id) }
         loadSprite()
     }
 
     func delete(_ id: UUID) {
         try? store.delete(id)
+        // Gone from this Mac either way (perhaps already, in Finder).
+        sync?.deleted(id)
         if Preferences.activePet == id { Preferences.activePet = nil }
         loadSprite()
     }
@@ -252,6 +272,7 @@ final class PetModel: ObservableObject {
                 do {
                     let pet = try self.store.add(image: made.image, name: PetStore.defaultName(for: made.species),
                                                  isCutout: made.isCutout, species: made.species)
+                    self.sync?.added(pet.id)
                     self.choose(pet.id)
                 } catch {
                     self.importError = "Couldn't save the pet: \(error.localizedDescription)"
