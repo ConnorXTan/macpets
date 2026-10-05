@@ -34,5 +34,12 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT licensed.</string>
+	<!-- The server release builds talk to (debug builds use the local stack;
+	     see CloudConfig). PLACEHOLDERS: fill in the cloud project's URL and
+	     publishable key before shipping. -->
+	<key>SupabaseKey</key>
+	<string>REPLACE_ME_SUPABASE_PUBLISHABLE_KEY</string>
+	<key>SupabaseURL</key>
+	<string>REPLACE_ME_SUPABASE_URL</string>
 </dict>
 </plist>
