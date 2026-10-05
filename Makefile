@@ -182,4 +182,4 @@ DEMO_DOG ?= demo/assets/dog.jpg
 
 demo-frames:
 	swift build
-	NOTCHPET_RENDER_DEMO=$(CURDIR)/demo/public NOTCHPET_DEMO_DOG=$(abspath $(DEMO_DOG)) .build/debug/MacPets
+	MACPETS_RENDER_DEMO=$(CURDIR)/demo/public MACPETS_DEMO_DOG=$(abspath $(DEMO_DOG)) .build/debug/MacPets

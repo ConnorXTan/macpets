@@ -36,7 +36,7 @@ Needs macOS 14+. Macs without an ambient light sensor can switch on pointer pett
 | `docs/SIGNAL.md` | where the detector's thresholds come from |
 
 Pets are stored in `~/Library/Application Support/NotchPet/pets`
-(override with `NOTCHPET_PETS_DIR`).
+(override with `MACPETS_PETS_DIR`).
 
 ## Sounds
 

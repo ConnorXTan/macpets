@@ -32,8 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.start()
         window = NotchWindow(model: model)
         window?.show()
-        // Development aid: `NOTCHPET_OPEN_SETTINGS=1` opens Settings at launch.
-        if ProcessInfo.processInfo.environment["NOTCHPET_OPEN_SETTINGS"] == "1" {
+        // Development aid: `MACPETS_OPEN_SETTINGS=1` opens Settings at launch.
+        if ProcessInfo.processInfo.environment["MACPETS_OPEN_SETTINGS"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 let settings = NSApp.mainMenu?.items.first?.submenu?.items.first { $0.keyEquivalent == "," }
                 if let settings, let action = settings.action {

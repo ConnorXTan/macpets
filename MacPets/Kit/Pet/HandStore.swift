@@ -68,9 +68,9 @@ public final class HandStore: ObservableObject {
     private var repainted: Set<UUID> = []
 
     /// `~/Library/Application Support/NotchPet/hands`, or
-    /// `$NOTCHPET_HANDS_DIR` for development.
+    /// `$MACPETS_HANDS_DIR` for development.
     public nonisolated static var defaultDirectory: URL {
-        LibraryFolder.defaultDirectory("hands", override: "NOTCHPET_HANDS_DIR")
+        LibraryFolder.defaultDirectory("hands", override: "MACPETS_HANDS_DIR")
     }
 
     public init(directory: URL = HandStore.defaultDirectory) {

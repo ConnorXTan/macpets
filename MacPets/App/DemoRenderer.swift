@@ -5,11 +5,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Development aid for the demo video (`make demo-frames`): with
-/// `NOTCHPET_RENDER_DEMO=<dir>` set, main.swift renders the pet's real
+/// `MACPETS_RENDER_DEMO=<dir>` set, main.swift renders the pet's real
 /// animation, drawn by `PetView.draw`, as transparent PNG frame sequences in
 /// `<dir>/frames/<clip>/` with a `manifest.json`, plus a few stills in
 /// `<dir>/stills/`, then exits without showing any UI. The dog clip needs a
-/// photo in `NOTCHPET_DEMO_DOG`; the "mine" clip uses the first pet in the
+/// photo in `MACPETS_DEMO_DOG`; the "mine" clip uses the first pet in the
 /// library, read-only. Missing inputs skip their clip.
 @MainActor
 enum DemoRenderer {
@@ -67,7 +67,7 @@ enum DemoRenderer {
         let pettedAgain: [(activity: Mood.Activity, seconds: Double)] = [(.awake, 1), (.petted, 5), (.glowing, 3)]
 
         var dog: PetModel.Sprite?
-        if let path = env["NOTCHPET_DEMO_DOG"], !path.isEmpty {
+        if let path = env["MACPETS_DEMO_DOG"], !path.isEmpty {
             let url = URL(fileURLWithPath: path)
             if let photo = PetCutout.load(url) {
                 if let small = PetCutout.load(url, maxPixels: 1600) {
@@ -83,7 +83,7 @@ enum DemoRenderer {
                 print("demo: can't read \(path), skipping the dog")
             }
         } else {
-            print("demo: NOTCHPET_DEMO_DOG not set, skipping the dog")
+            print("demo: MACPETS_DEMO_DOG not set, skipping the dog")
         }
 
         // Only reads the library.
@@ -194,7 +194,7 @@ enum DemoRenderer {
     /// throwaway library holding the dog and a copy of the user's pet. The
     /// user's settings and library are only read.
     private static func renderSettings(dog: PetModel.Sprite?, mine: (pet: Pet, image: CGImage)?, to url: URL) {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notchpet-demo-pets-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("macpets-demo-pets-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = PetStore(directory: dir.appendingPathComponent("pets"))
         if let mine {

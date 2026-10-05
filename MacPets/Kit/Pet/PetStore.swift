@@ -51,9 +51,9 @@ public final class PetStore: ObservableObject {
     private let files: LibraryFolder
 
     /// `~/Library/Application Support/NotchPet/pets`, or
-    /// `$NOTCHPET_PETS_DIR` for development.
+    /// `$MACPETS_PETS_DIR` for development.
     public nonisolated static var defaultDirectory: URL {
-        LibraryFolder.defaultDirectory("pets", override: "NOTCHPET_PETS_DIR")
+        LibraryFolder.defaultDirectory("pets", override: "MACPETS_PETS_DIR")
     }
 
     public init(directory: URL = PetStore.defaultDirectory) {
