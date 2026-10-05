@@ -4,21 +4,21 @@
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:notchpet}",
-            "name": "Debug NotchPet",
-            "target": "NotchPet",
+            "cwd": "${workspaceFolder:macpets}",
+            "name": "Debug MacPets",
+            "target": "MacPets",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug NotchPet"
+            "preLaunchTask": "swift: Build Debug MacPets"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:notchpet}",
-            "name": "Release NotchPet",
-            "target": "NotchPet",
+            "cwd": "${workspaceFolder:macpets}",
+            "name": "Release MacPets",
+            "target": "MacPets",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release NotchPet"
+            "preLaunchTask": "swift: Build Release MacPets"
         }
     ]
 }

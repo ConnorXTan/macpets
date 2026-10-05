@@ -15,9 +15,9 @@ your hand is petting it.
 ## Build
 
 ```
-make app      # build/NotchPet.app (release, ad-hoc signed)
+make app      # build/MacPets.app (release, ad-hoc signed)
 make run      # build and open it
-swift build   # debug binary, .build/debug/NotchPet
+swift build   # debug binary, .build/debug/MacPets
 swift test    # PetKit unit tests
 make test     # the C sensor engine's tests
 ```
@@ -29,9 +29,9 @@ Needs macOS 14+. Macs without an ambient light sensor can switch on pointer pett
 | Path | What |
 | --- | --- |
 | `src/`, `include/` | the C light sensor engine (lightswitch), exposed to Swift as `CLightSensor` |
-| `NotchPet/Kit` | `PetKit`: mood, animation, pet library, photo cut-out, sensor wrapper |
-| `NotchPet/App` | the app: notch window, menu bar extra, Settings, purr |
-| `NotchPet/Resources/Sounds` | the purr recordings |
+| `MacPets/Kit` | `PetKit`: mood, animation, pet library, photo cut-out, sensor wrapper |
+| `MacPets/App` | the app: notch window, menu bar extra, Settings, purr |
+| `MacPets/Resources/Sounds` | the purr recordings |
 | `tools/mkicon.swift` | draws the app icon |
 | `docs/SIGNAL.md` | where the detector's thresholds come from |
 
@@ -49,4 +49,4 @@ The purrs are recordings from Wikimedia Commons, trimmed and level-matched:
 | Cozy | [Felis silvestris catus purrs.ogg](https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_purrs.ogg) | Tobias Puderer | CC BY-SA 3.0 |
 | Sleepy | [Jupey purring.wav](https://commons.wikimedia.org/wiki/File:Jupey_purring.wav) | Pangea1962 | CC BY-SA 4.0 |
 
-The edited files in `NotchPet/Resources/Sounds` are shared under the same licenses.
+The edited files in `MacPets/Resources/Sounds` are shared under the same licenses.

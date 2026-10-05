@@ -1,23 +1,23 @@
 // swift-tools-version:5.9
-// NotchPet — your pet, cut out of a photo, living under the MacBook notch.
+// Mac Pets — your pet, cut out of a photo, living under the MacBook notch.
 // Cover the notch with your hand (the ambient light sensor lives there) and
 // you are petting it.
 //
-//   swift build            debug binary in .build/debug/NotchPet
+//   swift build            debug binary in .build/debug/MacPets
 //   swift test             the Swift unit tests (the C suite is `make test`)
-//   make app               release build wrapped as build/NotchPet.app
+//   make app               release build wrapped as build/MacPets.app
 //   open Package.swift     the same targets inside Xcode
 //
 // Layout: the C sensor engine (src/, include/) is exposed to Swift as the
 // CLightSensor module, untouched. PetKit holds everything testable without a
-// window; the NotchPet executable is the AppKit/SwiftUI shell.
+// window; the MacPets executable is the AppKit/SwiftUI shell.
 import PackageDescription
 
 let package = Package(
-    name: "NotchPet",
+    name: "MacPets",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "NotchPet", targets: ["NotchPet"]),
+        .executable(name: "MacPets", targets: ["MacPets"]),
         .library(name: "PetKit", targets: ["PetKit"]),
     ],
     targets: [
@@ -28,7 +28,7 @@ let package = Package(
             name: "CLightSensor",
             path: ".",
             exclude: [
-                "NotchPet", "tests", "tools", "docs", "examples",
+                "MacPets", "tests", "tools", "docs", "examples",
                 "build", "demo", "Makefile", "README.md", "LICENSE", ".github",
                 "src/main.c", "src/ui.c", "src/glow.c", "src/overlay_macos.m",
                 "src/action.c", "src/mediakey_macos.m", "src/config.c",
@@ -49,17 +49,17 @@ let package = Package(
         .target(
             name: "PetKit",
             dependencies: ["CLightSensor"],
-            path: "NotchPet/Kit"
+            path: "MacPets/Kit"
         ),
         .executableTarget(
-            name: "NotchPet",
+            name: "MacPets",
             dependencies: ["PetKit"],
-            path: "NotchPet/App"
+            path: "MacPets/App"
         ),
         .testTarget(
             name: "PetKitTests",
             dependencies: ["PetKit"],
-            path: "NotchPet/Tests"
+            path: "MacPets/Tests"
         ),
     ],
     swiftLanguageVersions: [.v5]

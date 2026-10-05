@@ -25,7 +25,7 @@ The soundtrack is laid out in `src/audio.ts` and `src/components/Soundtrack.tsx`
   Licensed under Creative Commons: By Attribution 4.0,
   http://creativecommons.org/licenses/by/4.0/. Credited on screen in the outro.
 - **Purr**: `public/audio/purr.m4a` is a copy of the app's
-  `NotchPet/Resources/Sounds/purr-mysid.m4a`, recorded by Mysid, public domain.
+  `MacPets/Resources/Sounds/purr-mysid.m4a`, recorded by Mysid, public domain.
 - **Dog**: `public/audio/dog-thump.m4a` (tail thumps and a moan) is cut from
   "Dog.ogg" by soerena via PDsounds, public domain.
 - **Sound effects**: everything in `public/audio/sfx/` (pops, whoosh, click,

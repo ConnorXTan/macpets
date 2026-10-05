@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { continueRender, delayRender, staticFile } from "remotion";
 
 /**
- * The contract with the app's demo renderer (NotchPet/App/DemoRenderer.swift):
+ * The contract with the app's demo renderer (MacPets/App/DemoRenderer.swift):
  * transparent PNGs at public/frames/<clip>/frame-00000.png, 800x480 px
  * (400x240 pt @2x) and a manifest describing each clip.
  */

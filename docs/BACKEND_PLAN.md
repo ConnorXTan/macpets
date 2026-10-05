@@ -91,7 +91,7 @@ its own worktree:
 
 - **db**: migrations, RLS, functions, pgTAP tests (`supabase/`)
 - **payments**: the two Edge Functions (phase 3)
-- **client**: `NotchPet/Kit/Cloud`, supabase-swift, session, XP sync, offline handling
+- **client**: `MacPets/Kit/Cloud`, supabase-swift, session, XP sync, offline handling
 - **ui**: sign-in, username picker, friends, leaderboard, store, multi-pet layout
 - **site**: separate public repo, landing + download + legal pages
 

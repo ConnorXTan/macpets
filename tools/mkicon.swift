@@ -1,7 +1,7 @@
 // Draws the app icon into an .iconset folder for iconutil:
 //
-//   swift tools/mkicon.swift build/NotchPet.iconset
-//   iconutil -c icns build/NotchPet.iconset -o build/NotchPet.icns
+//   swift tools/mkicon.swift build/MacPets.iconset
+//   iconutil -c icns build/MacPets.iconset -o build/MacPets.icns
 //
 // A dark screen with the notch at the top and an orange cat peeking out from
 // under it, drawn in code like DefaultPet so there is no binary asset to keep.

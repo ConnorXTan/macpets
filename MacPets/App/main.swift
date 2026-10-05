@@ -5,4 +5,4 @@ import Foundation
 if let dir = ProcessInfo.processInfo.environment["NOTCHPET_RENDER_DEMO"], !dir.isEmpty {
     exit(MainActor.assumeIsolated { DemoRenderer.run(into: URL(fileURLWithPath: dir)) })
 }
-NotchPetApp.main()
+MacPetsApp.main()

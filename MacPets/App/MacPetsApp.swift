@@ -4,7 +4,7 @@ import SwiftUI
 
 /// A menu bar app with no Dock icon: the pet window, a menu bar extra and
 /// Settings. Started from main.swift.
-struct NotchPetApp: App {
+struct MacPetsApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     init() {

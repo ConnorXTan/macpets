@@ -8,7 +8,7 @@ import XCTest
 final class SensorEngineTests: XCTestCase {
     static let repoRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()   // Tests
-        .deletingLastPathComponent()   // NotchPet
+        .deletingLastPathComponent()   // MacPets
         .deletingLastPathComponent()   // repo
 
     static func trace(_ name: String) -> String {

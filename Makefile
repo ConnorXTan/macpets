@@ -9,7 +9,7 @@
 #   make traces     regenerate the fixtures in tests/traces
 #   make ci         warnings-as-errors build plus tests
 #   make install    install to $(PREFIX)/bin  (default /usr/local)
-#   make app        build/NotchPet.app, the pet (Swift)
+#   make app        build/MacPets.app, the pet (Swift)
 #   make swift-test the Swift unit tests (the C suite is `make test`)
 #   make run        build the app and open it
 #   make demo-frames render the pet's animation for the demo video into demo/public
@@ -143,14 +143,14 @@ help:
 # release binary as a bundle so Launch Services treats it as an app (menu bar
 # extra, LSUIElement, login item).
 
-APP        := $(BUILD)/NotchPet.app
-ICNS       := $(BUILD)/NotchPet.icns
-SWIFT_REL  := .build/release/NotchPet
-SWIFT_SRC  := Package.swift $(shell find NotchPet src include -type f 2>/dev/null)
+APP        := $(BUILD)/MacPets.app
+ICNS       := $(BUILD)/MacPets.icns
+SWIFT_REL  := .build/release/MacPets
+SWIFT_SRC  := Package.swift $(shell find MacPets src include -type f 2>/dev/null)
 
 $(ICNS): tools/mkicon.swift | $(BUILD)
-	swift tools/mkicon.swift $(BUILD)/NotchPet.iconset
-	iconutil -c icns $(BUILD)/NotchPet.iconset -o $(ICNS)
+	swift tools/mkicon.swift $(BUILD)/MacPets.iconset
+	iconutil -c icns $(BUILD)/MacPets.iconset -o $(ICNS)
 
 icon: $(ICNS)
 
@@ -166,10 +166,10 @@ $(APP): $(SWIFT_SRC) $(ICNS)
 	swift build -c release
 	rm -rf $(APP)
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
-	cp $(SWIFT_REL) $(APP)/Contents/MacOS/NotchPet
-	cp NotchPet/Info.plist $(APP)/Contents/Info.plist
-	cp $(ICNS) $(APP)/Contents/Resources/NotchPet.icns
-	cp -R NotchPet/Resources/Sounds $(APP)/Contents/Resources/Sounds
+	cp $(SWIFT_REL) $(APP)/Contents/MacOS/MacPets
+	cp MacPets/Info.plist $(APP)/Contents/Info.plist
+	cp $(ICNS) $(APP)/Contents/Resources/MacPets.icns
+	cp -R MacPets/Resources/Sounds $(APP)/Contents/Resources/Sounds
 	codesign --force --sign - $(APP)
 	@echo "built $(APP)"
 
@@ -182,4 +182,4 @@ DEMO_DOG ?= demo/assets/dog.jpg
 
 demo-frames:
 	swift build
-	NOTCHPET_RENDER_DEMO=$(CURDIR)/demo/public NOTCHPET_DEMO_DOG=$(abspath $(DEMO_DOG)) .build/debug/NotchPet
+	NOTCHPET_RENDER_DEMO=$(CURDIR)/demo/public NOTCHPET_DEMO_DOG=$(abspath $(DEMO_DOG)) .build/debug/MacPets
