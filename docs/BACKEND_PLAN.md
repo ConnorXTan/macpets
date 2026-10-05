@@ -191,5 +191,7 @@ level curve) are first guesses; they live in one place so they can be tuned.
   `.email`). The auth email templates show `{{ .Token }}`.
 - The app reports every 60 s, only when there were petted seconds, with the
   ids of the pets on screen. Offline (or on error) those seconds are dropped.
-- Dev builds talk to the local stack (`http://127.0.0.1:54321`); the release
-  build will read the cloud URL and publishable key from Info.plist.
+- Debug builds talk to the local stack (`http://127.0.0.1:54321`). Release
+  builds read `SupabaseURL` / `SupabaseKey` from Info.plist, which `make app`
+  fills in: the local stack by default, the cloud project with
+  `make -B app SUPABASE_URL=… SUPABASE_KEY=…`.

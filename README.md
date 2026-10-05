@@ -31,8 +31,9 @@ the local Supabase stack: `supabase start` from the repo root (with Docker
 Desktop running), and the codes land in the local mail viewer at
 http://127.0.0.1:54324. Point a build elsewhere with `MACPETS_SUPABASE_URL`
 and `MACPETS_SUPABASE_KEY`. Release builds read `SupabaseURL` and
-`SupabaseKey` from `MacPets/Info.plist`, placeholders until the cloud project
-is ready. See `docs/BACKEND_PLAN.md`.
+`SupabaseKey` from their Info.plist, which `make app` fills in: the local
+stack by default, or the cloud project with
+`make -B app SUPABASE_URL=… SUPABASE_KEY=…`. See `docs/BACKEND_PLAN.md`.
 
 ## Layout
 
