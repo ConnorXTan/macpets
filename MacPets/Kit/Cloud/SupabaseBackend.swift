@@ -80,8 +80,20 @@ public final class SupabaseBackend: CloudBackend {
     }
 
     public func deleteAccount() async throws {
+        // delete_account drops the storage rows but not the files behind
+        // them, so the pictures go first, through the Storage API.
+        await removeAllPictures(owner: try userID())
         try await mapped { _ = try await client.rpc("delete_account").execute() }
         await signOut()
+    }
+
+    /// Best effort: a failure here still lets the account be deleted.
+    private func removeAllPictures(owner: UUID) async {
+        let folder = owner.uuidString.lowercased()
+        let bucket = client.storage.from("pets")
+        guard let files = try? await bucket.list(path: folder, options: SearchOptions(limit: 1000)),
+              !files.isEmpty else { return }
+        _ = try? await bucket.remove(paths: files.map { "\(folder)/\($0.name)" })
     }
 
     // MARK: Pets
