@@ -28,15 +28,17 @@
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Mac Pets uses the camera once, to take a photo of your hand to pet with. The photo stays on your Mac.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT licensed.</string>
-	<!-- The server release builds talk to (debug builds use the local stack;
-	     see CloudConfig). PLACEHOLDERS: fill in the cloud project's URL and
-	     publishable key before shipping. -->
 	<key>SupabaseKey</key>
 	<string>REPLACE_ME_SUPABASE_PUBLISHABLE_KEY</string>
 	<key>SupabaseURL</key>

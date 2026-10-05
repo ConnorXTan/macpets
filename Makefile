@@ -144,6 +144,11 @@ help:
 # extra, LSUIElement, login item).
 
 APP        := $(BUILD)/MacPets.app
+# The server the bundled app talks to: the local stack (`supabase start`)
+# unless pointed at the cloud project, e.g.
+#   make -B app SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_...
+SUPABASE_URL ?= http://127.0.0.1:54321
+SUPABASE_KEY ?= sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
 ICNS       := $(BUILD)/MacPets.icns
 SWIFT_REL  := .build/release/MacPets
 SWIFT_SRC  := Package.swift $(shell find MacPets src include -type f 2>/dev/null)
@@ -168,6 +173,8 @@ $(APP): $(SWIFT_SRC) $(ICNS)
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp $(SWIFT_REL) $(APP)/Contents/MacOS/MacPets
 	cp MacPets/Info.plist $(APP)/Contents/Info.plist
+	plutil -replace SupabaseURL -string '$(SUPABASE_URL)' $(APP)/Contents/Info.plist
+	plutil -replace SupabaseKey -string '$(SUPABASE_KEY)' $(APP)/Contents/Info.plist
 	cp $(ICNS) $(APP)/Contents/Resources/MacPets.icns
 	cp -R MacPets/Resources/Sounds $(APP)/Contents/Resources/Sounds
 	codesign --force --sign - $(APP)
