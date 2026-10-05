@@ -76,6 +76,18 @@ final class CloudIntegrationTests: XCTestCase {
         await assertThrows(.tooManyPets) { _ = try await self.backend.reportPetting(petIDs: [mochi.id, petID], seconds: 5) }
         await assertThrows(.notYourPet) { _ = try await self.backend.reportPetting(petIDs: [UUID()], seconds: 5) }
 
+        // Another account can't take over this pet by inserting its id.
+        let otherEmail = "it-\(tag)-b@macpets.test"
+        let other = SupabaseBackend(config: .local, storage: FileSessionStorage(directory: dir.appendingPathComponent("b")))
+        try await other.sendCode(to: otherEmail)
+        let otherSession = try await other.verify(email: otherEmail, code: try await mailedCode(to: otherEmail))
+        let stolen = PetRow(id: petID, ownerID: otherSession.userID, name: "Mine now", species: .cat, isCutout: true,
+                            imagePath: PetSync.picturePath(owner: otherSession.userID, pet: petID))
+        await assertThrows(.notYourPet) { try await other.insertPet(stolen) }
+        try await other.deleteAccount()
+        let afterSteal = try await backend.pets()
+        XCTAssertEqual(afterSteal.first { $0.id == petID }?.name, "Sir Biscuit")
+
         // Deleting the account signs out; the account is gone for good.
         try await backend.deleteAccount()
         XCTAssertNil(backend.savedSession)

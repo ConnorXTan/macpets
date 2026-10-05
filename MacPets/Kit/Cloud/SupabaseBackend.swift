@@ -111,8 +111,18 @@ public final class SupabaseBackend: CloudBackend {
         do {
             try await mapped { _ = try await client.from("pets").insert(row, returning: .minimal).execute() }
         } catch CloudError.alreadyExists {
-            try await updatePet(row.id, row.changes)
+            // A retry of our own insert, or an id another account already
+            // holds: RLS hides theirs, so the update quietly matches nothing.
+            let updated: [UpdatedRow] = try await mapped {
+                try await client.from("pets").update(row.changes, returning: .representation)
+                    .eq("id", value: row.id.uuidString.lowercased()).select("id").execute().value
+            }
+            guard !updated.isEmpty else { throw CloudError.notYourPet }
         }
+    }
+
+    private struct UpdatedRow: Decodable {
+        let id: UUID
     }
 
     public func updatePet(_ id: UUID, _ changes: PetChanges) async throws {
