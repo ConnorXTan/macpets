@@ -136,7 +136,8 @@ final class PetModel: ObservableObject {
         let now = Date()
         trackPointer(now)
 
-        mood.advance(to: now, petting: handOn || pointerPetting)
+        // A hidden pet can't be petted, by hand or pointer.
+        mood.advance(to: now, petting: (handOn && Preferences.showPet) || pointerPetting)
         let next = mood.activity(at: now, awakeSince: awakeSince)
         if next != activity {
             activity = next
