@@ -7,7 +7,11 @@
 
 -- ---------------------------------------------------------------------------
 -- level_for_xp: level L starts at 100 * (L - 1)^2 XP. The Swift client mirrors
--- this exactly: floor(sqrt(xp / 100.0)) + 1.
+-- this: floor(sqrt(xp / 100.0)) + 1.
+--
+-- Computed exactly over the whole bigint range: floor(sqrt(x)) is the integer
+-- square root of floor(x), and the numeric sqrt estimate is nudged by one
+-- where rounding would cross a boundary (only happens above ~1e16 XP).
 -- ---------------------------------------------------------------------------
 
 create function public.level_for_xp(xp bigint)
@@ -18,7 +22,12 @@ strict
 parallel safe
 set search_path = ''
 as $$
-  select (floor(sqrt(greatest(xp, 0) / 100.0)) + 1)::int;
+  select (r.s
+          - (r.s * r.s > r.q)::int
+          + ((r.s + 1) * (r.s + 1) <= r.q)::int
+          + 1)::int
+    from (select q.q, floor(sqrt(q.q::numeric))::bigint as s
+            from (select greatest(xp, 0) / 100 as q) as q) as r;
 $$;
 
 -- ---------------------------------------------------------------------------
