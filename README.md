@@ -35,7 +35,7 @@ Needs macOS 14+. Macs without an ambient light sensor can switch on pointer pett
 | `tools/mkicon.swift` | draws the app icon |
 | `docs/SIGNAL.md` | where the detector's thresholds come from |
 
-Pets are stored in `~/Library/Application Support/NotchPet/pets`
+Pets are stored in `~/Library/Application Support/MacPets/pets`
 (override with `MACPETS_PETS_DIR`).
 
 ## Sounds

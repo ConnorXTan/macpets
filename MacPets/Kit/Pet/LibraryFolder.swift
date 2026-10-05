@@ -81,13 +81,13 @@ struct LibraryFolder {
         return data as Data
     }
 
-    /// `~/Library/Application Support/NotchPet/<name>`, or `$<variable>` for development.
+    /// `~/Library/Application Support/MacPets/<name>`, or `$<variable>` for development.
     static func defaultDirectory(_ name: String, override variable: String) -> URL {
         if let dir = ProcessInfo.processInfo.environment[variable], !dir.isEmpty {
             return URL(fileURLWithPath: dir, isDirectory: true)
         }
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appendingPathComponent("NotchPet/\(name)", isDirectory: true)
+        return support.appendingPathComponent("MacPets/\(name)", isDirectory: true)
     }
 }
 
