@@ -98,6 +98,14 @@ its own worktree:
 Then two reviewers: an RLS/security audit, and an attacker agent that tries to
 get free XP or coins out of the local stack.
 
+## Environments
+
+- **Local**: `supabase start` from the repo root (needs Docker Desktop
+  running). Develop and test here; nothing touches the cloud.
+- **Cloud**: project `qcbjqsiiyuqjceswbbhw` in the "Notch Pet" org, region
+  us-east-2, Free plan. The repo is linked (`supabase link`), so
+  `supabase db push` ships migrations there. Push only tested migrations.
+
 ## Before we start
 
 - Docker Desktop, for `supabase start` (local stack, no cloud project needed)
