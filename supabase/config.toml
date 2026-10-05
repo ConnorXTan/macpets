@@ -247,11 +247,11 @@ otp_expiry = 600
 # Returning users (and new users while enable_confirmations = false) get
 # magic_link; new users get confirmation when enable_confirmations = true.
 [auth.email.template.magic_link]
-subject = "Your NotchPet code"
+subject = "Your Mac Pets code"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.confirmation]
-subject = "Your NotchPet code"
+subject = "Your Mac Pets code"
 content_path = "./supabase/templates/confirmation.html"
 
 # Uncomment to customize email template

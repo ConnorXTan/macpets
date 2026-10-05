@@ -47,6 +47,7 @@ declare
     'staff', 'team', 'official', 'moderator', 'mod', 'mods',
     'security', 'abuse', 'privacy', 'legal', 'billing', 'payments',
     'store', 'shop', 'notch', 'notchpet', 'notch_pet', 'mochi',
+    'mac', 'macpet', 'macpets', 'mac_pet', 'mac_pets',
     'supabase', 'api', 'www', 'mail', 'email', 'noreply', 'no_reply',
     'null', 'nil', 'none', 'undefined', 'anonymous', 'guest', 'user',
     'username', 'everyone', 'friends', 'leaderboard', 'settings',
@@ -65,6 +66,8 @@ begin
   end if;
 
   if wanted = any (reserved)
+     or starts_with(wanted, 'macpet')
+     or starts_with(wanted, 'mac_pet')
      or starts_with(wanted, 'notchpet')
      or starts_with(wanted, 'notch_pet') then
     raise exception 'username_reserved';

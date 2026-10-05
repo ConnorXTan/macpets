@@ -15,8 +15,8 @@ as $$
 $$;
 grant execute on function tests.objects_as_postgres() to authenticated;
 
-select tests.create_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@notchpet.test');
-select tests.create_user('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@notchpet.test');
+select tests.create_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@macpets.test');
+select tests.create_user('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@macpets.test');
 insert into storage.objects (bucket_id, name, owner_id) values
   ('pets', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/b0000000-0000-4000-8000-000000000001.png', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
 
