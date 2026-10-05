@@ -1,0 +1,207 @@
+import XCTest
+@testable import PetKit
+
+@MainActor
+final class AccountTests: XCTestCase {
+    var backend: MockBackend!
+    var defaults: UserDefaults!
+    var account: Account!
+
+    override func setUp() async throws {
+        backend = MockBackend()
+        defaults = scratchDefaults()
+        account = Account(backend: backend, defaults: defaults)
+    }
+
+    /// Email, then code, as far as the username step.
+    func signIn() async {
+        await account.sendCode(to: "  mochi@example.com ")
+        await account.verify(code: "123 456")
+    }
+
+    // MARK: Signing in
+
+    func testNewAccountGoesEmailCodeUsername() async {
+        XCTAssertEqual(account.state, .signedOut)
+        await account.sendCode(to: "  mochi@example.com ")
+        XCTAssertEqual(account.state, .codeSent(email: "mochi@example.com"))
+        XCTAssertEqual(backend.calls, [.sendCode("mochi@example.com")])
+
+        await account.verify(code: "123 456")
+        XCTAssertEqual(backend.calls.last, .profile)
+        XCTAssertEqual(account.state, .needsUsername, "a new account has no username")
+        XCTAssertEqual(account.session?.userID, backend.userID)
+        XCTAssertTrue(backend.calls.contains(.verify("mochi@example.com", "123456")), "spaces are dropped")
+
+        let claimed = await account.claim(username: "  Biscuit_99 ")
+        XCTAssertTrue(claimed)
+        XCTAssertEqual(backend.calls.last, .claim("biscuit_99"), "lowercased as the server stores it")
+        XCTAssertEqual(account.state, .signedIn)
+        XCTAssertEqual(account.username, "biscuit_99")
+        XCTAssertNil(account.error)
+    }
+
+    func testReturningAccountSkipsTheUsername() async {
+        backend.username = "biscuit"
+        await signIn()
+        XCTAssertEqual(account.state, .signedIn)
+        XCTAssertEqual(account.username, "biscuit")
+    }
+
+    func testBadEmailAndCodeStayPut() async {
+        await account.sendCode(to: "not an email")
+        XCTAssertEqual(account.state, .signedOut)
+        XCTAssertEqual(account.error, CloudError.invalidEmail.message)
+        XCTAssertEqual(backend.calls, [], "caught before the server")
+
+        await account.sendCode(to: "mochi@example.com")
+        XCTAssertNil(account.error, "the next step clears the error")
+        await account.verify(code: "12345")
+        XCTAssertEqual(account.error, CloudError.invalidCode.message)
+
+        backend.failing[.verify] = .invalidCode
+        await account.verify(code: "654321")
+        XCTAssertEqual(account.state, .codeSent(email: "mochi@example.com"))
+        XCTAssertEqual(account.error, CloudError.invalidCode.message)
+        XCTAssertNil(account.session)
+    }
+
+    func testOfflineSendStaysSignedOut() async {
+        backend.failing[.sendCode] = .offline
+        await account.sendCode(to: "mochi@example.com")
+        XCTAssertEqual(account.state, .signedOut)
+        XCTAssertEqual(account.error, CloudError.offline.message)
+        XCTAssertFalse(account.working)
+    }
+
+    func testChangeEmailAndResend() async {
+        await account.sendCode(to: "mochi@example.com")
+        await account.resendCode()
+        XCTAssertEqual(backend.calls, [.sendCode("mochi@example.com"), .sendCode("mochi@example.com")])
+        account.changeEmail()
+        XCTAssertEqual(account.state, .signedOut)
+    }
+
+    func testProfileMissingAfterVerifyStillSignsIn() async {
+        backend.failing[.profile] = .offline
+        await signIn()
+        XCTAssertEqual(account.state, .signedIn)
+        XCTAssertTrue(account.needsProfile)
+        backend.failing = [:]
+        await account.refreshProfile()
+        XCTAssertEqual(account.state, .needsUsername)
+        XCTAssertFalse(account.needsProfile)
+    }
+
+    // MARK: Usernames
+
+    func testUsernameErrorsAreFriendly() async {
+        await signIn()
+        let cases: [(CloudError, String)] = [
+            (.usernameTaken, "That username is taken. Try another."),
+            (.usernameReserved, "That username is reserved. Try another."),
+            (.usernameInvalid, "Usernames are 3 to 20 letters, numbers or underscores."),
+        ]
+        for (failure, words) in cases {
+            backend.failing[.claim] = failure
+            let claimed = await account.claim(username: "mochi")
+            XCTAssertFalse(claimed)
+            XCTAssertEqual(account.error, words)
+            XCTAssertEqual(account.state, .needsUsername)
+        }
+    }
+
+    func testUsernameRuleIsCheckedBeforeTheServer() async {
+        await signIn()
+        let calls = backend.calls.count
+        for bad in ["ab", "this_name_is_far_too_long", "no spaces", "émile", "dash-y"] {
+            let claimed = await account.claim(username: bad)
+            XCTAssertFalse(claimed, bad)
+            XCTAssertEqual(account.error, CloudError.usernameInvalid.message)
+        }
+        XCTAssertEqual(backend.calls.count, calls)
+        XCTAssertTrue(Account.isValidUsername("abc"))
+        XCTAssertTrue(Account.isValidUsername("a_very_long_name_20c"))
+        XCTAssertFalse(Account.isValidUsername("ABC"), "uppercase is lowered before the check")
+    }
+
+    func testRenameKeepsYouSignedIn() async {
+        backend.username = "biscuit"
+        await signIn()
+        backend.failing[.claim] = .usernameTaken
+        let renamed = await account.claim(username: "mochi")
+        XCTAssertFalse(renamed)
+        XCTAssertEqual(account.state, .signedIn)
+        XCTAssertEqual(account.username, "biscuit")
+        backend.failing = [:]
+        let again = await account.claim(username: "pudding")
+        XCTAssertTrue(again)
+        XCTAssertEqual(account.username, "pudding")
+    }
+
+    func testServerErrorCodesMapToFriendlyErrors() {
+        XCTAssertEqual(CloudError(serverMessage: "username_taken"), .usernameTaken)
+        XCTAssertEqual(CloudError(serverMessage: "username_invalid"), .usernameInvalid)
+        XCTAssertEqual(CloudError(serverMessage: "username_reserved"), .usernameReserved)
+        XCTAssertEqual(CloudError(serverMessage: "not_your_pet"), .notYourPet)
+        XCTAssertEqual(CloudError(serverMessage: "too_many_pets"), .tooManyPets)
+        XCTAssertEqual(CloudError(serverMessage: "boom"), .server("boom"))
+        XCTAssertEqual(CloudError.from(URLError(.notConnectedToInternet)), .offline)
+        XCTAssertEqual(CloudError.from(CloudError.usernameTaken), .usernameTaken)
+        XCTAssertFalse(CloudError.server("boom").message.contains("boom"), "server details stay out of sight")
+    }
+
+    // MARK: Launch, sign out, delete
+
+    func testSavedSessionRestoresWithoutTheNetwork() async {
+        backend.username = "biscuit"
+        await signIn()
+
+        // Next launch, offline.
+        let relaunched = Account(backend: backend, defaults: defaults)
+        backend.failing[.profile] = .offline
+        let checking = relaunched.restore()
+        XCTAssertEqual(relaunched.state, .signedIn, "signed in before any request")
+        XCTAssertEqual(relaunched.username, "biscuit", "under the username last seen")
+        await checking?.value
+        XCTAssertEqual(relaunched.state, .signedIn, "offline keeps it signed in")
+    }
+
+    func testNoSavedSessionMeansSignIn() {
+        XCTAssertNil(account.restore())
+        XCTAssertEqual(account.state, .signedOut)
+    }
+
+    func testSignOut() async {
+        backend.username = "biscuit"
+        await signIn()
+        await account.signOut()
+        XCTAssertEqual(account.state, .signedOut)
+        XCTAssertNil(account.session)
+        XCTAssertNil(account.username)
+        XCTAssertEqual(backend.calls.last, .signOut)
+    }
+
+    func testServerEndingTheSessionSignsOut() async {
+        backend.username = "biscuit"
+        await signIn()
+        backend.onSessionEnded?()
+        XCTAssertEqual(account.state, .signedOut)
+    }
+
+    func testDeleteAccount() async {
+        backend.username = "biscuit"
+        await signIn()
+        backend.failing[.deleteAccount] = .offline
+        let failed = await account.deleteAccount()
+        XCTAssertFalse(failed)
+        XCTAssertEqual(account.state, .signedIn, "still here if it didn't go through")
+        XCTAssertEqual(account.error, CloudError.offline.message)
+
+        backend.failing = [:]
+        let deleted = await account.deleteAccount()
+        XCTAssertTrue(deleted)
+        XCTAssertEqual(account.state, .signedOut)
+        XCTAssertNil(defaults.string(forKey: Account.usernameKey(backend.userID)))
+    }
+}
