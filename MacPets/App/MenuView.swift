@@ -1,8 +1,9 @@
 import PetKit
 import SwiftUI
 
-/// The menu bar extra: how the pet is doing, its level, a few switches, the
-/// account, and the way into Settings. Signed out, only the way to sign in.
+/// The menu bar extra, a glance and a few quick switches: how the pet is
+/// doing and its level, which pet is out, and the way into Settings, where
+/// everything else lives. Signed out, only the way to sign in.
 struct MenuView: View {
     @ObservedObject var model: PetModel
     @ObservedObject var store: PetStore
@@ -27,38 +28,37 @@ struct MenuView: View {
     }
 
     @ViewBuilder private var signedIn: some View {
-        Text("\(model.sprite.name) is \(model.moodLabel)")
-        Text(Self.hearts(model.happiness))
+        Text("\(model.sprite.name) is \(model.moodLabel)  \(Self.hearts(model.happiness))")
         if let level = sync.level(forActivePet: model.activePetID) {
             Text(Self.levelLine(level))
         }
-        Text(SensorStatusText.short(sensor.status))
+        if let trouble = SensorStatusText.trouble(sensor.status) {
+            Text(trouble)
+        }
         Divider()
+        Menu("Pet") {
+            Picker("Pet", selection: Binding(get: { model.activePetID }, set: { model.choose($0) })) {
+                Text(DefaultPet.name).tag(UUID?.none)
+                ForEach(store.pets) { pet in
+                    Text(pet.name).tag(UUID?.some(pet.id))
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            Divider()
+            Button(model.importing ? "Cutting Out…" : "Import a Photo…") { model.importWithPanel() }
+                .disabled(model.importing)
+        }
         Toggle("Show Pet", isOn: $showPet)
         Toggle(model.sprite.species == .dog ? "Sounds" : "Purr", isOn: $purr)
-        Button("Back Under the Notch") { petPosition = "" }
-            .disabled(petPosition.isEmpty)
-        Picker("Pet", selection: Binding(get: { model.activePetID }, set: { model.choose($0) })) {
-            Text(DefaultPet.name).tag(UUID?.none)
-            ForEach(store.pets) { pet in
-                Text(pet.name).tag(UUID?.some(pet.id))
-            }
+        if !petPosition.isEmpty {
+            Button("Back Under the Notch") { petPosition = "" }
         }
-        Button(model.importing ? "Cutting Out…" : "Import a Photo…") { model.importWithPanel() }
-            .disabled(model.importing)
-        Divider()
-        Text(signedInAs)
-        Button("Sign Out") { Task { await account.signOut() } }
         Divider()
         Button("Settings…") { SettingsWindow.show(openSettings) }
             .keyboardShortcut(",")
         Button("Quit Mac Pets") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
-    }
-
-    private var signedInAs: String {
-        if let username = account.username { return "Signed in as @\(username)" }
-        return account.email.map { "Signed in as \($0)" } ?? "Signed in"
     }
 
     /// "Level 3  ▰▰▰▰▰▱▱▱▱▱  150/300 XP": the level, and a bar of the way
@@ -117,6 +117,14 @@ enum SensorStatusText {
         case .covered: return "Being petted"
         case .fault: return "Too dark to feel your hand"
         case .unavailable: return "No light sensor"
+        }
+    }
+
+    /// The status, only when it needs you: a fault, no sensor, or calibrating.
+    static func trouble(_ status: LightSensor.Status) -> String? {
+        switch status {
+        case .calibrating, .fault, .unavailable: return short(status)
+        case .off, .armed, .covered: return nil
         }
     }
 
