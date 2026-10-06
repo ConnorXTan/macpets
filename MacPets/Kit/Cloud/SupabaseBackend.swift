@@ -3,8 +3,8 @@ import Supabase
 
 /// The real server: Supabase auth (email and a 6-digit code), the
 /// `profiles` and `pets` tables, the `pets` storage bucket, the phase 1
-/// functions `claim_username` and `report_petting`, and the
-/// `delete-account` Edge Function.
+/// functions `claim_username` and `report_petting`, the phase 2 friends and
+/// leaderboard functions, and the `delete-account` Edge Function.
 @MainActor
 public final class SupabaseBackend: CloudBackend {
     public var onSessionEnded: (() -> Void)?
@@ -164,6 +164,72 @@ public final class SupabaseBackend: CloudBackend {
             try await client.rpc("report_petting", params: PettingReport(petIDs: petIDs, seconds: seconds))
                 .execute().value
         }
+    }
+
+    // MARK: Friends
+
+    public func friends() async throws -> [FriendEntry] {
+        try await mapped { try await client.rpc("friends").execute().value }
+    }
+
+    public func sendFriendRequest(to username: String) async throws -> FriendRequestOutcome {
+        let data = try await mapped {
+            try await client.rpc("send_friend_request", params: ["username": username]).execute().data
+        }
+        // A function returning text comes back as a JSON string.
+        guard let word = try? JSONDecoder().decode(String.self, from: data),
+              let outcome = FriendRequestOutcome(rawValue: word) else {
+            throw CloudError.server("unexpected reply to send_friend_request")
+        }
+        return outcome
+    }
+
+    private struct Response: Encodable {
+        let requester: UUID
+        let accept: Bool
+    }
+
+    public func respondToFriendRequest(from requester: UUID, accept: Bool) async throws {
+        try await mapped {
+            _ = try await client.rpc("respond_friend_request", params: Response(requester: requester, accept: accept))
+                .execute()
+        }
+    }
+
+    public func removeFriend(_ other: UUID) async throws {
+        try await mapped { _ = try await client.rpc("remove_friend", params: ["other": other]).execute() }
+    }
+
+    public func block(_ other: UUID) async throws {
+        try await mapped { _ = try await client.rpc("block_user", params: ["other": other]).execute() }
+    }
+
+    public func unblock(_ other: UUID) async throws {
+        try await mapped { _ = try await client.rpc("unblock_user", params: ["other": other]).execute() }
+    }
+
+    public func friendPets(_ friend: UUID) async throws -> [ServerPet] {
+        try await mapped { try await client.rpc("friend_pets", params: ["friend": friend]).execute().value }
+    }
+
+    private struct BoardQuery: Encodable {
+        let scope: String
+        let kind: String
+        let maxRows: Int
+
+        enum CodingKeys: String, CodingKey {
+            case scope, kind
+            case maxRows = "max_rows"
+        }
+    }
+
+    public func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow] {
+        let query = BoardQuery(scope: scope.rawValue, kind: board.rawValue, maxRows: maxRows)
+        return try await mapped { try await client.rpc("leaderboard", params: query).execute().value }
+    }
+
+    public func downloadPicture(at path: String) async throws -> Data {
+        try await mapped { try await client.storage.from("pets").download(path: path) }
     }
 
     // MARK: Helpers

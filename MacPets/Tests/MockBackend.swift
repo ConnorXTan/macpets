@@ -19,11 +19,21 @@ final class MockBackend: CloudBackend {
         case upload(String)
         case remove(String)
         case report([UUID], Int)
+        case friends
+        case request(String)
+        case respond(UUID, Bool)
+        case removeFriend(UUID)
+        case block(UUID)
+        case unblock(UUID)
+        case friendPets(UUID)
+        case leaderboard(Board, BoardScope, Int)
+        case download(String)
     }
 
     /// Which call fails, and how.
     enum Failable: Hashable {
         case sendCode, verify, profile, claim, deleteAccount, pets, insert, update, delete, upload, remove, report
+        case friends, request, respond, removeFriend, block, unblock, friendPets, leaderboard, download
     }
 
     var savedSession: CloudSession?
@@ -41,6 +51,16 @@ final class MockBackend: CloudBackend {
     var xp: [UUID: Int64] = [:]
     /// The day's XP cap is reached: reports earn nothing.
     var capped = false
+    /// What `friends()` answers.
+    var people: [FriendEntry] = []
+    /// What `send_friend_request` answers.
+    var requestOutcome = FriendRequestOutcome.pending
+    /// Each friend's pets.
+    var petsOf: [UUID: [ServerPet]] = [:]
+    /// Each board's rows.
+    var boardRows: [Board: [BoardScope: [BoardRow]]] = [:]
+    /// Pictures in the bucket, by path.
+    var pictures: [String: Data] = [:]
 
     private func check(_ call: Failable) throws {
         if let error = failing[call] { throw error }
@@ -135,6 +155,68 @@ final class MockBackend: CloudBackend {
             let total = xp[id, default: 0]
             return PettingResult(petID: id, xpGained: gained, xp: total, level: Level.number(forXP: total))
         }
+    }
+
+    func friends() async throws -> [FriendEntry] {
+        calls.append(.friends)
+        try check(.friends)
+        return people
+    }
+
+    func sendFriendRequest(to username: String) async throws -> FriendRequestOutcome {
+        calls.append(.request(username))
+        try check(.request)
+        return requestOutcome
+    }
+
+    func respondToFriendRequest(from requester: UUID, accept: Bool) async throws {
+        calls.append(.respond(requester, accept))
+        try check(.respond)
+        if let i = people.firstIndex(where: { $0.userID == requester && $0.status == .incoming }) {
+            if accept { people[i].status = .friend } else { people.remove(at: i) }
+        }
+    }
+
+    func removeFriend(_ other: UUID) async throws {
+        calls.append(.removeFriend(other))
+        try check(.removeFriend)
+        people.removeAll { $0.userID == other && ($0.status == .friend || $0.status == .outgoing) }
+    }
+
+    func block(_ other: UUID) async throws {
+        calls.append(.block(other))
+        try check(.block)
+        let name = people.first { $0.userID == other }?.username
+        people.removeAll { $0.userID == other }
+        people.append(FriendEntry(userID: other, username: name, status: .blocked))
+    }
+
+    func unblock(_ other: UUID) async throws {
+        calls.append(.unblock(other))
+        try check(.unblock)
+        people.removeAll { $0.userID == other && $0.status == .blocked }
+    }
+
+    func friendPets(_ friend: UUID) async throws -> [ServerPet] {
+        calls.append(.friendPets(friend))
+        try check(.friendPets)
+        guard people.contains(where: { $0.userID == friend && $0.status == .friend }) else {
+            throw CloudError.notFriends
+        }
+        return petsOf[friend] ?? []
+    }
+
+    func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow] {
+        calls.append(.leaderboard(board, scope, maxRows))
+        try check(.leaderboard)
+        return boardRows[board]?[scope] ?? []
+    }
+
+    func downloadPicture(at path: String) async throws -> Data {
+        calls.append(.download(path))
+        try check(.download)
+        guard let data = pictures[path] else { throw CloudError.server("not found") }
+        return data
     }
 
     /// The seconds of every report sent, in order.

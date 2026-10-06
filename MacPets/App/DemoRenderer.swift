@@ -317,6 +317,17 @@ enum DemoRenderer {
         func uploadPicture(_ png: Data, to path: String) async throws { throw CloudError.offline }
         func removePicture(at path: String) async throws { throw CloudError.offline }
         func reportPetting(petIDs: [UUID], seconds: Int) async throws -> [PettingResult] { throw CloudError.offline }
+        func friends() async throws -> [FriendEntry] { throw CloudError.offline }
+        func sendFriendRequest(to username: String) async throws -> FriendRequestOutcome { throw CloudError.offline }
+        func respondToFriendRequest(from requester: UUID, accept: Bool) async throws { throw CloudError.offline }
+        func removeFriend(_ other: UUID) async throws { throw CloudError.offline }
+        func block(_ other: UUID) async throws { throw CloudError.offline }
+        func unblock(_ other: UUID) async throws { throw CloudError.offline }
+        func friendPets(_ friend: UUID) async throws -> [ServerPet] { throw CloudError.offline }
+        func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow] {
+            throw CloudError.offline
+        }
+        func downloadPicture(at path: String) async throws -> Data { throw CloudError.offline }
     }
 
     // MARK: Files

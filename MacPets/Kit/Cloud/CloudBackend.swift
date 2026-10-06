@@ -47,6 +47,26 @@ public protocol CloudBackend: AnyObject {
 
     /// `report_petting(pet_ids, seconds)`: what each pet earned.
     func reportPetting(petIDs: [UUID], seconds: Int) async throws -> [PettingResult]
+
+    // MARK: Friends
+
+    /// `friends()`: friends, requests both ways, and people blocked.
+    func friends() async throws -> [FriendEntry]
+    /// `send_friend_request(username)`: asks them, or says yes if they
+    /// already asked.
+    func sendFriendRequest(to username: String) async throws -> FriendRequestOutcome
+    /// `respond_friend_request(requester, accept)`.
+    func respondToFriendRequest(from requester: UUID, accept: Bool) async throws
+    /// `remove_friend(other)`: ends a friendship, or takes back a request.
+    func removeFriend(_ other: UUID) async throws
+    func block(_ other: UUID) async throws
+    func unblock(_ other: UUID) async throws
+    /// `friend_pets(friend)`: a friend's pets, most XP first.
+    func friendPets(_ friend: UUID) async throws -> [ServerPet]
+    /// `leaderboard(scope, kind, max_rows)`.
+    func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow]
+    /// A picture from the `pets` bucket: yours, or a friend's pet's.
+    func downloadPicture(at path: String) async throws -> Data
 }
 
 /// Who is signed in.
@@ -200,6 +220,102 @@ public struct PettingResult: Codable, Equatable {
     }
 }
 
+/// Someone in your lists, a row of `friends()`.
+public struct FriendEntry: Codable, Equatable, Identifiable {
+    public enum Status: String, Codable {
+        case friend
+        /// They asked you.
+        case incoming
+        /// You asked them, and they haven't said yes (or said no; you can't
+        /// tell which).
+        case outgoing
+        /// You blocked them.
+        case blocked
+    }
+
+    public var userID: UUID
+    /// Nil only for an account that has never picked one.
+    public var username: String?
+    public var status: Status
+    /// Friends since, asked at, or blocked at.
+    public var since: Date?
+
+    public var id: UUID { userID }
+
+    public init(userID: UUID, username: String?, status: Status, since: Date? = nil) {
+        self.userID = userID
+        self.username = username
+        self.status = status
+        self.since = since
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case username, status, since
+        case userID = "user_id"
+    }
+}
+
+/// What `send_friend_request` did.
+public enum FriendRequestOutcome: String, Codable {
+    /// Asked; waiting for them.
+    case pending
+    /// They had already asked you, so now you're friends.
+    case accepted
+}
+
+/// What a leaderboard ranks.
+public enum Board: String, CaseIterable, Codable {
+    /// This UTC week's XP, Monday to Sunday.
+    case weeklyXP = "weekly_xp"
+    /// Each player's pet with the most XP, of all time.
+    case topPet = "top_pet_level"
+}
+
+/// Whose names are on a leaderboard.
+public enum BoardScope: String, CaseIterable, Codable {
+    /// You and your friends, all of them.
+    case friends
+    /// Everyone with something on the board.
+    case global
+}
+
+/// One row of `leaderboard()`. Strangers come with only a rank, a username
+/// and numbers; ids and pet names are for you and your friends.
+public struct BoardRow: Codable, Equatable {
+    /// Ties share a rank. Nil for your own row on a global board you're
+    /// not on yet.
+    public var rank: Int?
+    public var userID: UUID?
+    public var username: String?
+    public var isMe: Bool
+    /// The week's XP, or the top pet's.
+    public var xp: Int64
+    /// The top pet's level (top pet board only).
+    public var level: Int?
+    public var petID: UUID?
+    public var petName: String?
+
+    public init(rank: Int?, userID: UUID? = nil, username: String?, isMe: Bool = false, xp: Int64,
+                level: Int? = nil, petID: UUID? = nil, petName: String? = nil) {
+        self.rank = rank
+        self.userID = userID
+        self.username = username
+        self.isMe = isMe
+        self.xp = xp
+        self.level = level
+        self.petID = petID
+        self.petName = petName
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case rank, username, xp, level
+        case userID = "user_id"
+        case isMe = "is_me"
+        case petID = "pet_id"
+        case petName = "pet_name"
+    }
+}
+
 /// The backend for a build with no server configured: nobody is signed in,
 /// and every request says so.
 @MainActor
@@ -224,4 +340,19 @@ public final class UnconfiguredBackend: CloudBackend {
     public func reportPetting(petIDs: [UUID], seconds: Int) async throws -> [PettingResult] {
         throw CloudError.notConfigured
     }
+    public func friends() async throws -> [FriendEntry] { throw CloudError.notConfigured }
+    public func sendFriendRequest(to username: String) async throws -> FriendRequestOutcome {
+        throw CloudError.notConfigured
+    }
+    public func respondToFriendRequest(from requester: UUID, accept: Bool) async throws {
+        throw CloudError.notConfigured
+    }
+    public func removeFriend(_ other: UUID) async throws { throw CloudError.notConfigured }
+    public func block(_ other: UUID) async throws { throw CloudError.notConfigured }
+    public func unblock(_ other: UUID) async throws { throw CloudError.notConfigured }
+    public func friendPets(_ friend: UUID) async throws -> [ServerPet] { throw CloudError.notConfigured }
+    public func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow] {
+        throw CloudError.notConfigured
+    }
+    public func downloadPicture(at path: String) async throws -> Data { throw CloudError.notConfigured }
 }

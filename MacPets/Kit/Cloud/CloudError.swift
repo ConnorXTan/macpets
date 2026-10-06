@@ -29,6 +29,20 @@ public enum CloudError: Error, Equatable {
     /// A petting report came too soon after the last one; nothing was
     /// counted, so its seconds can go with the next.
     case tooSoon
+    /// Friends need a username of your own first.
+    case usernameNeeded
+    /// Nobody has that username.
+    case userNotFound
+    case cantFriendYourself
+    case alreadyFriends
+    /// One of you has as many friends as an account can (200).
+    case tooManyFriends
+    /// 50 requests sent are still waiting.
+    case tooManyRequests
+    /// The friend request answered isn't there any more.
+    case noRequest
+    /// Their pets are for friends, and you aren't (any more).
+    case notFriends
     /// The row is already there (a unique key clash).
     case alreadyExists
     /// Anything else, with the server's words for the log.
@@ -49,6 +63,14 @@ public enum CloudError: Error, Equatable {
         case .tooManyPets: return "More pets on screen than your pet slots allow."
         case .tooManySavedPets: return "Your account holds 50 pets at most. Delete one to add another."
         case .tooSoon: return "Too soon since the last report. Try again in a few seconds."
+        case .usernameNeeded: return "Pick a username first, so friends can find you."
+        case .userNotFound: return "Nobody has that username. Check the spelling?"
+        case .cantFriendYourself: return "That's you! Try a friend's username."
+        case .alreadyFriends: return "You're already friends."
+        case .tooManyFriends: return "One of you already has 200 friends, the most an account can have."
+        case .tooManyRequests: return "50 of your requests are still waiting. Take some back to send more."
+        case .noRequest: return "That request isn't there any more."
+        case .notFriends: return "You're not friends any more."
         case .alreadyExists: return "That's already on your account."
         case .server: return "Something went wrong on our side. Try again in a moment."
         }
@@ -71,6 +93,14 @@ public enum CloudError: Error, Equatable {
         case "too_many_saved_pets": self = .tooManySavedPets
         case "too_soon": self = .tooSoon
         case "not_authenticated": self = .notSignedIn
+        case "username_needed": self = .usernameNeeded
+        case "user_not_found": self = .userNotFound
+        case "cant_friend_yourself": self = .cantFriendYourself
+        case "already_friends": self = .alreadyFriends
+        case "too_many_friends": self = .tooManyFriends
+        case "too_many_requests": self = .tooManyRequests
+        case "no_request": self = .noRequest
+        case "not_friends": self = .notFriends
         default: self = .server(serverMessage)
         }
     }

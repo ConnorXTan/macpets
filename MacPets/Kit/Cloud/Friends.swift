@@ -1,0 +1,255 @@
+import CoreGraphics
+import Foundation
+
+/// Friends and the leaderboards: who's in your lists, the boards, and
+/// friends' pets with their pictures.
+///
+/// Everything here is read from the server when it's wanted (the Friends
+/// tab opening, a board being picked, a friend being opened) and kept until
+/// the next read, so the tab shows the last of it offline. Every change
+/// (asking, answering, removing, blocking) goes to the server and the lists
+/// are read again after it, so they never guess.
+@MainActor
+public final class Friends: ObservableObject {
+    /// One leaderboard: what it ranks, among whom.
+    public struct BoardKey: Hashable {
+        public var board: Board
+        public var scope: BoardScope
+
+        public init(_ board: Board, _ scope: BoardScope) {
+            self.board = board
+            self.scope = scope
+        }
+    }
+
+    /// Everyone in your lists, as `friends()` orders them.
+    @Published public private(set) var people: [FriendEntry] = []
+    /// The boards read so far.
+    @Published public private(set) var boards: [BoardKey: [BoardRow]] = [:]
+    /// Friends' pets read so far, by friend.
+    @Published public private(set) var pets: [UUID: [ServerPet]] = [:]
+    /// Friends' pet pictures that passed `FriendPicture`, by `image_path`.
+    @Published public private(set) var pictures: [String: CGImage] = [:]
+    /// The last thing that went wrong, in words for people.
+    @Published public var error: String?
+    /// The last thing that went right, when it's worth saying ("Asked @maya").
+    @Published public var notice: String?
+    /// A change is on its way; its buttons wait for it.
+    @Published public private(set) var working = false
+    /// The lists have come back once since signing in.
+    @Published public private(set) var loaded = false
+
+    /// Rows asked of a board: the top 50, plus your own.
+    static let boardRows = 50
+    /// How long a picture (or a refusal of one) is kept before it's
+    /// fetched again, in case the friend changed it.
+    static let pictureLifetime: TimeInterval = 15 * 60
+
+    private let backend: CloudBackend
+    /// Bumped on signing in and out, so a read that set off for one account
+    /// doesn't land in the next.
+    private var generation = 0
+    private var signedIn = false
+    /// When each picture was last fetched, refused ones included.
+    private var fetchedAt: [String: Date] = [:]
+    private var fetching: Set<String> = []
+
+    public init(backend: CloudBackend) {
+        self.backend = backend
+    }
+
+    public var friends: [FriendEntry] { people.filter { $0.status == .friend } }
+    public var incoming: [FriendEntry] { people.filter { $0.status == .incoming } }
+    public var outgoing: [FriendEntry] { people.filter { $0.status == .outgoing } }
+    public var blocked: [FriendEntry] { people.filter { $0.status == .blocked } }
+
+    public func rows(_ board: Board, _ scope: BoardScope) -> [BoardRow]? {
+        boards[BoardKey(board, scope)]
+    }
+
+    // MARK: Signing in and out
+
+    /// Signed in: reads are allowed from now on.
+    public func start() {
+        guard !signedIn else { return }
+        signedIn = true
+        generation += 1
+    }
+
+    /// Signed out: forgets everything, so the next account starts clean.
+    public func stop() {
+        signedIn = false
+        generation += 1
+        people = []
+        boards = [:]
+        pets = [:]
+        pictures = [:]
+        fetchedAt = [:]
+        fetching = []
+        error = nil
+        notice = nil
+        working = false
+        loaded = false
+    }
+
+    // MARK: Reading
+
+    /// Reads the lists again. Offline, the last ones stay.
+    public func refresh() async {
+        guard signedIn else { return }
+        let started = generation
+        do {
+            let people = try await backend.friends()
+            guard started == generation else { return }
+            self.people = people
+            loaded = true
+            // Former friends' pets aren't theirs to show any more.
+            let friendIDs = Set(friends.map(\.userID))
+            pets = pets.filter { friendIDs.contains($0.key) }
+        } catch {
+            guard started == generation else { return }
+            if !loaded { self.error = CloudError.from(error).message }
+        }
+    }
+
+    /// Reads one board. Offline, the last copy of it stays.
+    public func loadBoard(_ board: Board, _ scope: BoardScope) async {
+        guard signedIn else { return }
+        let started = generation
+        do {
+            let rows = try await backend.leaderboard(board, scope: scope, maxRows: Self.boardRows)
+            guard started == generation else { return }
+            boards[BoardKey(board, scope)] = rows
+        } catch {
+            guard started == generation else { return }
+            if rows(board, scope) == nil { self.error = CloudError.from(error).message }
+        }
+    }
+
+    /// Reads a friend's pets, then fetches their pictures.
+    public func loadPets(of friend: UUID) async {
+        guard signedIn else { return }
+        let started = generation
+        do {
+            let list = try await backend.friendPets(friend)
+            guard started == generation else { return }
+            pets[friend] = list
+            await withTaskGroup(of: Void.self) { group in
+                for pet in list {
+                    group.addTask { await self.loadPicture(for: pet) }
+                }
+            }
+        } catch CloudError.notFriends {
+            guard started == generation else { return }
+            pets[friend] = nil
+            await refresh()
+        } catch {
+            guard started == generation else { return }
+            if pets[friend] == nil { self.error = CloudError.from(error).message }
+        }
+    }
+
+    /// Fetches a photo pet's picture into `pictures` if it's a real PNG.
+    /// One that isn't is remembered as refused, and not asked for again for
+    /// a while either.
+    public func loadPicture(for pet: ServerPet) async {
+        guard signedIn, pet.kind == .photo, let path = pet.imagePath, !fetching.contains(path) else { return }
+        if let last = fetchedAt[path], Date().timeIntervalSince(last) < Self.pictureLifetime { return }
+        let started = generation
+        fetching.insert(path)
+        defer { if started == generation { fetching.remove(path) } }
+        guard let data = try? await backend.downloadPicture(at: path), started == generation else { return }
+        fetchedAt[path] = Date()
+        pictures[path] = FriendPicture.image(from: data)
+    }
+
+    // MARK: Changing
+
+    /// Asks `username` to be friends, or says yes if they already asked.
+    /// Returns whether it worked; `notice` or `error` says how it went.
+    @discardableResult
+    public func add(username typed: String) async -> Bool {
+        var name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.hasPrefix("@") { name.removeFirst() }
+        name = Account.normalized(name)
+        guard Account.isValidUsername(name) else {
+            notice = nil
+            error = name.isEmpty ? nil : CloudError.userNotFound.message
+            return false
+        }
+        return await change(boardsToo: true) {
+            switch try await self.backend.sendFriendRequest(to: name) {
+            case .pending: return "Asked @\(name). They'll show up here once they say yes."
+            case .accepted: return "You and @\(name) are friends now!"
+            }
+        }
+    }
+
+    public func accept(_ person: UUID) async {
+        await change(boardsToo: true) {
+            try await self.backend.respondToFriendRequest(from: person, accept: true)
+            return nil
+        }
+    }
+
+    public func decline(_ person: UUID) async {
+        await change {
+            try await self.backend.respondToFriendRequest(from: person, accept: false)
+            return nil
+        }
+    }
+
+    /// Ends a friendship, or takes back a request you sent.
+    public func remove(_ person: UUID) async {
+        await change(boardsToo: true) {
+            try await self.backend.removeFriend(person)
+            return nil
+        }
+    }
+
+    public func block(_ person: UUID) async {
+        await change(boardsToo: true) {
+            try await self.backend.block(person)
+            return nil
+        }
+    }
+
+    public func unblock(_ person: UUID) async {
+        await change {
+            try await self.backend.unblock(person)
+            return nil
+        }
+    }
+
+    /// Runs one change with `working` set, then reads the lists again (and
+    /// the friends boards, when who's a friend may have changed). `work`
+    /// returns the notice to show, if any. Returns whether it worked.
+    @discardableResult
+    private func change(boardsToo: Bool = false, _ work: @escaping () async throws -> String?) async -> Bool {
+        guard signedIn else { return false }
+        let started = generation
+        error = nil
+        notice = nil
+        working = true
+        defer { if started == generation { working = false } }
+        do {
+            let said = try await work()
+            guard started == generation else { return false }
+            notice = said
+        } catch {
+            guard started == generation else { return false }
+            self.error = CloudError.from(error).message
+            // The lists may be stale (a request taken back meanwhile): read
+            // them again so what's shown is what's there.
+            await refresh()
+            return false
+        }
+        await refresh()
+        if boardsToo {
+            for key in boards.keys where key.scope == .friends {
+                await loadBoard(key.board, key.scope)
+            }
+        }
+        return true
+    }
+}
