@@ -3,7 +3,7 @@
 -- last_report_at a given interval before the clock).
 begin;
 \ir _helpers.psql
-select plan(47);
+select plan(51);
 
 select tests.create_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@macpets.test');
 select tests.create_user('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@macpets.test');
@@ -25,11 +25,11 @@ select tests.login_as('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 -- ---------------------------------------------------------------- clamps
 select is(tests.gain(500), 60, 'first report: credited = least(seconds, 60)');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 60, 'first report starts the streak');
-select is(tests.gain(60), 2, 'immediate second report: credited = elapsed (0) + 2');
-select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 62, 'a report under 90 s later extends the streak');
+select is(tests.gain(60), 0, 'immediate second report: credited = elapsed (0), no flat slack');
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 60, 'a report under 90 s later adds its credited seconds (0) to the streak');
 
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
-select is(tests.gain(60), 32, '30 s since the last report: credited = 30 + 2');
+select is(tests.gain(60), 33, '30 s since the last report: credited = floor(30 x 1.1)');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
 select is(tests.gain(10), 10, 'claimed seconds under the elapsed time are credited as claimed');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '10 minutes');
@@ -59,6 +59,15 @@ select is(tests.gain(60), 60, 'a gap of 90 s resets the streak: factor 1.0 again
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 60, 'streak_seconds restarted at 60');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 610);
 select is(tests.gain(25), 12, 'factor applies to the credited seconds, rounded down (25 x 0.5)');
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).xp_fraction, 0.5::numeric, 'the half XP left over is kept for the next report');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 635, 0, (clock_timestamp() at time zone 'utc')::date, 0.5);
+select is(tests.gain(25), 13, 'a carried half makes the next report whole (25 x 0.5 + 0.5)');
+
+-- ---------------------------------------------------------------- reporting often
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '900 milliseconds');
+select is(tests.gain(60), 0, 'under a second since the last report credits nothing, however often it comes');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '10 seconds');
+select is(tests.gain(60), 11, '10 s since the last report: floor(10 x 1.1) = 11, at most 10% over');
 
 -- ---------------------------------------------------------------- daily cap
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 3590);
@@ -192,7 +201,7 @@ select throws_ok(
 select tests.logout();
 select is(
   (select count(*)::int from public.petting_reports where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-  23,
+  26,
   'every successful report with pets wrote an audit row'
 );
 

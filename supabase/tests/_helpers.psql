@@ -106,7 +106,8 @@ create function tests.set_state(
   ago      interval,
   streak   int  default 0,
   day_base int  default 0,
-  day      date default (pg_catalog.clock_timestamp() at time zone 'utc')::date
+  day      date default (pg_catalog.clock_timestamp() at time zone 'utc')::date,
+  fraction numeric default 0
 )
 returns void
 language sql
@@ -114,13 +115,14 @@ security definer
 set search_path = ''
 as $$
   insert into public.petting_state as s
-    (user_id, last_report_at, streak_seconds, day, day_base_xp)
-  values (uid, pg_catalog.clock_timestamp() - ago, streak, day, day_base)
+    (user_id, last_report_at, streak_seconds, day, day_base_xp, xp_fraction)
+  values (uid, pg_catalog.clock_timestamp() - ago, streak, day, day_base, fraction)
   on conflict (user_id) do update
     set last_report_at = excluded.last_report_at,
         streak_seconds = excluded.streak_seconds,
         day            = excluded.day,
-        day_base_xp    = excluded.day_base_xp;
+        day_base_xp    = excluded.day_base_xp,
+        xp_fraction    = excluded.xp_fraction;
 $$;
 
 create function tests.state(uid uuid)

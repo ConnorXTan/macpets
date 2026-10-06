@@ -33,7 +33,8 @@ select isnt(
 );
 
 select is(
-  (select count(*)::int from public.petting_state),
+  (select count(*)::int from public.petting_state
+    where user_id in ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')),
   0,
   'no petting_state until the first report'
 );
