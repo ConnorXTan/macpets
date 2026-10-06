@@ -173,7 +173,104 @@ final class CloudIntegrationTests: XCTestCase {
         XCTAssertEqual(deleted, 200)
     }
 
+    /// Phase 2 end to end: asking by username, answering, a friend's pets
+    /// and their picture (a stranger gets neither), the boards, then
+    /// removing and blocking.
+    func testFriendsAndBoards() async throws {
+        let tag = String(UUID().uuidString.prefix(8)).lowercased()
+        let ann = try await newAccount("fa\(tag)")
+        let ben = try await newAccount("fb\(tag)")
+        let cat = try await newAccount("fc\(tag)")
+        addTeardownBlock { @MainActor in
+            for account in [ann, ben, cat] { try? await account.backend.deleteAccount() }
+        }
+
+        // Ann has a photo pet with its picture, and some XP this week.
+        let petID = UUID()
+        let path = PetSync.picturePath(owner: ann.id, pet: petID)
+        let png = try XCTUnwrap(DefaultPet.image(size: 64).flatMap(LibraryFolder.pngData))
+        try await ann.backend.insertPet(PetRow(id: petID, ownerID: ann.id, name: "Biscuit", species: .dog,
+                                               isCutout: true, imagePath: path))
+        try await ann.backend.uploadPicture(png, to: path)
+        try await Task.sleep(for: .seconds(3))
+        _ = try await ann.backend.reportPetting(petIDs: [petID], seconds: 3)
+
+        // Asking: by username, any case, with or without errors.
+        await assertThrows(.userNotFound) { _ = try await ann.backend.sendFriendRequest(to: "nobody_\(tag)") }
+        await assertThrows(.cantFriendYourself) { _ = try await ann.backend.sendFriendRequest(to: ann.name) }
+        let asked = try await ann.backend.sendFriendRequest(to: ben.name.uppercased())
+        XCTAssertEqual(asked, .pending)
+        let annLists = try await ann.backend.friends()
+        XCTAssertEqual(annLists.map(\.status), [.outgoing])
+        XCTAssertEqual(annLists.first?.userID, ben.id)
+        let benLists = try await ben.backend.friends()
+        XCTAssertEqual(benLists.map(\.status), [.incoming])
+        XCTAssertEqual(benLists.first?.username, ann.name)
+        XCTAssertNotNil(benLists.first?.since)
+
+        // Before saying yes, Ann's pets and picture are hers alone.
+        await assertThrows(.notFriends) { _ = try await ben.backend.friendPets(ann.id) }
+        await assertFails { _ = try await ben.backend.downloadPicture(at: path) }
+
+        try await ben.backend.respondToFriendRequest(from: ann.id, accept: true)
+        let friendsNow = try await ben.backend.friends()
+        XCTAssertEqual(friendsNow.map(\.status), [.friend])
+        await assertThrows(.alreadyFriends) { _ = try await ben.backend.sendFriendRequest(to: ann.name) }
+
+        // A friend sees the pets, and the picture passes the PNG check.
+        let pets = try await ben.backend.friendPets(ann.id)
+        XCTAssertEqual(pets.first?.id, petID, "most XP first")
+        XCTAssertEqual(Set(pets.map(\.kind)), [.default, .photo])
+        let picture = try await ben.backend.downloadPicture(at: path)
+        XCTAssertNotNil(FriendPicture.image(from: picture))
+        // A stranger still sees nothing.
+        await assertThrows(.notFriends) { _ = try await cat.backend.friendPets(ann.id) }
+        await assertFails { _ = try await cat.backend.downloadPicture(at: path) }
+
+        // The boards: friends see each other's ids; strangers only names and numbers.
+        let weekly = try await ben.backend.leaderboard(.weeklyXP, scope: .friends, maxRows: 50)
+        XCTAssertEqual(weekly.map(\.username), [ann.name, ben.name])
+        XCTAssertEqual(weekly.first?.userID, ann.id)
+        XCTAssertGreaterThan(weekly.first?.xp ?? 0, 0)
+        XCTAssertEqual(weekly.map(\.isMe), [false, true])
+        let topPets = try await ben.backend.leaderboard(.topPet, scope: .friends, maxRows: 50)
+        XCTAssertEqual(topPets.first?.petName, "Biscuit")
+        let global = try await cat.backend.leaderboard(.weeklyXP, scope: .global, maxRows: 100)
+        let annSeenByCat = try XCTUnwrap(global.first { $0.username == ann.name })
+        XCTAssertNil(annSeenByCat.userID)
+        XCTAssertNil(annSeenByCat.petName)
+        let catRow = try XCTUnwrap(global.first(where: \.isMe), "your own row is always there")
+        XCTAssertNil(catRow.rank, "nothing this week, so no rank")
+        let globalTop = try await cat.backend.leaderboard(.topPet, scope: .global, maxRows: 100)
+        XCTAssertNil(globalTop.first { $0.username == ann.name }?.petName, "strangers never see pet names")
+
+        // Removing: the pets and picture close again.
+        try await ben.backend.removeFriend(ann.id)
+        await assertThrows(.notFriends) { _ = try await ben.backend.friendPets(ann.id) }
+        await assertFails { _ = try await ben.backend.downloadPicture(at: path) }
+
+        // Blocking: Cat's request looks sent, but never reaches Ann.
+        try await ann.backend.block(cat.id)
+        let catAsked = try await cat.backend.sendFriendRequest(to: ann.name)
+        XCTAssertEqual(catAsked, .pending)
+        let annAfter = try await ann.backend.friends()
+        XCTAssertEqual(annAfter.map(\.status), [.blocked])
+        try await ann.backend.unblock(cat.id)
+        let annUnblocked = try await ann.backend.friends()
+        XCTAssertEqual(annUnblocked, [], "unblocking brings nothing back")
+    }
+
     // MARK: Helpers
+
+    /// A signed-in account with a username, through the app's own path.
+    private func newAccount(_ name: String) async throws -> (backend: SupabaseBackend, id: UUID, name: String) {
+        let email = "it-\(name)@macpets.test"
+        let backend = SupabaseBackend(config: .local, storage: FileSessionStorage(directory: dir.appendingPathComponent(name)))
+        try await backend.sendCode(to: email)
+        let session = try await backend.verify(email: email, code: try await mailedCode(to: email))
+        _ = try await backend.claimUsername(name)
+        return (backend, session.userID, name)
+    }
 
     /// IDs of every Mailpit message to `email`.
     private func mailIDs(to email: String) async throws -> Set<String> {
