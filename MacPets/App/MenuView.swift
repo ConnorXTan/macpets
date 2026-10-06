@@ -79,7 +79,7 @@ struct MenuView: View {
                 Ellipse()
                     .fill(Theme.ink.opacity(0.10))
                     .frame(width: 52, height: 8)
-                PetView(model: model, petHeight: 58)
+                PetView(model: model, petHeight: 58, showsXP: false)
             }
             .frame(width: 86, height: 74)
             .accessibilityHidden(true)

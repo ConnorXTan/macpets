@@ -6,6 +6,9 @@ import SwiftUI
 struct PetView: View {
     @ObservedObject var model: PetModel
     let petHeight: Double
+    /// The "+1"s as XP comes in: on the pet under the notch only, not its
+    /// portraits in Settings and the menu bar panel.
+    var showsXP = true
     @AppStorage(Preferences.stillKey) private var still = false
 
     /// What a frame is drawn from, other than the clock and the particles.
@@ -45,7 +48,8 @@ struct PetView: View {
                                   activitySince: model.activitySince, gloom: model.gloom,
                                   hand: model.hand, still: still)
                 Self.draw(in: &ctx, size: size, at: timeline.date.timeIntervalSinceReferenceDate,
-                          state: state, floaters: &model.floaters, bursts: model.xpBursts, petHeight: petHeight)
+                          state: state, floaters: &model.floaters,
+                          bursts: showsXP ? model.xpBursts : XPBursts(), petHeight: petHeight)
             }
         }
         .allowsHitTesting(false)

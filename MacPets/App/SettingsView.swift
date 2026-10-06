@@ -73,7 +73,7 @@ private struct PetHero: View {
                     .fill(Theme.ink.opacity(0.10))
                     .frame(width: 96, height: 12)
                     .offset(y: -2)
-                PetView(model: model, petHeight: 104)
+                PetView(model: model, petHeight: 104, showsXP: false)
             }
             .frame(width: 150, height: 128)
             .accessibilityLabel(model.sprite.name)
