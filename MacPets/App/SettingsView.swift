@@ -56,7 +56,10 @@ struct SettingsView: View {
         .background(Theme.paper)
         .background(RoomWindowChrome())
         .tint(Theme.berry)
-        .onAppear { NSApp.activate() }
+        .onAppear {
+            NSApp.activate()
+            model.refreshLaunchesAtLogin()
+        }
     }
 }
 
@@ -73,7 +76,7 @@ private struct PetHero: View {
                     .fill(Theme.ink.opacity(0.10))
                     .frame(width: 96, height: 12)
                     .offset(y: -2)
-                PetView(model: model, petHeight: 104, showsXP: false)
+                PetView(model: model, petHeight: 104, isPreview: true)
             }
             .frame(width: 150, height: 128)
             .accessibilityLabel(model.sprite.name)

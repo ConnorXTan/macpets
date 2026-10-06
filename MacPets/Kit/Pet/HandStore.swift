@@ -58,6 +58,9 @@ public enum HandChoice: Equatable, Hashable {
 @MainActor
 public final class HandStore: ObservableObject {
     @Published public private(set) var hands: [Hand] = []
+    /// Pictures read once and kept: views ask for them on every redraw, and
+    /// decoding the PNG each time cost real CPU. Emptied on every reload.
+    private var images: [UUID: CGImage] = [:]
     /// Repainting stale hands, while it runs; await it to wait for them.
     public private(set) var repainting: Task<Void, Never>?
 
@@ -89,6 +92,7 @@ public final class HandStore: ObservableObject {
 
     /// Reads every hand folder; broken ones are skipped, not deleted.
     public func reload() {
+        images = [:]
         hands = files.load()
         repaintStale()
     }
@@ -175,7 +179,12 @@ public final class HandStore: ObservableObject {
         reload()
     }
 
-    public func image(for id: UUID) -> CGImage? { files.image(for: id) }
+    public func image(for id: UUID) -> CGImage? {
+        if let cached = images[id] { return cached }
+        let image = files.image(for: id)
+        images[id] = image
+        return image
+    }
 
     /// `choice`, or no hand if it names a hand that is no longer here.
     public func resolve(_ choice: HandChoice) -> HandChoice {

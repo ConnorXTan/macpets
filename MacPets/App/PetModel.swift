@@ -403,7 +403,15 @@ final class PetModel: ObservableObject {
 
     // MARK: Launch at login
 
-    var launchesAtLogin: Bool { SMAppService.mainApp.status == .enabled }
+    /// Kept rather than asked for: asking macOS is a round trip to a system
+    /// service, and Settings redraws many times a second while petted.
+    @Published private(set) var launchesAtLogin = SMAppService.mainApp.status == .enabled
+
+    /// Picks up a change made in System Settings meanwhile.
+    func refreshLaunchesAtLogin() {
+        let enabled = SMAppService.mainApp.status == .enabled
+        if enabled != launchesAtLogin { launchesAtLogin = enabled }
+    }
 
     func setLaunchesAtLogin(_ on: Bool) {
         loginItemError = nil
@@ -416,6 +424,6 @@ final class PetModel: ObservableObject {
         } catch {
             loginItemError = "Only the bundled app can open at login (make app). \(error.localizedDescription)"
         }
-        objectWillChange.send()
+        launchesAtLogin = SMAppService.mainApp.status == .enabled
     }
 }

@@ -49,6 +49,9 @@ public final class PetStore: ObservableObject {
 
     public var directory: URL { files.directory }
     private let files: LibraryFolder
+    /// Pictures read once and kept: views ask for them on every redraw, and
+    /// decoding the PNG each time cost real CPU. Emptied on every reload.
+    private var images: [UUID: CGImage] = [:]
 
     /// `~/Library/Application Support/MacPets/pets`, or
     /// `$MACPETS_PETS_DIR` for development.
@@ -73,6 +76,7 @@ public final class PetStore: ObservableObject {
     /// Reads every pet folder. Folders without a readable `pet.json` or
     /// `image.png` are skipped, not deleted.
     public func reload() {
+        images = [:]
         pets = files.load()
     }
 
@@ -96,7 +100,12 @@ public final class PetStore: ObservableObject {
         reload()
     }
 
-    public func image(for id: UUID) -> CGImage? { files.image(for: id) }
+    public func image(for id: UUID) -> CGImage? {
+        if let cached = images[id] { return cached }
+        let image = files.image(for: id)
+        images[id] = image
+        return image
+    }
 
     /// A new pet's name: the animal Vision recognised, until it is renamed.
     public nonisolated static func defaultName(for species: Species) -> String {

@@ -6,9 +6,11 @@ import SwiftUI
 struct PetView: View {
     @ObservedObject var model: PetModel
     let petHeight: Double
-    /// The "+1"s as XP comes in: on the pet under the notch only, not its
-    /// portraits in Settings and the menu bar panel.
-    var showsXP = true
+    /// A portrait of the pet (in Settings or the menu bar panel) rather than
+    /// the pet under the notch: no "+1"s, a gentler frame rate, and still
+    /// while its window is in the background.
+    var isPreview = false
+    @Environment(\.controlActiveState) private var windowState
     @AppStorage(Preferences.stillKey) private var still = false
 
     /// What a frame is drawn from, other than the clock and the particles.
@@ -41,15 +43,17 @@ struct PetView: View {
     var body: some View {
         // 30 frames a second: the pet's motion is slow (breathing, bounces,
         // drifting hearts), so it looks the same as the display's 120 Hz at
-        // a fraction of the CPU.
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+        // a fraction of the CPU. A portrait gets 20, and none while its
+        // window is in the background.
+        TimelineView(.animation(minimumInterval: isPreview ? 1.0 / 20 : 1.0 / 30,
+                                paused: isPreview && windowState == .inactive)) { timeline in
             Canvas { ctx, size in
                 let state = State(sprite: model.sprite, activity: model.activity,
                                   activitySince: model.activitySince, gloom: model.gloom,
                                   hand: model.hand, still: still)
                 Self.draw(in: &ctx, size: size, at: timeline.date.timeIntervalSinceReferenceDate,
                           state: state, floaters: &model.floaters,
-                          bursts: showsXP ? model.xpBursts : XPBursts(), petHeight: petHeight)
+                          bursts: isPreview ? XPBursts() : model.xpBursts, petHeight: petHeight)
             }
         }
         .allowsHitTesting(false)

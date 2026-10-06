@@ -38,6 +38,8 @@ public final class XPReporter: ObservableObject {
     /// What the last report earned, one row per pet.
     @Published public private(set) var latest: [PettingResult] = []
     /// XP earned by each pet on screen that the server hasn't confirmed yet.
+    /// In whole points, so views redraw once a point rather than ten times a
+    /// second.
     @Published public private(set) var liveXP: Double = 0
     /// Five minutes of petting without a break: XP comes at half until the
     /// hand lifts for `streakGap` (the server's rule, mirrored for the UI).
@@ -130,7 +132,7 @@ public final class XPReporter: ObservableObject {
         let end = streakSoFar + pettedSeconds
         let xp = Self.xp(from: end - dt, to: end)
         guessed += xp
-        liveXP = guessed + guessedInFlight
+        publishLive(guessed + guessedInFlight)
         let before = Int(earned)
         earned += xp
         if Int(earned) > before { onGain?(Int(earned) - before) }
@@ -157,7 +159,7 @@ public final class XPReporter: ObservableObject {
         let guess = guessed
         guessed = 0
         guard !ids.isEmpty else {
-            liveXP = guessedInFlight
+            publishLive(guessedInFlight)
             return
         }
         // The server's streak after this report, kept in case it's refused.
@@ -206,7 +208,14 @@ public final class XPReporter: ObservableObject {
             guessing = false
         }
         if !guessing { guessed = 0 }
-        liveXP = guessed + guessedInFlight
+        publishLive(guessed + guessedInFlight)
+    }
+
+    /// `value` in whole points, published only when that changes. (A hair
+    /// of slack: ten 0.1 s ticks can sum to 0.999… of a point.)
+    private func publishLive(_ value: Double) {
+        let whole = (value + 1e-6).rounded(.down)
+        if whole != liveXP { liveXP = whole }
     }
 
     private func reset() {
