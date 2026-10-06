@@ -107,6 +107,11 @@ get free XP or coins out of the local stack.
 - **Cloud**: project `qcbjqsiiyuqjceswbbhw` in the "Mac Pets" org (renamed from "Notch Pet"), region
   us-east-2, Free plan. The repo is linked (`supabase link`), so
   `supabase db push` ships migrations there. Push only tested migrations.
+  It doesn't ship the rest: Edge Functions go with `supabase functions
+  deploy`, and the auth settings in config.toml (token hook, confirmations,
+  code limits) with `supabase config push` or the dashboard.
+- **Local**, after pulling config or function changes: `supabase stop` then
+  `supabase start` (keeps the data) so Auth and the Edge Runtime pick them up.
 
 ## Before we start
 
