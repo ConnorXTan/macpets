@@ -52,6 +52,9 @@ enum DemoRenderer {
             write(HandPainter.render(profile.clamped(), height: 1024), to: stills.appendingPathComponent("hand-\(name).png"))
         }
 
+        // "+1"s popping out all around a petted Mochi.
+        writeXPStill(mochi, to: stills.appendingPathComponent("xp-bursts.png"))
+
         var clips = [
             Clip(name: "idle", sprite: mochi, segments: [(.awake, 6)], hopAt: 2),
             Clip(name: "petted", sprite: mochi, segments: [(.awake, 1), (.petted, 6), (.glowing, 4), (.awake, 1)]),
@@ -163,6 +166,29 @@ enum DemoRenderer {
                                       "w": pet.width * scale, "h": pet.height * scale]
         return ["frames": frame, "segments": segments, "species": clip.sprite.species.rawValue,
                 "petRect": rect.mapValues { Int($0.rounded()) }]
+    }
+
+    /// Mochi being petted, with five "+1"s at different ages, in a canvas
+    /// the size of the notch window around it, so anything clipped shows.
+    private static func writeXPStill(_ sprite: PetModel.Sprite, to url: URL) {
+        let size = PetView.petSize(sprite.image, height: petHeight, maxWidth: NotchWindow.maxPetWidth(petHeight))
+        let border = PetPlacement.border(feet: .zero, size: size)
+        let window = CGSize(width: border.width + 2 * NotchWindow.sideRoom,
+                            height: NotchWindow.feetInset(size) + border.maxY + NotchWindow.headroom)
+        let t = 100.0
+        var bursts = XPBursts()
+        for age in [1.3, 1.0, 0.7, 0.4, 0.15] { bursts.add(1, at: t - age) }
+        let state = PetView.State(sprite: sprite, activity: .petted, activitySince: t - 3, gloom: 0, hand: nil)
+        let view = Canvas { ctx, canvasSize in
+            var floaters = Floaters()
+            PetView.draw(in: &ctx, size: canvasSize, at: t, state: state, floaters: &floaters, bursts: bursts,
+                         petHeight: petHeight)
+        }
+        .frame(width: window.width, height: window.height)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = scale
+        renderer.isOpaque = false
+        if let image = renderer.cgImage { write(image, to: url) }
     }
 
     private final class FloaterBox {
