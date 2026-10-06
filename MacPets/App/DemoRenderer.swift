@@ -251,22 +251,28 @@ enum DemoRenderer {
         defaults.set(try? JSONSerialization.data(withJSONObject: seen), forKey: "cloud.pets.\(owner.uuidString)")
         let sync = PetSync(backend: offline, store: store, defaults: defaults)
         Task { await sync.start(owner: owner) }
-        let account = Account(backend: offline)
+        let account = Account(backend: SignedInBackend(owner: owner))
+        account.restore()
         for tab in SettingsView.Tab.allCases {
             // The argument domain is volatile: it outranks the saved tab and is never written.
             UserDefaults.standard.setVolatileDomain(["settingsTab": tab.rawValue], forName: UserDefaults.argumentDomain)
-            renderSettingsTab(SettingsView(model: model, account: account, sync: sync),
-                              to: stills.appendingPathComponent("settings-\(tab.rawValue).png"))
+            renderOffscreen(SettingsView(model: model, account: account, sync: sync), size: CGSize(width: 500, height: 690),
+                            to: stills.appendingPathComponent("settings-\(tab.rawValue).png"))
         }
         UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        // The menu bar panel, sized to fit.
+        let panel = MenuView(model: model, store: store, sensor: model.sensor, account: account, sync: sync)
+        renderOffscreen(panel, size: NSHostingView(rootView: panel).fittingSize,
+                        to: stills.appendingPathComponent("menu-panel.png"))
     }
 
-    private static func renderSettingsTab(_ view: SettingsView, to url: URL) {
+    /// Light and dark (`<name>-dark.png`) renders of `view` at `size`.
+    private static func renderOffscreen(_ view: some View, size: CGSize, to url: URL) {
         // ImageRenderer leaves the ScrollView (an NSScrollView) empty, so the
         // window is laid out off screen and its views asked to draw instead.
         for (suffix, appearance) in [("", NSAppearance.Name.aqua), ("-dark", .darkAqua)] {
             let host = NSHostingView(rootView: view)
-            let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 500, height: 690),
+            let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: size.width, height: size.height),
                                   styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: appearance)
@@ -281,6 +287,31 @@ enum DemoRenderer {
             let name = url.deletingPathExtension().lastPathComponent + suffix + ".png"
             if let image = rep.cgImage { write(image, to: url.deletingLastPathComponent().appendingPathComponent(name)) }
         }
+    }
+
+    /// A server that is never reached but has a saved sign-in, so the
+    /// renders show the signed-in app.
+    private final class SignedInBackend: CloudBackend {
+        let savedSession: CloudSession?
+        var onSessionEnded: (() -> Void)?
+
+        init(owner: UUID) {
+            savedSession = CloudSession(userID: owner, email: "you@example.com")
+        }
+
+        func sendCode(to email: String) async throws { throw CloudError.offline }
+        func verify(email: String, code: String) async throws -> CloudSession { throw CloudError.offline }
+        func signOut() async {}
+        func profile() async throws -> Profile { throw CloudError.offline }
+        func claimUsername(_ name: String) async throws -> Profile { throw CloudError.offline }
+        func deleteAccount() async throws { throw CloudError.offline }
+        func pets() async throws -> [ServerPet] { throw CloudError.offline }
+        func insertPet(_ row: PetRow) async throws { throw CloudError.offline }
+        func updatePet(_ id: UUID, _ changes: PetChanges) async throws { throw CloudError.offline }
+        func deletePet(_ id: UUID) async throws { throw CloudError.offline }
+        func uploadPicture(_ png: Data, to path: String) async throws { throw CloudError.offline }
+        func removePicture(at path: String) async throws { throw CloudError.offline }
+        func reportPetting(petIDs: [UUID], seconds: Int) async throws -> [PettingResult] { throw CloudError.offline }
     }
 
     // MARK: Files
