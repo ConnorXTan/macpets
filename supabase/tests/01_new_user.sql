@@ -1,7 +1,9 @@
--- New-user trigger: profile without a username, plus the default pet Mochi.
+-- New-user trigger: once the email is confirmed, a profile without a
+-- username plus the default pet Mochi. And the token hook that keeps
+-- sign-in to email codes.
 begin;
 \ir _helpers.psql
-select plan(14);
+select plan(27);
 
 select tests.create_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@macpets.test');
 select tests.create_user('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@macpets.test');
@@ -71,8 +73,10 @@ select is(
   'RLS is enabled on every public table'
 );
 
-select trigger_is('auth', 'users', 'on_auth_user_created', 'public', 'handle_new_user',
-  'auth.users insert runs handle_new_user');
+select trigger_is('auth', 'users', 'on_auth_user_confirmed', 'public', 'handle_new_user',
+  'confirming an auth user runs handle_new_user');
+select hasnt_trigger('auth', 'users', 'on_auth_user_created',
+  'the old insert trigger is gone');
 
 select is(
   (select prosecdef from pg_proc where oid = 'public.handle_new_user'::regproc),
@@ -87,6 +91,86 @@ select is(
   + (select count(*)::int from public.profiles where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
   0,
   'deleting the auth user removes the profile and pets'
+);
+
+-- ---------------------------------------------------------------- unconfirmed
+-- Asking for a code, or a password sign-up, writes an unconfirmed user:
+-- no account until the code is typed in.
+select tests.create_user('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'c@macpets.test', false);
+select is(
+  (select count(*)::int from public.profiles where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+  + (select count(*)::int from public.pets where owner_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+  0,
+  'an unconfirmed user has no profile and no Mochi'
+);
+update auth.users set raw_user_meta_data = '{"x": 1}' where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+select is(
+  (select count(*)::int from public.profiles where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+  0,
+  'other updates to an unconfirmed user make nothing'
+);
+select tests.confirm('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+select results_eq(
+  $$select (select count(*)::int from public.profiles where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+           (select count(*)::int from public.pets
+             where owner_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' and kind = 'default' and name = 'Mochi')$$,
+  $$values (1, 1)$$,
+  'typing in the code (confirming) makes the profile and Mochi'
+);
+select tests.confirm('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+select results_eq(
+  $$select (select count(*)::int from public.profiles where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'),
+           (select count(*)::int from public.pets where owner_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc')$$,
+  $$values (1, 1)$$,
+  'confirming again (an email change) makes nothing new'
+);
+select is(
+  (select count(*)::int from public.pets where owner_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  1,
+  'a user confirmed on insert still has just their one Mochi'
+);
+
+-- ---------------------------------------------------------------- token hook
+select is(
+  public.block_password_sessions('{"user_id": "x", "authentication_method": "password",
+    "claims": {"amr": [{"method": "password", "timestamp": 1}]}}'::jsonb),
+  '{"error": {"http_code": 403, "message": "Sign in with the code from your email."}}'::jsonb,
+  'a password sign-in gets no token'
+);
+select is(
+  public.block_password_sessions('{"authentication_method": "token_refresh",
+    "claims": {"amr": [{"method": "password", "timestamp": 1}]}}'::jsonb) -> 'error' ->> 'http_code',
+  '403',
+  'refreshing a session that began with a password gets no token'
+);
+select is(
+  public.block_password_sessions('{"authentication_method": "token_refresh",
+    "claims": {"amr": [{"method": "otp", "timestamp": 1}, {"method": "password", "timestamp": 2}]}}'::jsonb) -> 'error' ->> 'http_code',
+  '403',
+  'a password anywhere in amr gets no token'
+);
+select is(
+  public.block_password_sessions('{"authentication_method": "otp",
+    "claims": {"sub": "x", "amr": [{"method": "otp", "timestamp": 1}]}}'::jsonb),
+  '{"authentication_method": "otp", "claims": {"sub": "x", "amr": [{"method": "otp", "timestamp": 1}]}}'::jsonb,
+  'a code sign-in passes through unchanged'
+);
+select is(
+  public.block_password_sessions('{"authentication_method": "token_refresh",
+    "claims": {"sub": "x", "amr": [{"method": "magiclink", "timestamp": 1}]}}'::jsonb) -> 'claims' ->> 'sub',
+  'x',
+  'refreshing a code session passes through'
+);
+select is(
+  public.block_password_sessions('{"authentication_method": "email/signup", "claims": {"sub": "x"}}'::jsonb) -> 'claims' ->> 'sub',
+  'x',
+  'no amr at all passes through'
+);
+select ok(
+  has_function_privilege('supabase_auth_admin', 'public.block_password_sessions(jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.block_password_sessions(jsonb)', 'execute')
+  and not has_function_privilege('anon', 'public.block_password_sessions(jsonb)', 'execute'),
+  'only Auth can run the hook'
 );
 
 select * from finish();
