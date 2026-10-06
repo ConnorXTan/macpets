@@ -17,8 +17,12 @@ online game: accounts, pet XP and levels (phase 1), friends and leaderboards
 - Swift package, macOS 14+: `CLightSensor` (C engine), `PetKit`
   (`MacPets/Kit`, testable), `MacPets` (`MacPets/App`, the app shell).
 - Backend: Supabase. Local stack in Docker for development; cloud project
-  `qcbjqsiiyuqjceswbbhw` in org "Mac Pets" (us-east-2, Free plan), linked but
-  **nothing deployed to it yet**.
+  `qcbjqsiiyuqjceswbbhw` in org "Mac Pets" (us-east-2, Free plan), **deployed
+  2026-10-06**: all 12 migrations, `delete-account`, the auth config
+  (`config push`), DB SSL enforced. Sign-in email goes through Gmail SMTP as
+  connorxtan@gmail.com (sender "Mac Pets", 30 emails/hour), set through the
+  Management API, so it isn't in `config.toml` and `config push` leaves it
+  alone. Publishable key: `sb_publishable_pyNHWaomB4yDvF1rWTdq-w_Tx8D6J5o`.
 - `main` holds phase 2 (merged `10aa5d2` and the commits around it), ahead
   of `origin/main` and **not pushed**. The phase 2 migration is applied to the
   local stack.
@@ -125,14 +129,15 @@ codes land here; no real email is sent locally).
 
 ## Next up (in the owner's likely order)
 
-1. **Deploy phases 1 and 2 to the cloud project.** `supabase db push` (all 11
-   migrations), `supabase functions deploy delete-account`, and
-   `supabase config push` or the dashboard for auth settings (`db push` doesn't
-   carry config.toml). Before that, the cloud-only checklist in
-   `BACKEND_PLAN.md`: site_url and redirect URLs (still 127.0.0.1), Realtime
-   public access off, check pg_graphql, `auto_expose_new_tables = false`, SSL
-   enforcement. Then `make -B app SUPABASE_URL=https://qcbjqsiiyuqjceswbbhw.supabase.co SUPABASE_KEY=<publishable key>`.
-   Until there's custom SMTP, cloud sign-in codes only reach org members, 2 per hour.
+1. **Cloud testing with friends.** The cloud build is
+   `build/cloud/MacPets.app` (+ `MacPets.zip` to share), made with
+   `make -B app SUPABASE_URL=https://qcbjqsiiyuqjceswbbhw.supabase.co SUPABASE_KEY=<publishable key>`
+   then copied there; `make app` alone builds the local one again. It isn't
+   notarized: testers use System Settings → Privacy & Security → Open
+   Anyway the first time. Both builds share the bundle id and the Keychain
+   session, so switching between them means signing in again. Still to do in
+   the dashboard: Realtime public access off (unused). site_url is still
+   127.0.0.1 (harmless: emails carry codes, no links).
 2. **Phase 2 follow-ups, if the owner wants them**: a security/cheating
    review of phase 2 like phase 1 had; a glance in the menu panel (rank and
    requests); the global boards rank every row on each call, fine now but
@@ -146,6 +151,9 @@ codes land here; no real email is sent locally).
 
 ## Owner to-dos (waiting on them)
 
+- Before sharing widely: a dedicated sender (a domain + Resend) instead of
+  the owner's personal Gmail. Swap it in the dashboard's SMTP form; nothing
+  else changes.
 - Turn on the macOS firewall: Docker Desktop publishes the local stack on all
   interfaces (it ignores the daemon `ip` setting), so Mailpit and Studio are
   reachable on the Wi-Fi.
@@ -171,6 +179,11 @@ codes land here; no real email is sent locally).
   projects, orgs only in the dashboard.
 - The local default keys (`sb_publishable_ACJ…`, `sb_secret_N7UND…`) are the
   standard ones every local stack shares; not secrets.
+- The local stack has a fake friend for testing: `testfriend`
+  (testfriend@macpets.test, a dog "Pudding"), made through the Auth admin API
+  and SQL. It never signs in.
+- On the free plan, `config push` can't change email templates until custom
+  SMTP is set (HTTP 400), and the push is all-or-nothing for auth.
 - Background agents worked in git worktrees under the session scratchpad and
   were merged with `--no-ff`; the stack's mounts follow wherever
   `supabase start` last ran, so restart it from main after merging.
