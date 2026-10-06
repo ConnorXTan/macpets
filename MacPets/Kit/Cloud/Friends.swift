@@ -103,9 +103,13 @@ public final class Friends: ObservableObject {
             guard started == generation else { return }
             self.people = people
             loaded = true
-            // Former friends' pets aren't theirs to show any more.
+            // Former friends' pets and pictures aren't ours to keep any more.
             let friendIDs = Set(friends.map(\.userID))
             pets = pets.filter { friendIDs.contains($0.key) }
+            let folders = Set(friendIDs.map { $0.uuidString.lowercased() })
+            let ours = { (path: String) in folders.contains(String(path.prefix { $0 != "/" }).lowercased()) }
+            pictures = pictures.filter { ours($0.key) }
+            fetchedAt = fetchedAt.filter { ours($0.key) }
         } catch {
             guard started == generation else { return }
             if !loaded { self.error = CloudError.from(error).message }
@@ -159,8 +163,11 @@ public final class Friends: ObservableObject {
         fetching.insert(path)
         defer { if started == generation { fetching.remove(path) } }
         guard let data = try? await backend.downloadPicture(at: path), started == generation else { return }
+        // Checked and decoded off the main thread: a big picture takes a while.
+        let image = await Task.detached(priority: .utility) { FriendPicture.image(from: data) }.value
+        guard started == generation else { return }
         fetchedAt[path] = Date()
-        pictures[path] = FriendPicture.image(from: data)
+        pictures[path] = image
     }
 
     // MARK: Changing
@@ -222,8 +229,9 @@ public final class Friends: ObservableObject {
     }
 
     /// Runs one change with `working` set, then reads the lists again (and
-    /// the friends boards, when who's a friend may have changed). `work`
-    /// returns the notice to show, if any. Returns whether it worked.
+    /// every board read so far, when who's a friend may have changed: a
+    /// global board names friends' pets too). `work` returns the notice to
+    /// show, if any. Returns whether it worked.
     @discardableResult
     private func change(boardsToo: Bool = false, _ work: @escaping () async throws -> String?) async -> Bool {
         guard signedIn else { return false }
@@ -246,7 +254,7 @@ public final class Friends: ObservableObject {
         }
         await refresh()
         if boardsToo {
-            for key in boards.keys where key.scope == .friends {
+            for key in boards.keys {
                 await loadBoard(key.board, key.scope)
             }
         }

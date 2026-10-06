@@ -130,6 +130,30 @@ final class FriendsTests: XCTestCase {
         XCTAssertEqual(friends.friends, [], "the lists were read again")
     }
 
+    func testFormerFriendsPicturesAreForgotten() async {
+        await friends.refresh()
+        let biscuit = ServerPet(id: UUID(), kind: .photo, name: "Biscuit",
+                                imagePath: "\(maya.uuidString.lowercased())/a.png")
+        backend.petsOf[maya] = [biscuit]
+        backend.pictures[biscuit.imagePath!] = png()
+        await friends.loadPets(of: maya)
+        XCTAssertNotNil(friends.pictures[biscuit.imagePath!])
+
+        backend.people.removeAll { $0.userID == maya }
+        await friends.refresh()
+        XCTAssertNil(friends.pictures[biscuit.imagePath!], "not ours to keep once we're not friends")
+        XCTAssertNil(friends.pets[maya])
+    }
+
+    func testChangesReadEveryBoardAgain() async {
+        backend.boardRows[.topPet] = [.global: [BoardRow(rank: 1, username: "maya", xp: 900, petName: "Biscuit")]]
+        await friends.loadBoard(.topPet, .global)
+        await friends.refresh()
+        await friends.block(maya)
+        XCTAssertEqual(backend.calls.last, .leaderboard(.topPet, .global, Friends.boardRows),
+                       "a global board can name a friend's pet, so it's read again too")
+    }
+
     // MARK: Changing
 
     func testAddingSendsTheUsernameAsStored() async {
