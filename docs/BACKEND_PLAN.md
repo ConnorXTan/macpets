@@ -39,17 +39,17 @@ Every 60 s the app calls `report_petting(pet_ids uuid[], seconds int)`:
 
 - `seconds` is clamped so a streak never holds more than the server time
   since it started (max 60 per report).
-- A daily backstop of 4 hours' petting applies to *base* petting seconds;
-  multipliers apply after it. Honest players never reach it; it bounds a
-  modified app reporting nonstop.
+- No daily cap: petting earns for as long as it goes on (the owner's call).
+  A modified app reporting nonstop can farm all day; accepted.
 - Continuous petting has diminishing returns after a stretch (the pet gets
   content).
 - Only pets in an active slot earn. One hand pets every pet on screen.
 - XP gained = base × treat multiplier, written to the pet and to `xp_weekly`
   in the same transaction.
 
-Cheating can't be stopped on a desktop client, only bounded: the worst a
-modified app can do is hit the backstop every day.
+Cheating can't be stopped on a desktop client, only bounded: the server keeps
+each report honest to the clock (at most real time, 60 s at a time), so the
+worst a modified app can do is pet nonstop.
 
 ## Tables
 
@@ -202,7 +202,7 @@ app inserts the row, then uploads). Phase 2 adds friends' read.
     first report is clamped to the profile's age;
   - content factor is 1.0 for streak seconds up to 600, 0.5 up to 1200, 0.25
     beyond, a report crossing one split there; fractions carry;
-  - daily backstop: at most 14400 base XP (4 h) per user per UTC day;
+  - no daily cap (`day_base_xp` still counts the day's base XP);
   - each listed pet gains `base × multiplier` (multiplier is 1 until phase 3),
     added to `pets.xp` and the caller's `xp_weekly` row in the same transaction.
 - Edge Function `delete-account` (POST, the user's token): removes every
@@ -210,7 +210,7 @@ app inserts the row, then uploads). Phase 2 adds friends' read.
   `auth.admin.deleteUser` (cascades). Fails with `pictures_remaining` (and
   deletes nothing) if a picture can't be removed.
 
-The numbers (1 XP per petted second, 60 s window, 10 min streak, 4 h daily backstop,
+The numbers (1 XP per petted second, 60 s window, 10 min streak,
 level curve) are first guesses; they live in one place so they can be tuned.
 
 ### Client
