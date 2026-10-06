@@ -149,6 +149,11 @@ APP        := $(BUILD)/MacPets.app
 #   make -B app SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_...
 SUPABASE_URL ?= http://127.0.0.1:54321
 SUPABASE_KEY ?= sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+# Who signs the bundle. A real certificate keeps the app's identity the same
+# from build to build, so the Keychain (the saved sign-in) and the camera
+# permission don't ask again after every rebuild; without one it's signed
+# ad hoc ("-"). Override with `make app SIGN_IDENTITY=...`.
+SIGN_IDENTITY ?= $(shell security find-identity -v -p codesigning 2>/dev/null | grep -q "Apple Development: CONNOR XIAOYAN TAN" && echo "Apple Development: CONNOR XIAOYAN TAN" || echo -)
 ICNS       := $(BUILD)/MacPets.icns
 SWIFT_REL  := .build/release/MacPets
 SWIFT_SRC  := Package.swift $(shell find MacPets src include -type f 2>/dev/null)
@@ -177,7 +182,7 @@ $(APP): $(SWIFT_SRC) $(ICNS)
 	plutil -replace SupabaseKey -string '$(SUPABASE_KEY)' $(APP)/Contents/Info.plist
 	cp $(ICNS) $(APP)/Contents/Resources/MacPets.icns
 	cp -R MacPets/Resources/Sounds $(APP)/Contents/Resources/Sounds
-	codesign --force --sign - $(APP)
+	codesign --force --sign "$(SIGN_IDENTITY)" $(APP)
 	@echo "built $(APP)"
 
 run: app
