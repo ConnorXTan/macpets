@@ -170,9 +170,26 @@ final class SensorEngineTests: XCTestCase {
         XCTAssertNil(sensor.lastEvent)
     }
 
-    /// The line is flat: a room darker than it is petted the whole time.
+    /// The light under a hand is a share of the room's: the recorded bright
+    /// office's hand still lets about 95 lux through, and that's a pet.
     @MainActor
-    func testADarkRoomReadsAsPetted() throws {
+    func testACoverInABrightRoomIsAPet() throws {
+        let engine = try SensorEngine.openReplay(path: Self.trace("hold"), realtime: false)
+        let sensor = LightSensor(engine: engine)
+        let covered = expectation(description: "cover")
+        let uncovered = expectation(description: "uncover")
+        sensor.onCover = { covered.fulfill() }
+        sensor.onUncover = { uncovered.fulfill() }
+        sensor.start()
+        wait(for: [covered, uncovered], timeout: 10, enforceOrder: true)
+        XCTAssertGreaterThan(sensor.room, 1000, "the room estimate was published")
+        sensor.stop()
+    }
+
+    /// A dim room still feels a hand: the recorded 12 lux room dips to a
+    /// quarter of a lux under one.
+    @MainActor
+    func testADimRoomStillFeelsAHand() throws {
         let engine = try SensorEngine.openReplay(path: Self.trace("dark"), realtime: false)
         let sensor = LightSensor(engine: engine)
         let covered = expectation(description: "cover")
@@ -182,13 +199,12 @@ final class SensorEngineTests: XCTestCase {
         sensor.stop()
     }
 
-    /// The other side of a flat line: the recorded bright office's hand
-    /// still lets about 95 lux through, which isn't a pet.
+    /// A dim, steady room isn't a pet: nothing fell under a share of it.
     @MainActor
-    func testALeakyCoverInABrightRoomIsNotAPet() throws {
-        let engine = try SensorEngine.openReplay(path: Self.trace("hold"), realtime: false)
+    func testADimSteadyRoomIsNotAPet() throws {
+        let engine = try SensorEngine.openReplay(path: Self.writeTrace(Array(repeating: 12, count: 40)), realtime: false)
         let sensor = LightSensor(engine: engine)
-        sensor.onCover = { XCTFail("95 lux is over the line") }
+        sensor.onCover = { XCTFail("12 lux, all along, is the room") }
         let ended = expectation(description: "replay ran out")
         ended.assertForOverFulfill = false
         let watching = sensor.$status.dropFirst().sink { if $0 == .off { ended.fulfill() } }

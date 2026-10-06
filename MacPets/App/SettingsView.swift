@@ -353,7 +353,7 @@ private struct PettingRoom: View {
             if let detail = SensorStatusText.detail(sensor.status) {
                 Text(detail).font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
             } else if sensor.isRunning {
-                Text("Light now \(Int(sensor.lux)) lux. Under \(Int(FlatThreshold.coverLux)) counts as a pet.")
+                Text("Light now \(Int(sensor.lux)) lux, room \(Int(sensor.room)). Under \(Int(RoomThreshold.coverShare * 100))% of the room counts as a pet.")
                     .font(Theme.rounded(12).monospacedDigit()).foregroundStyle(Theme.inkSoft)
             }
         }
@@ -420,6 +420,7 @@ private struct PettingRoom: View {
         switch sensor.status {
         case .armed: return Theme.mint
         case .covered: return Theme.berry
+        case .tooDark: return Theme.honey
         case .unavailable: return Theme.alarm
         case .off: return Theme.inkSoft
         }

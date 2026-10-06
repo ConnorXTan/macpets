@@ -7,8 +7,8 @@ import os
 /// itself, so a dispatch queue would be the wrong tool) and forwards what
 /// matters to the main actor: a status, a lux readout for Settings, and
 /// `onCover` / `onUncover` when a hand arrives and leaves. Whether a hand is
-/// there is a flat line in lux (`FlatThreshold`), the same in every room:
-/// the engine only supplies readings, and nothing is calibrated.
+/// there is a share of the room's light (`RoomThreshold`): the engine only
+/// supplies readings.
 @MainActor
 public final class LightSensor: ObservableObject {
     public enum Status: Equatable {
@@ -18,12 +18,16 @@ public final class LightSensor: ObservableObject {
         case armed
         /// The hand is there.
         case covered
+        /// The room is too dark to feel a hand in.
+        case tooDark
         /// The sensor could not be opened; the text says why.
         case unavailable(String)
     }
 
     @Published public private(set) var status: Status = .off
     @Published public private(set) var lux: Double = 0
+    /// The room's light as the sensor estimates it.
+    @Published public private(set) var room: Double = 0
     @Published public private(set) var lastEvent: SensorEngine.Event?
 
     /// Called on the main actor when the debounced cover edge fires.
@@ -122,37 +126,39 @@ public final class LightSensor: ObservableObject {
     // MARK: The loop (sensor thread)
 
     private nonisolated func run(_ engine: SensorEngine, generation: Int) {
-        var flat = FlatThreshold()
+        var threshold = RoomThreshold()
         var lastPublishedLux = -1.0
         var lastPublishTime = Date.distantPast
 
         while !flags.withLock({ $0.stop }) {
             guard let sample = engine.step() else {
                 // Stream ended (a replay ran out, or the read failed).
-                publish(status: .off, lux: nil, event: nil, generation: generation)
+                publish(status: .off, lux: nil, room: nil, event: nil, generation: generation)
                 return
             }
             if sample.lux < 0 { continue } // dropped read; nothing new to say
 
-            let event = flat.read(sample.lux)
+            let event = threshold.read(sample.lux)
             let now = Date()
             let luxMoved = lastPublishedLux < 0
                 || abs(sample.lux - lastPublishedLux) > max(1, lastPublishedLux * 0.01)
             let dueForReadout = now.timeIntervalSince(lastPublishTime) >= 0.1
             guard event != nil || (luxMoved && dueForReadout) else { continue }
 
-            publish(status: flat.covered ? .covered : .armed, lux: sample.lux, event: event, generation: generation)
+            let status: Status = threshold.covered ? .covered : threshold.tooDark ? .tooDark : .armed
+            publish(status: status, lux: sample.lux, room: threshold.baseline, event: event, generation: generation)
             lastPublishedLux = sample.lux
             lastPublishTime = now
         }
     }
 
-    private nonisolated func publish(status: Status, lux: Double?,
+    private nonisolated func publish(status: Status, lux: Double?, room: Double?,
                                      event: SensorEngine.Event?, generation: Int) {
         DispatchQueue.main.async { [weak self] in
             guard let self, self.generation == generation else { return }
             self.status = status
             if let lux { self.lux = lux }
+            if let room { self.room = room }
             if let event {
                 self.lastEvent = event
                 switch event {

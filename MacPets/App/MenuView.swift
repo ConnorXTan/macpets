@@ -402,14 +402,15 @@ enum SensorStatusText {
         case .off: return "Hand petting off"
         case .armed: return "Cover the notch to pet"
         case .covered: return "Being petted"
+        case .tooDark: return "Too dark to feel your hand"
         case .unavailable: return "No light sensor"
         }
     }
 
-    /// The status, only when it needs you: no sensor to pet with.
+    /// The status, only when it needs you: no sensor, or too dark to use it.
     static func trouble(_ status: LightSensor.Status) -> String? {
         switch status {
-        case .unavailable: return short(status)
+        case .unavailable, .tooDark: return short(status)
         case .off, .armed, .covered: return nil
         }
     }
@@ -417,6 +418,7 @@ enum SensorStatusText {
     static func detail(_ status: LightSensor.Status) -> String? {
         switch status {
         case .unavailable(let why): return why
+        case .tooDark: return "A hand is a shadow, and there's no light here to cast one. Stroke with the pointer instead."
         default: return nil
         }
     }

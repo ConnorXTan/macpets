@@ -1,0 +1,60 @@
+import Foundation
+
+/// "Petted" as a share of the room's light: under `coverShare` of it a hand
+/// is on the notch, over `releaseShare` it has gone. The room is a running
+/// estimate (`baseline`) that follows a brighter room quickly and a dimmer
+/// one slowly, and stands still while a hand is there, so a hand never
+/// teaches it that dark is normal. `debounce` readings in a row either side
+/// make a change, so one odd reading can't.
+///
+/// A room under `darkestRoom` lux can't be told from a covered sensor (a
+/// share of nothing is nothing), so it isn't petted at all. The light going
+/// off looks like a hand and counts as petting until it comes back on; that's
+/// accepted.
+public struct RoomThreshold {
+    public static let coverShare = 0.20
+    public static let releaseShare = 0.30
+    public static let debounce = 3
+    public static let darkestRoom = 10.0
+    /// How far each reading pulls the room estimate: up fast, down slowly
+    /// (the sensor reads ten times a second).
+    static let rise = 0.3
+    static let fall = 0.02
+
+    /// The room's light as last estimated; nil before the first reading.
+    public private(set) var baseline: Double?
+    public private(set) var covered = false
+    private var streak = 0
+
+    public init() {}
+
+    /// Too dark to feel a hand: no room light to take a share of.
+    public var tooDark: Bool { !covered && (baseline ?? 0) < Self.darkestRoom }
+
+    /// The next reading; returns the edge it completes, if any. Negative
+    /// readings (dropped reads) are ignored.
+    public mutating func read(_ lux: Double) -> SensorEngine.Event? {
+        guard lux >= 0 else { return nil }
+        guard let room = baseline else {
+            baseline = lux
+            return nil
+        }
+        if covered {
+            streak = lux > Self.releaseShare * room ? streak + 1 : 0
+            guard streak >= Self.debounce else { return nil }
+            streak = 0
+            covered = false
+            return .uncover
+        }
+        let dark = room >= Self.darkestRoom && lux < Self.coverShare * room
+        if !dark {
+            // The room, as it is now; readings on their way under the line don't count.
+            baseline = room + (lux - room) * (lux > room ? Self.rise : Self.fall)
+        }
+        streak = dark ? streak + 1 : 0
+        guard streak >= Self.debounce else { return nil }
+        streak = 0
+        covered = true
+        return .cover
+    }
+}

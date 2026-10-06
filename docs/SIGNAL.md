@@ -3,15 +3,14 @@
 Every constant in `ls_detector_config_defaults` comes from a measurement.
 This is where they come from, and what would change them.
 
-> **The Mac Pets app doesn't use these thresholds any more.** Since
-> 2026-10-06 it decides "petted" with a flat line in lux, the same in every
-> room (`FlatThreshold`: under 50 lux is a hand, over 60 it has gone, three
-> readings in a row either way), with no calibration or sensitivity. A firm
-> cover measured 0 lux and a loose one 12–26 in a 175–310 lux room. The
-> trade-off is the one argued below: a room darker than 50 lux reads as
-> petted all the time, and in a very bright room a cover that leaks light
-> may not get under the line. Everything below still describes the
-> `lightswitch` CLI and the C engine, which supplies the app's readings.
+> **The Mac Pets app uses its own, simpler rule** (`RoomThreshold`, since
+> 2026-10-06): under 20% of the room's light is a hand, over 30% it has gone,
+> three readings in a row either way, with no sensitivity setting. The room is
+> a running estimate that follows a brighter room quickly and a dimmer one
+> slowly, and stands still under a hand. A room under 10 lux is too dark to
+> feel a hand in; the light going off counts as petting until it's back on.
+> Everything below still describes the `lightswitch` CLI and the C engine,
+> which supplies the app's readings.
 
 All figures below were taken on a MacBook Pro (Vishay VD6286 ambient light
 sensor, behind the display glass beside the camera) using
