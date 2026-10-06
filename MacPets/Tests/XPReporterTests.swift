@@ -108,39 +108,36 @@ final class XPReporterTests: XCTestCase {
         XCTAssertEqual(backend.xp[pet], 5)
     }
 
-    func testTheGuessSlowsLikeTheServer() async {
+    func testTheGuessHalvesAfterFiveMinutesLikeTheServer() async {
         await run(700, petted: true)
-        // 600 s at a point a second, then 100 s at half.
-        XCTAssertEqual(gained, 650)
+        // 300 s at a point a second, then 400 s at half.
+        XCTAssertEqual(gained, 500)
     }
 
     func testTheGuessIsSplitAtTheThresholdsLikeTheServer() {
         XCTAssertEqual(XPReporter.xp(from: 0, to: 60), 60)
-        XCTAssertEqual(XPReporter.xp(from: 590, to: 650), 35, "10 s at 1.0, 50 s at 0.5")
-        XCTAssertEqual(XPReporter.xp(from: 1180, to: 1240), 20, "20 s at 0.5, 40 s at 0.25")
-        XCTAssertEqual(XPReporter.xp(from: 500, to: 1300), 100 + 300 + 25)
+        XCTAssertEqual(XPReporter.xp(from: 270, to: 330), 45, "30 s at 1.0, 30 s at 0.5")
+        XCTAssertEqual(XPReporter.xp(from: 5000, to: 5060), 30, "half however long it goes on")
+        XCTAssertEqual(XPReporter.xp(from: 200, to: 1000), 100 + 350)
     }
 
-    func testABreakIs90sWithoutPettingSinceTheLastReport() async {
-        await run(600, petted: true) // the last report goes at 600 s, hand still on
-        await run(50, petted: false)
+    func testALiftedHandStartsAFreshFiveMinutes() async {
+        await run(300, petted: true) // the last report goes at 300 s, hand still on
+        await run(1, petted: false)
         await run(0.5, petted: true) // too short to report
-        await run(50, petted: false)
-        XCTAssertEqual(backend.reportedSeconds.count, 10, "nothing sent since the 600 s mark")
+        await run(2.5, petted: false)
+        XCTAssertEqual(backend.reportedSeconds.count, 5, "nothing sent since the 300 s mark")
         await run(10, petted: true)
-        // 100 s without petting since the last report: a new streak, as the
-        // server will see it, though no single pause reached 90 s.
-        XCTAssertEqual(gained, 610, "600, then 0.5 s at half, then 10 s at full")
+        // 3.5 s without petting since the last report: a break, as the server
+        // will see it, though no single lift reached 3 s.
+        XCTAssertEqual(gained, 310, "300, then 0.5 s at half, then 10 s at full")
     }
 
-    func testAPauseAfterTheLastReportKeepsTheStreak() async {
-        await run(605, petted: true)
-        await run(92, petted: false) // the 5 s left over go out 10 s after the 600 s report
-        XCTAssertEqual(backend.reportedSeconds.last, 5)
+    func testAPauseUnderThreeSecondsKeepsTheHalfRate() async {
+        await run(305, petted: true)
+        await run(2, petted: false) // under the 10 s gap: nothing sent yet
         await run(10, petted: true)
-        // 92 s since the petting stopped, but only 87 s since the last
-        // report: the server keeps the streak, so the half rate holds.
-        XCTAssertEqual(gained, 607, "600 + 5 s at half + 10 s at half")
+        XCTAssertEqual(gained, 307, "300 + 5 s at half + 10 s at half")
     }
 
     func testOfflinePettingStopsTheGuessUntilAReportGetsThrough() async {

@@ -41,8 +41,9 @@ Every 60 s the app calls `report_petting(pet_ids uuid[], seconds int)`:
   since it started (max 60 per report).
 - No daily cap: petting earns for as long as it goes on (the owner's call).
   A modified app reporting nonstop can farm all day; accepted.
-- Continuous petting has diminishing returns after a stretch (the pet gets
-  content).
+- AFK detection: five minutes of petting at a time earn in full; past that,
+  half, until the hand lifts for 3 s. The next petting starts a fresh five
+  minutes.
 - Only pets in an active slot earn. One hand pets every pet on screen.
 - XP gained = base × treat multiplier, written to the pet and to `xp_weekly`
   in the same transaction.
@@ -195,13 +196,13 @@ app inserts the row, then uploads). Phase 2 adds friends' read.
     `cardinality(pet_ids) <= pet_slots` (`too_many_pets`);
   - a report under 5 s after the last one is refused (`too_soon`) and changes
     nothing;
-  - streak: a new one starts when `elapsed - least(seconds, 60) >= 90` (90 s
-    without petting), else the report adds to the current one;
+  - streak: a new one starts when `elapsed - least(seconds, 60) >= 3` (a hand
+    lifted for 3 s), else the report adds to the current one;
   - credited = `least(seconds, 60)`, and within a streak at most
     `time since the streak started + 3 - streak seconds so far`; the very
     first report is clamped to the profile's age;
-  - content factor is 1.0 for streak seconds up to 600, 0.5 up to 1200, 0.25
-    beyond, a report crossing one split there; fractions carry;
+  - factor 1.0 for the first 300 streak seconds, 0.5 beyond, a report
+    crossing 300 split there; fractions carry;
   - no daily cap (`day_base_xp` still counts the day's base XP);
   - each listed pet gains `base × multiplier` (multiplier is 1 until phase 3),
     added to `pets.xp` and the caller's `xp_weekly` row in the same transaction.
@@ -210,7 +211,7 @@ app inserts the row, then uploads). Phase 2 adds friends' read.
   `auth.admin.deleteUser` (cascades). Fails with `pictures_remaining` (and
   deletes nothing) if a picture can't be removed.
 
-The numbers (1 XP per petted second, 60 s window, 10 min streak,
+The numbers (1 XP per petted second, 60 s window, 5 min at full rate,
 level curve) are first guesses; they live in one place so they can be tuned.
 
 ### Client

@@ -28,12 +28,12 @@ public final class XPReporter: ObservableObject {
     /// The longest gap between ticks still counted, so a Mac waking from
     /// sleep doesn't count the nap as petting.
     static let maxTickGap: TimeInterval = 0.5
-    /// The server's streak rules: this long without petting between two
-    /// reports ends a streak, and the XP per second drops after `fullUntil`
-    /// and again after `halfUntil` (a report crossing one is split there).
-    static let streakGap: TimeInterval = 90
-    static let fullUntil: TimeInterval = 600
-    static let halfUntil: TimeInterval = 1200
+    /// The server's streak rules: five minutes of petting (`fullUntil`) earn
+    /// in full, then half until the hand lifts; this long without petting
+    /// between two reports (a lifted hand) is a break, and the next petting
+    /// starts a fresh five minutes. A report crossing the line is split there.
+    static let streakGap: TimeInterval = 3
+    static let fullUntil: TimeInterval = 300
 
     /// What the last report earned, one row per pet.
     @Published public private(set) var latest: [PettingResult] = []
@@ -131,12 +131,12 @@ public final class XPReporter: ObservableObject {
     }
 
     /// The server's XP for streak seconds `start` to `end`: 1 per second up
-    /// to `fullUntil`, 0.5 up to `halfUntil`, 0.25 beyond.
+    /// to `fullUntil`, 0.5 beyond.
     static func xp(from start: TimeInterval, to end: TimeInterval) -> Double {
         func overlap(_ low: TimeInterval, _ high: TimeInterval) -> TimeInterval {
             max(0, min(end, high) - max(start, low))
         }
-        return overlap(0, fullUntil) + 0.5 * overlap(fullUntil, halfUntil) + 0.25 * overlap(halfUntil, .infinity)
+        return overlap(0, fullUntil) + 0.5 * overlap(fullUntil, .infinity)
     }
 
     /// Sends the whole petted seconds so far, keeping the fraction for the
