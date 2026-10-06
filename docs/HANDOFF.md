@@ -132,6 +132,10 @@ codes land here; no real email is sent locally).
 ## Gotchas
 
 - `main.swift` calls `MacPetsApp.main()`; never add `@main`.
+- **Never draw text or SF Symbols in the pet's `Canvas` at a scale or angle
+  that changes per frame** (growing hearts, wobbling "+1"s, a rotating emoji).
+  Core Graphics rasterises and caches every glyph size it sees, forever: it
+  leaked ~40 MB a minute while petted. Draw them as pictures from `Sprites`.
 - `PetStore` is `@MainActor`; don't use `PetStore()` as a default argument.
 - SourceKit shows "No such module XCTest/PetKit/Supabase" in this package; the
   build is fine. Trust `swift build`.

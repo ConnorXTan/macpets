@@ -161,13 +161,16 @@ struct PetView: View {
         }
         floaters.tick(at: t, emitting: emitting)
         let top = CGPoint(x: feet.x, y: feet.y - pet.height)
+        // Pictures, not text: see `Sprites`.
+        let heart = Sprites.heart().map { Image(decorative: $0, scale: Sprites.scale) }
+        let zee = Sprites.zee().map { Image(decorative: $0, scale: Sprites.scale) }
         for f in floaters.frames(at: t, width: pet.width) {
+            guard let picture = f.kind == .heart ? heart : zee else { continue }
             var p = ctx
             p.opacity = f.opacity
-            let text: Text = f.kind == .heart
-                ? Text(Image(systemName: "heart.fill")).font(.system(size: 14 * f.scale)).foregroundColor(.pink)
-                : Text("z").font(.system(size: 15 * f.scale, weight: .bold, design: .rounded)).foregroundColor(.white)
-            p.draw(p.resolve(text), at: CGPoint(x: top.x + f.x, y: top.y - f.y))
+            p.translateBy(x: top.x + f.x, y: top.y - f.y)
+            p.scaleBy(x: f.scale, y: f.scale)
+            p.draw(picture, at: .zero)
         }
 
         // "+1"s all around the pet as it earns XP.
@@ -178,10 +181,10 @@ struct PetView: View {
     }
 
     /// The burst pastels: pink, peach, butter, mint, sky, lavender.
-    static let burstTints: [Color] = [
-        Color(red: 1.00, green: 0.45, blue: 0.68), Color(red: 1.00, green: 0.60, blue: 0.35),
-        Color(red: 0.98, green: 0.76, blue: 0.20), Color(red: 0.25, green: 0.80, blue: 0.55),
-        Color(red: 0.30, green: 0.62, blue: 0.98), Color(red: 0.62, green: 0.45, blue: 0.98),
+    static let burstTints: [NSColor] = [
+        NSColor(srgbRed: 1.00, green: 0.45, blue: 0.68, alpha: 1), NSColor(srgbRed: 1.00, green: 0.60, blue: 0.35, alpha: 1),
+        NSColor(srgbRed: 0.98, green: 0.76, blue: 0.20, alpha: 1), NSColor(srgbRed: 0.25, green: 0.80, blue: 0.55, alpha: 1),
+        NSColor(srgbRed: 0.30, green: 0.62, blue: 0.98, alpha: 1), NSColor(srgbRed: 0.62, green: 0.45, blue: 0.98, alpha: 1),
     ]
 
     /// One "+1": a chubby rounded number in a pastel, outlined in white so it
@@ -196,21 +199,16 @@ struct PetView: View {
         b.rotate(by: .degrees(f.rotation))
         b.scaleBy(x: f.scale, y: f.scale)
 
-        let label = Text("+\(f.points)").font(.system(size: size, weight: .heavy, design: .rounded))
-        let outline = b.resolve(label.foregroundColor(.white))
-        var halo = b
-        halo.addFilter(.shadow(color: .black.opacity(0.18), radius: 1.5, y: 1))
-        for (dx, dy) in [(-1.3, 0), (1.3, 0), (0, -1.3), (0, 1.3), (-0.9, -0.9), (0.9, 0.9), (-0.9, 0.9), (0.9, -0.9)] {
-            halo.draw(outline, at: CGPoint(x: dx, y: dy))
+        // Pictures, not text: see `Sprites`.
+        if let label = Sprites.points(f.points, size: size, color: tint) {
+            b.draw(Image(decorative: label, scale: Sprites.scale), at: .zero)
         }
-        b.draw(b.resolve(label.foregroundColor(tint)), at: .zero)
-
+        guard let star = Sprites.sparkle(size: size, color: tint) else { return }
         var sparkle = b
         sparkle.opacity = f.opacity * (0.45 + 0.55 * f.twinkle)
-        let star = Text(Image(systemName: "sparkle"))
-            .font(.system(size: size * (0.5 + 0.2 * f.twinkle), weight: .bold))
-            .foregroundColor(tint)
-        sparkle.draw(sparkle.resolve(star), at: CGPoint(x: size * 0.95, y: -size * 0.6))
+        sparkle.translateBy(x: size * 0.95, y: -size * 0.6)
+        sparkle.scaleBy(x: 0.5 + 0.2 * f.twinkle, y: 0.5 + 0.2 * f.twinkle)
+        sparkle.draw(Image(decorative: star, scale: Sprites.scale), at: .zero)
     }
 
     /// A hand stroking the pet, the on-screen twin of the one over the
@@ -237,7 +235,10 @@ struct PetView: View {
         h.addFilter(.shadow(color: .black.opacity(0.28), radius: 3, y: 2))
         switch look {
         case .emoji:
-            h.draw(h.resolve(Text("\u{1FAF3}").font(.system(size: size.height))), at: .zero, anchor: .bottom)
+            // A picture, not text: see `Sprites`.
+            if let emoji = Sprites.emoji("\u{1FAF3}", size: size.height) {
+                h.draw(Image(decorative: emoji, scale: Sprites.scale), at: .zero, anchor: .bottom)
+            }
         case .image(let image):
             // Fingertips (the bottom centre) on the contact point.
             h.draw(Image(decorative: image, scale: 1),
