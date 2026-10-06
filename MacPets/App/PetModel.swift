@@ -71,6 +71,10 @@ final class PetModel: ObservableObject {
     private var pointerPetting = false
     private var lastMouse: NSPoint = .zero
     private var lastStroke = Date.distantPast
+    /// Pointer petting by a program (a mouse jiggler) earns no XP.
+    private var strokeCheck = StrokeCheck()
+    /// Nobody at the Mac (locked, display asleep, screensaver): no XP.
+    private let presence = Presence()
     private var purrPreviewUntil = Date.distantPast
     private var awakeSince = Date()
     private var lastSave = Date()
@@ -116,6 +120,7 @@ final class PetModel: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        presence.start()
     }
 
     func stop() {
@@ -125,6 +130,7 @@ final class PetModel: ObservableObject {
         if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
         defaultsObserver = nil
         sensor.stop()
+        presence.stop()
         applied = nil
         handOn = false
         pointerPetting = false
@@ -160,9 +166,12 @@ final class PetModel: ObservableObject {
         trackPointer(now)
 
         // A hidden pet can't be petted, by hand or pointer.
-        let petted = (handOn && Preferences.showPet) || pointerPetting
+        let byHand = handOn && Preferences.showPet
+        let petted = byHand || pointerPetting
         mood.advance(to: now, petting: petted)
-        xp?.tick(petted: petted, now: now)
+        // XP needs someone at the Mac, and a hand rather than a program on the pointer.
+        let earning = (byHand || (pointerPetting && !strokeCheck.isRobotic)) && !presence.isAway
+        xp?.tick(petted: earning, now: now)
         let next = mood.activity(at: now, awakeSince: awakeSince)
         if next != activity {
             activity = next
@@ -211,8 +220,10 @@ final class PetModel: ObservableObject {
         defer { lastMouse = mouse }
         guard Preferences.pointerPetting, Preferences.showPet, !isDragging, petScreenRect.contains(mouse) else {
             pointerPetting = false
+            strokeCheck.leave()
             return
         }
+        strokeCheck.add(x: mouse.x, y: mouse.y, at: now.timeIntervalSinceReferenceDate)
         if activity == .sleepy || !petScreenRect.contains(lastMouse) {
             awakeSince = now
         }
