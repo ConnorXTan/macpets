@@ -7,6 +7,8 @@
 --   tests.create_user(uid, email, false)
 --                                  one who hasn't typed in their code yet
 --   tests.confirm(uid)             confirm their email, as typing in the code does
+--   tests.create_named_user(name)  a confirmed user with that username; returns their id
+--   tests.uid(name)                the id of the user with that username
 --   tests.login_as(uid)            act as that signed-in user (role authenticated)
 --   tests.login_anon()             act as an anonymous client (role anon)
 --   tests.logout()                 back to postgres, no JWT
@@ -27,6 +29,18 @@
 --   tests.state(uid)               the user's petting_state row
 --   tests.pet(id)                  a pets row, bypassing RLS
 --   tests.weekly_xp(uid)           xp_weekly for this UTC week
+--   tests.this_week()              this UTC week's Monday
+--   tests.add_weekly_xp(uid, xp, week_start)
+--                                  add to the user's xp_weekly row (this week
+--                                  by default)
+--   tests.set_username(uid, name)  set a username directly (no reserved-name
+--                                  checks)
+--   tests.set_pet_xp(pet, xp)      set a pet's all-time XP
+--   tests.befriend(a, b)           an accepted friendship, a asked b
+--   tests.request(a, b, status)    a's request to b ('pending' by default)
+--   tests.friendship(a, b)         the friendships row between a and b, either
+--                                  way round
+--   tests.is_blocked(a, b)         whether a has blocked b
 
 set local client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -53,6 +67,30 @@ security definer
 set search_path = ''
 as $$
   update auth.users set email_confirmed_at = pg_catalog.now() where id = uid;
+$$;
+
+create function tests.create_named_user(name text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  uid uuid := pg_catalog.gen_random_uuid();
+begin
+  perform tests.create_user(uid, name || '@macpets.test');
+  update public.profiles set username = name where id = uid;
+  return uid;
+end;
+$$;
+
+create function tests.uid(name text)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  select p.id from public.profiles p where p.username::text = name;
 $$;
 
 create function tests.login_as(uid uuid)
@@ -197,6 +235,82 @@ as $$
    where w.user_id = uid
      and w.week_start = pg_catalog.date_trunc(
            'week', pg_catalog.clock_timestamp() at time zone 'utc')::date;
+$$;
+
+create function tests.this_week()
+returns date
+language sql
+set search_path = ''
+as $$
+  select pg_catalog.date_trunc(
+           'week', pg_catalog.clock_timestamp() at time zone 'utc')::date;
+$$;
+
+create function tests.add_weekly_xp(uid uuid, xp bigint, week_start date default tests.this_week())
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.xp_weekly as w (user_id, week_start, xp)
+  values (uid, week_start, xp)
+  on conflict (user_id, week_start) do update set xp = w.xp + excluded.xp;
+$$;
+
+create function tests.set_username(uid uuid, name text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.profiles set username = name where id = uid;
+$$;
+
+create function tests.set_pet_xp(pet uuid, xp bigint)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.pets set xp = set_pet_xp.xp where id = pet;
+$$;
+
+create function tests.request(a uuid, b uuid, status text default 'pending')
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.friendships (requester, addressee, status, accepted_at)
+  values (a, b, status, case when status = 'accepted' then pg_catalog.now() end);
+$$;
+
+create function tests.befriend(a uuid, b uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  select tests.request(a, b, 'accepted');
+$$;
+
+create function tests.friendship(a uuid, b uuid)
+returns public.friendships
+language sql
+security definer
+set search_path = ''
+as $$
+  select f.* from public.friendships f
+   where (f.requester, f.addressee) in ((a, b), (b, a));
+$$;
+
+create function tests.is_blocked(a uuid, b uuid)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.blocks where blocker = a and blocked = b);
 $$;
 
 grant execute on all functions in schema tests to anon, authenticated;
