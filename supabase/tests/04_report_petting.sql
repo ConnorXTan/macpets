@@ -201,9 +201,9 @@ select is(tests.gain(60), 0, 'nor does a report the clock budget credits nothing
 select is(tests.audit_rows(), current_setting('tests.audit_before')::int, '...no audit row');
 
 -- ---------------------------------------------------------------- daily cap
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 3590);
-select is(tests.gain(60), 10, 'only 10 base XP left before the 3600 daily cap');
-select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).day_base_xp, 3600, 'day_base_xp is at the cap');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 14390);
+select is(tests.gain(60), 10, 'only 10 base XP left before the 14400 daily cap');
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).day_base_xp, 14400, 'day_base_xp is at the cap');
 select tests.logout();
 select results_eq(
   $$select seconds_claimed, seconds_credited, base_xp from public.petting_reports
@@ -212,11 +212,11 @@ select results_eq(
   'the audit row records claimed, credited and capped base XP'
 );
 select tests.login_as('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 3600);
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 14400);
 select is(tests.gain(60), 0, 'nothing once the cap is hit');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1200, 3590);
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1200, 14390);
 select is(tests.gain(60), 10, 'cap applies after the streak factor (15 -> 10)');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 3600,
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 14400,
   (clock_timestamp() at time zone 'utc')::date - 1);
 select is(tests.gain(60), 60, 'a new UTC day resets the cap');
 select results_eq(
@@ -227,7 +227,7 @@ select results_eq(
 
 -- ---------------------------------------------------------------- several pets
 select tests.set_slots('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 2);
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 3590);
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 14390);
 select results_eq(
   format($$select pet_id, xp_gained from public.report_petting(array['%s', 'a0000000-0000-4000-8000-000000000001']::uuid[], 60) order by xp_gained, pet_id$$,
          tests.mochi('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')),
@@ -235,7 +235,7 @@ select results_eq(
          tests.mochi('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')),
   'every listed pet gains the same base XP'
 );
-select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).day_base_xp, 3600,
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).day_base_xp, 14400,
   'the cap counts base XP once per report, not once per pet');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds');
 select is(
@@ -298,7 +298,7 @@ select results_eq(
   $$values ('a0000000-0000-4000-8000-000000000001'::uuid, 10, 10000::bigint, 11)$$,
   'returns pet_id, xp_gained, the new xp total and its level'
 );
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 3600);
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 14400);
 select results_eq(
   $$select xp_gained, xp, level
       from public.report_petting(array['a0000000-0000-4000-8000-000000000001']::uuid[], 60)$$,
