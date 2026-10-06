@@ -196,7 +196,10 @@ password_requirements = ""
 
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-email_sent = 2
+# Project-wide: at 2, two code requests lock everyone out of signing in. Size
+# it to the SMTP (Resend) plan when that's set up. (Locally Mailpit takes
+# every email whatever this says.)
+email_sent = 100
 # Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
 sms_sent = 30
 # Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -211,6 +214,9 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
+# Later step, before launch: CAPTCHA (Turnstile) on code requests, so strangers
+# can't email-bomb an address or keep its codes expiring. Needs a widget in
+# the sign-in screen.
 # [auth.captcha]
 # enabled = true
 # provider = "hcaptcha"
@@ -223,15 +229,18 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# On: a new user's first code is the confirmation, and the profile is only
+# made once it's typed in. A password sign-up gets no session.
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
-secure_password_change = false
+secure_password_change = true
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-max_frequency = "1s"
-# Number of characters used in the email OTP.
+# One code a minute per address: requesting a new code invalidates the last.
+max_frequency = "60s"
+# Number of characters used in the email OTP. The app's code field takes 6.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 600
+otp_expiry = 300
 
 # Use a production-ready SMTP server
 # [auth.email.smtp]
@@ -244,8 +253,8 @@ otp_expiry = 600
 # sender_name = "Admin"
 
 # Sign-in is email + 6-digit code: both templates show {{ .Token }}, no link.
-# Returning users (and new users while enable_confirmations = false) get
-# magic_link; new users get confirmation when enable_confirmations = true.
+# New users get confirmation (enable_confirmations = true); returning users
+# get magic_link.
 [auth.email.template.magic_link]
 subject = "Your Mac Pets code"
 content_path = "./supabase/templates/magic_link.html"
@@ -292,9 +301,11 @@ max_frequency = "5s"
 # uri = "pg-functions://postgres/auth/before-user-created-hook"
 
 # This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
-# [auth.hook.custom_access_token]
-# enabled = true
-# uri = "pg-functions://<database>/<schema>/<hook_name>"
+# Mac Pets signs in with email codes only: the hook refuses any token from a
+# password sign-in (supabase/migrations/*_code_only_sign_in.sql).
+[auth.hook.custom_access_token]
+enabled = true
+uri = "pg-functions://postgres/public/block_password_sessions"
 
 # Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.
 [auth.sms.twilio]
@@ -395,6 +406,12 @@ deno_version = 2
 
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
+
+# Deletes the caller's pictures (Storage API) and then their auth user, with
+# the service role. Only a signed-in user's token gets in.
+[functions.delete-account]
+enabled = true
+verify_jwt = true
 
 [analytics]
 enabled = true

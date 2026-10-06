@@ -3,7 +3,10 @@
 -- transaction and rolled back with it.
 --
 -- Users and roles:
---   tests.create_user(uid, email)  insert an auth user (fires the new-user trigger)
+--   tests.create_user(uid, email)  insert a confirmed auth user (fires the new-user trigger)
+--   tests.create_user(uid, email, false)
+--                                  one who hasn't typed in their code yet
+--   tests.confirm(uid)             confirm their email, as typing in the code does
 --   tests.login_as(uid)            act as that signed-in user (role authenticated)
 --   tests.login_anon()             act as an anonymous client (role anon)
 --   tests.logout()                 back to postgres, no JWT
@@ -12,9 +15,15 @@
 --   tests.mochi(uid)               the user's default pet id
 --   tests.add_photo_pet(uid, id, name)
 --   tests.set_slots(uid, n)
---   tests.set_state(uid, ago, streak, day_base, day)
+--   tests.set_state(uid, ago, streak, day_base, day, fraction, started_ago)
 --                                  petting_state with last_report_at = now - ago
---                                  (ago null means no previous report)
+--                                  (ago null means no previous report) and the
+--                                  streak started started_ago before now (by
+--                                  default its seconds ran back to back up to
+--                                  the last report)
+--   tests.wait(uid, secs)          as if secs more seconds had passed since the
+--                                  last report (moves the state's times back)
+--   tests.set_joined(uid, ago)     the profile was made ago before now
 --   tests.state(uid)               the user's petting_state row
 --   tests.pet(id)                  a pets row, bypassing RLS
 --   tests.weekly_xp(uid)           xp_weekly for this UTC week
@@ -25,15 +34,25 @@ create extension if not exists pgtap with schema extensions;
 create schema tests;
 grant usage on schema tests to anon, authenticated;
 
-create function tests.create_user(uid uuid, email text)
+create function tests.create_user(uid uuid, email text, confirmed boolean default true)
 returns uuid
 language sql
 security definer
 set search_path = ''
 as $$
-  insert into auth.users (id, email, aud, role)
-  values (uid, email, 'authenticated', 'authenticated')
+  insert into auth.users (id, email, aud, role, email_confirmed_at)
+  values (uid, email, 'authenticated', 'authenticated',
+          case when confirmed then pg_catalog.now() end)
   returning id;
+$$;
+
+create function tests.confirm(uid uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update auth.users set email_confirmed_at = pg_catalog.now() where id = uid;
 $$;
 
 create function tests.login_as(uid uuid)
@@ -107,7 +126,8 @@ create function tests.set_state(
   streak   int  default 0,
   day_base int  default 0,
   day      date default (pg_catalog.clock_timestamp() at time zone 'utc')::date,
-  fraction numeric default 0
+  fraction numeric default 0,
+  started_ago interval default null
 )
 returns void
 language sql
@@ -115,14 +135,38 @@ security definer
 set search_path = ''
 as $$
   insert into public.petting_state as s
-    (user_id, last_report_at, streak_seconds, day, day_base_xp, xp_fraction)
-  values (uid, pg_catalog.clock_timestamp() - ago, streak, day, day_base, fraction)
+    (user_id, last_report_at, streak_seconds, day, day_base_xp, xp_fraction, streak_started_at)
+  values (uid, pg_catalog.clock_timestamp() - ago, streak, day, day_base, fraction,
+          pg_catalog.clock_timestamp()
+            - coalesce(started_ago, ago + pg_catalog.make_interval(secs => streak)))
   on conflict (user_id) do update
-    set last_report_at = excluded.last_report_at,
-        streak_seconds = excluded.streak_seconds,
-        day            = excluded.day,
-        day_base_xp    = excluded.day_base_xp,
-        xp_fraction    = excluded.xp_fraction;
+    set last_report_at    = excluded.last_report_at,
+        streak_seconds    = excluded.streak_seconds,
+        day               = excluded.day,
+        day_base_xp       = excluded.day_base_xp,
+        xp_fraction       = excluded.xp_fraction,
+        streak_started_at = excluded.streak_started_at;
+$$;
+
+create function tests.wait(uid uuid, secs numeric)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.petting_state
+     set last_report_at    = last_report_at - pg_catalog.make_interval(secs => secs),
+         streak_started_at = streak_started_at - pg_catalog.make_interval(secs => secs)
+   where user_id = uid;
+$$;
+
+create function tests.set_joined(uid uuid, ago interval)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.profiles set created_at = pg_catalog.clock_timestamp() - ago where id = uid;
 $$;
 
 create function tests.state(uid uuid)
@@ -156,3 +200,6 @@ as $$
 $$;
 
 grant execute on all functions in schema tests to anon, authenticated;
+-- and the helpers a test file adds (new functions aren't executable by
+-- PUBLIC any more)
+alter default privileges in schema tests grant execute on functions to anon, authenticated;

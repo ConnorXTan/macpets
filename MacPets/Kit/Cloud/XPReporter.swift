@@ -14,19 +14,23 @@ import Foundation
 /// Seconds go out once or not at all: a report that fails (offline, or the
 /// server says no) loses its seconds rather than saving them for later, so
 /// petting offline earns nothing, and the guess stops until a report gets
-/// through again.
+/// through again. The one exception is a report the server turns away as
+/// too soon after the last (`too_soon`): it counted nothing and kept its
+/// clock, so those seconds simply go with the next report.
 @MainActor
 public final class XPReporter: ObservableObject {
     /// The longest a report waits while petting goes on; the server credits
     /// at most this many seconds per report.
     public static let interval: TimeInterval = 60
-    /// The shortest gap between reports.
+    /// The shortest gap between reports. The server refuses reports under
+    /// 5 s apart (`too_soon`); this leaves room for network delays.
     public static let minGap: TimeInterval = 10
     /// The longest gap between ticks still counted, so a Mac waking from
     /// sleep doesn't count the nap as petting.
     static let maxTickGap: TimeInterval = 0.5
-    /// The server's streak rules: a break this long ends a streak, and the
-    /// XP per second drops after `fullUntil` and again after `halfUntil`.
+    /// The server's streak rules: this long without petting between two
+    /// reports ends a streak, and the XP per second drops after `fullUntil`
+    /// and again after `halfUntil` (a report crossing one is split there).
     static let streakGap: TimeInterval = 90
     static let fullUntil: TimeInterval = 600
     static let halfUntil: TimeInterval = 1200
@@ -53,9 +57,11 @@ public final class XPReporter: ObservableObject {
     /// When the petting now being counted began, for the `interval` limit.
     private var countingSince: Date?
     private var lastTick: Date?
-    /// Continuous petting so far, as the server will count it.
+    /// The streak as the server counted it at the last report.
     private var streak: TimeInterval = 0
-    private var lastPetted: Date?
+    /// Time since the last report not spent petting, which is what the
+    /// server measures a break by. Unknown at launch, so a new streak.
+    private var idle: TimeInterval = .infinity
     /// Live XP not yet sent, and the part already on its way.
     private var guessed: Double = 0
     private var guessedInFlight: Double = 0
@@ -81,14 +87,18 @@ public final class XPReporter: ObservableObject {
     public func tick(petted: Bool, now: Date) {
         guard isEnabled else { return }
         defer { lastTick = now }
-        if let last = lastPetted, now.timeIntervalSince(last) >= Self.streakGap { streak = 0 }
-        if petted, let last = lastTick {
-            let dt = min(Self.maxTickGap, max(0, now.timeIntervalSince(last)))
-            if countingSince == nil { countingSince = last }
-            pettedSeconds += dt
-            streak += dt
-            lastPetted = now
-            guess(dt)
+        if let last = lastTick {
+            let gap = max(0, now.timeIntervalSince(last))
+            if petted {
+                let dt = min(Self.maxTickGap, gap)
+                if countingSince == nil { countingSince = last }
+                pettedSeconds += dt
+                // A nap with a hand on the sensor is time without petting.
+                idle += gap - dt
+                guess(dt)
+            } else {
+                idle += gap
+            }
         }
 
         guard pettedSeconds >= 1 else { return }
@@ -101,15 +111,32 @@ public final class XPReporter: ObservableObject {
         }
     }
 
-    /// Live XP for `dt` petted seconds, at the server's rate for the streak.
+    /// The streak the next report will count towards: the one from the last
+    /// report, unless there's been a break since.
+    private var streakSoFar: TimeInterval {
+        idle >= Self.streakGap ? 0 : streak
+    }
+
+    /// Live XP for the `dt` petted seconds just counted, at the server's rate
+    /// for where they fall in the streak.
     private func guess(_ dt: TimeInterval) {
         guard guessing, !petIDs().isEmpty else { return }
-        let factor = streak <= Self.fullUntil ? 1 : streak <= Self.halfUntil ? 0.5 : 0.25
-        guessed += dt * factor
+        let end = streakSoFar + pettedSeconds
+        let xp = Self.xp(from: end - dt, to: end)
+        guessed += xp
         liveXP = guessed + guessedInFlight
         let before = Int(earned)
-        earned += dt * factor
+        earned += xp
         if Int(earned) > before { onGain?(Int(earned) - before) }
+    }
+
+    /// The server's XP for streak seconds `start` to `end`: 1 per second up
+    /// to `fullUntil`, 0.5 up to `halfUntil`, 0.25 beyond.
+    static func xp(from start: TimeInterval, to end: TimeInterval) -> Double {
+        func overlap(_ low: TimeInterval, _ high: TimeInterval) -> TimeInterval {
+            max(0, min(end, high) - max(start, low))
+        }
+        return overlap(0, fullUntil) + 0.5 * overlap(fullUntil, halfUntil) + 0.25 * overlap(halfUntil, .infinity)
     }
 
     /// Sends the whole petted seconds so far, keeping the fraction for the
@@ -127,20 +154,31 @@ public final class XPReporter: ObservableObject {
             liveXP = guessedInFlight
             return
         }
+        // The server's streak after this report, kept in case it's refused.
+        let before = (streak: streak, idle: idle)
+        streak = streakSoFar + Double(seconds)
+        idle = 0
         guessedInFlight += guess
         sent += 1
         let number = sent
         inFlight = Task { [weak self, backend] in
-            let results = try? await backend.reportPetting(petIDs: ids, seconds: seconds)
-            self?.settle(guess, results: results, number: number, seconds: seconds)
+            let outcome: Result<[PettingResult], CloudError>
+            do {
+                outcome = .success(try await backend.reportPetting(petIDs: ids, seconds: seconds))
+            } catch {
+                outcome = .failure(CloudError.from(error))
+            }
+            self?.settle(guess, outcome, number: number, seconds: seconds, before: before)
         }
     }
 
     /// A report came back (or failed): its guess gives way to the server's
     /// number, or to nothing.
-    private func settle(_ guess: Double, results: [PettingResult]?, number: Int, seconds: Int) {
+    private func settle(_ guess: Double, _ outcome: Result<[PettingResult], CloudError>, number: Int, seconds: Int,
+                        before: (streak: TimeInterval, idle: TimeInterval)) {
         guessedInFlight = max(0, guessedInFlight - guess)
-        if let results {
+        switch outcome {
+        case .success(let results):
             // Seconds that earned nothing: the day's cap is reached.
             guessing = !(seconds >= 8 && results.allSatisfy { $0.xpGained == 0 })
             if number > shown {
@@ -148,7 +186,16 @@ public final class XPReporter: ObservableObject {
                 latest = results
                 onReport?(results)
             }
-        } else {
+        case .failure(.tooSoon):
+            // Counted nothing and the server's clock didn't move: the seconds
+            // and their guess wait for the next report.
+            pettedSeconds += Double(seconds)
+            guessed += guess
+            if number == sent {
+                streak = before.streak
+                idle = before.idle + idle
+            }
+        case .failure:
             // Offline, or refused: this petting earns nothing.
             guessing = false
         }
@@ -162,7 +209,7 @@ public final class XPReporter: ObservableObject {
         countingSince = nil
         lastTick = nil
         streak = 0
-        lastPetted = nil
+        idle = .infinity
         guessed = 0
         guessedInFlight = 0
         guessing = true

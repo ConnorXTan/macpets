@@ -16,7 +16,7 @@ import Foundation
 public final class PetSync: ObservableObject {
     /// What a pet still owes the server.
     public enum Change: String, Codable {
-        /// Upload the picture and add the row.
+        /// Add the row, then upload the picture.
         case create
         /// Send the name.
         case update
@@ -233,10 +233,13 @@ public final class PetSync: ObservableObject {
         case .create:
             // Gone from this Mac since: its delete is queued behind this.
             guard let pet = store.pet(id), let png = picture(for: id) else { return }
-            try await backend.uploadPicture(png, to: path)
+            // The row first: the bucket only takes a picture for a pet that's
+            // already there, at its image_path. A retry after a failed upload
+            // finds the row and updates it instead.
             let row = PetRow(id: id, ownerID: owner, name: Self.serverName(pet.name), species: pet.species,
                              isCutout: pet.isCutout, imagePath: path)
             try await backend.insertPet(row)
+            try await backend.uploadPicture(png, to: path)
             if !pets.contains(where: { $0.id == id }) {
                 pets.append(ServerPet(id: id, kind: .photo, name: row.name, species: row.species,
                                       isCutout: row.isCutout, imagePath: path))
@@ -253,10 +256,26 @@ public final class PetSync: ObservableObject {
         }
     }
 
-    /// The server keeps names to 40 characters.
+    /// The name as the server takes it: at most 40 characters, none of the
+    /// control, zero-width or bidi characters it refuses (`pets_name_clean`),
+    /// no spaces at either end, and never empty.
     static func serverName(_ name: String) -> String {
-        String(name.prefix(40))
+        let kept = String(String.UnicodeScalarView(name.unicodeScalars.filter { !refusedInNames.contains($0) }))
+        let trimmed = kept.trimmingCharacters(in: .whitespacesAndNewlines)
+        let short = String(trimmed.prefix(40)).trimmingCharacters(in: .whitespacesAndNewlines)
+        return short.isEmpty ? "Pet" : short
     }
+
+    /// The characters `pets_name_clean` refuses. ZWJ (U+200D) isn't one:
+    /// emoji like the black cat are built with it.
+    static let refusedInNames: Set<Unicode.Scalar> = {
+        let ranges: [ClosedRange<UInt32>] = [
+            0x01...0x1F, 0x7F...0x9F, 0xAD...0xAD, 0x61C...0x61C, 0x180E...0x180E,
+            0x200B...0x200C, 0x200E...0x200F, 0x2028...0x202E, 0x2060...0x2064,
+            0x2066...0x2069, 0xFEFF...0xFEFF,
+        ]
+        return Set(ranges.flatMap { $0 }.compactMap(Unicode.Scalar.init))
+    }()
 
     /// The pet's `image.png`, shrunk if it's over the bucket's limit (only
     /// pets imported before pictures were capped at `PetCutout.maxSide`).

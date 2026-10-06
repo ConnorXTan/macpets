@@ -2,8 +2,9 @@ import Foundation
 import Supabase
 
 /// The real server: Supabase auth (email and a 6-digit code), the
-/// `profiles` and `pets` tables, the `pets` storage bucket, and the phase 1
-/// functions `claim_username`, `report_petting` and `delete_account`.
+/// `profiles` and `pets` tables, the `pets` storage bucket, the phase 1
+/// functions `claim_username` and `report_petting`, and the
+/// `delete-account` Edge Function.
 @MainActor
 public final class SupabaseBackend: CloudBackend {
     public var onSessionEnded: (() -> Void)?
@@ -80,20 +81,16 @@ public final class SupabaseBackend: CloudBackend {
     }
 
     public func deleteAccount() async throws {
-        // delete_account drops the storage rows but not the files behind
-        // them, so the pictures go first, through the Storage API.
-        await removeAllPictures(owner: try userID())
-        try await mapped { _ = try await client.rpc("delete_account").execute() }
+        // The function removes the pictures (through the Storage API, so the
+        // files go too) and then the auth user. The token is passed by hand
+        // so it's a fresh one even if no refresh has been announced yet.
+        try await mapped {
+            let token = try await client.auth.session.accessToken
+            try await client.functions.invoke(
+                "delete-account",
+                options: FunctionInvokeOptions(method: .post, headers: ["Authorization": "Bearer \(token)"]))
+        }
         await signOut()
-    }
-
-    /// Best effort: a failure here still lets the account be deleted.
-    private func removeAllPictures(owner: UUID) async {
-        let folder = owner.uuidString.lowercased()
-        let bucket = client.storage.from("pets")
-        guard let files = try? await bucket.list(path: folder, options: SearchOptions(limit: 1000)),
-              !files.isEmpty else { return }
-        _ = try? await bucket.remove(paths: files.map { "\(folder)/\($0.name)" })
     }
 
     // MARK: Pets
@@ -206,6 +203,16 @@ public final class SupabaseBackend: CloudBackend {
             }
         case let error as StorageError:
             return .server(error.message)
+        case let error as FunctionsError:
+            switch error {
+            case .httpError(code: 401, _): return .notSignedIn
+            case .httpError(let code, let data):
+                // The function answers {"error": "<code>"}.
+                let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+                return CloudError(serverMessage: body?["error"] as? String ?? "HTTP \(code)")
+            case .relayError:
+                return .server("relay error")
+            }
         case let error as HTTPError:
             return .server("HTTP \(error.response.statusCode)")
         default:

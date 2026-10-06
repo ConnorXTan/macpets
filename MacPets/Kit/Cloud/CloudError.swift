@@ -24,6 +24,11 @@ public enum CloudError: Error, Equatable {
     case usernameReserved
     case notYourPet
     case tooManyPets
+    /// The account holds as many photo pets as it can (50).
+    case tooManySavedPets
+    /// A petting report came too soon after the last one; nothing was
+    /// counted, so its seconds can go with the next.
+    case tooSoon
     /// The row is already there (a unique key clash).
     case alreadyExists
     /// Anything else, with the server's words for the log.
@@ -42,6 +47,8 @@ public enum CloudError: Error, Equatable {
         case .usernameReserved: return "That username is reserved. Try another."
         case .notYourPet: return "That pet belongs to another account."
         case .tooManyPets: return "More pets on screen than your pet slots allow."
+        case .tooManySavedPets: return "Your account holds 50 pets at most. Delete one to add another."
+        case .tooSoon: return "Too soon since the last report. Try again in a few seconds."
         case .alreadyExists: return "That's already on your account."
         case .server: return "Something went wrong on our side. Try again in a moment."
         }
@@ -61,6 +68,8 @@ public enum CloudError: Error, Equatable {
         case "username_reserved": self = .usernameReserved
         case "not_your_pet": self = .notYourPet
         case "too_many_pets": self = .tooManyPets
+        case "too_many_saved_pets": self = .tooManySavedPets
+        case "too_soon": self = .tooSoon
         case "not_authenticated": self = .notSignedIn
         default: self = .server(serverMessage)
         }

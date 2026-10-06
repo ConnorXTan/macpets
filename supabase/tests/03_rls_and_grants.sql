@@ -1,7 +1,7 @@
 -- RLS isolation between users, column grants on pets, internal tables locked.
 begin;
 \ir _helpers.psql
-select plan(41);
+select plan(49);
 
 select tests.create_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@macpets.test');
 select tests.create_user('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@macpets.test');
@@ -30,11 +30,18 @@ select results_eq(
 );
 
 -- inserting a photo pet with your own id
-select lives_ok(
+select throws_ok(
   $$insert into public.pets (id, name, species, is_cutout, image_path)
     values ('A0000000-0000-4000-8000-000000000001', 'Biscuit', 'dog', false,
             'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA/A0000000-0000-4000-8000-000000000001.png')$$,
-  'a user can insert a photo pet with their own id and an uppercase image path'
+  '23514', null,
+  'image_path is lowercase, exactly the picture''s object name'
+);
+select lives_ok(
+  $$insert into public.pets (id, name, species, is_cutout, image_path)
+    values ('A0000000-0000-4000-8000-000000000001', 'Biscuit', 'dog', false,
+            'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/a0000000-0000-4000-8000-000000000001.png')$$,
+  'a user can insert a photo pet with their own id (any case) and its image path'
 );
 select results_eq(
   $$select owner_id, kind, xp from public.pets where id = 'a0000000-0000-4000-8000-000000000001'$$,
@@ -95,6 +102,27 @@ select throws_ok(
 select throws_ok(
   $$update public.pets set species = 'bird' where id = 'a0000000-0000-4000-8000-000000000001'$$,
   '23514', null, 'species must be cat, dog or unknown');
+select throws_ok(
+  $$update public.pets set name = U&'\202Eevil' where id = 'a0000000-0000-4000-8000-000000000001'$$,
+  '23514', null, 'no bidi overrides in names');
+select throws_ok(
+  $$update public.pets set name = U&'Bis\2066cuit' where id = 'a0000000-0000-4000-8000-000000000001'$$,
+  '23514', null, 'no bidi isolates in names');
+select throws_ok(
+  $$update public.pets set name = U&'Bis\200Bcuit' where id = 'a0000000-0000-4000-8000-000000000001'$$,
+  '23514', null, 'no zero-width spaces in names');
+select throws_ok(
+  $$update public.pets set name = E'Bis\ncuit' where id = 'a0000000-0000-4000-8000-000000000001'$$,
+  '23514', null, 'no newlines or other control characters in names');
+select throws_ok(
+  $$update public.pets set name = ' Biscuit' where id = 'a0000000-0000-4000-8000-000000000001'$$,
+  '23514', null, 'no leading or trailing spaces');
+select throws_ok(
+  $$update public.pets set name = '   ' where id = 'a0000000-0000-4000-8000-000000000001'$$,
+  '23514', null, 'a name can''t be only spaces');
+select lives_ok(
+  $$update public.pets set name = U&'Luna \+01F408\200D\2B1B' where id = 'a0000000-0000-4000-8000-000000000001'$$,
+  'emoji joined with ZWJ (the black cat) are fine');
 select throws_ok(
   $$update public.pets set image_path = 'pets/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/a0000000-0000-4000-8000-000000000001.png'
      where id = 'a0000000-0000-4000-8000-000000000001'$$,

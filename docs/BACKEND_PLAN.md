@@ -12,7 +12,8 @@ This is the contract the build agents work against; change it here first.
   leaderboards rank.
 - **Friends see each other's pets**: the cut-out picture, name, species, level
   and XP. Pictures are readable by friends only, never public.
-- Login is email + 6-digit code (no magic links, no deep-link setup).
+- Login is email + 6-digit code (no magic links, no deep-link setup). Never a
+  password: a token hook refuses any token from a password sign-in.
 - Usernames are unique, case-insensitive, 3–20 chars of `a-z 0-9 _`.
 - Coins can't be cashed out or traded between users. No random loot boxes.
 
@@ -31,7 +32,8 @@ This is the contract the build agents work against; change it here first.
 
 Every 60 s the app calls `report_petting(pet_ids uuid[], seconds int)`:
 
-- `seconds` is clamped to the server time since that user's last report (max 60).
+- `seconds` is clamped so a streak never holds more than the server time
+  since it started (max 60 per report).
 - A daily cap applies to *base* petting seconds; multipliers apply after the
   cap, so paying keeps paying off once you hit it.
 - Continuous petting has diminishing returns after a stretch (the pet gets
@@ -68,9 +70,9 @@ allow the owner and accepted friends to read, only the owner to write.
 - `send_friend_request(username)`, `respond_friend_request(id, accept)`, `remove_friend(id)`, `block_user(id)`
 - `leaderboard(scope: global|friends, kind: weekly_xp|top_pet_level, limit)`
 - `buy_item(item_id, pet_id)` → spends coins, adds the effect or slot
-- `delete_account()`
 
-Edge Functions: `create-checkout` (opens the payment page for a coin pack,
+Edge Functions: `delete-account` (removes the caller's pictures through the
+Storage API, then their auth user), `create-checkout` (opens the payment page for a coin pack,
 user ID in metadata) and `payments-webhook` (verifies the signature, writes the
 ledger row; refunds and chargebacks write a negative row).
 
@@ -105,6 +107,11 @@ get free XP or coins out of the local stack.
 - **Cloud**: project `qcbjqsiiyuqjceswbbhw` in the "Mac Pets" org (renamed from "Notch Pet"), region
   us-east-2, Free plan. The repo is linked (`supabase link`), so
   `supabase db push` ships migrations there. Push only tested migrations.
+  It doesn't ship the rest: Edge Functions go with `supabase functions
+  deploy`, and the auth settings in config.toml (token hook, confirmations,
+  code limits) with `supabase config push` or the dashboard.
+- **Local**, after pulling config or function changes: `supabase stop` then
+  `supabase start` (keeps the data) so Auth and the Edge Runtime pick them up.
 
 ## Before we start
 
@@ -132,10 +139,13 @@ client can match on them.
 - `pets`: `id uuid pk default gen_random_uuid()`,
   `owner_id uuid not null references profiles on delete cascade`,
   `kind text not null check (kind in ('default','photo'))`,
-  `name text not null` (1–40 chars), `species text not null default 'unknown'`
+  `name text not null` (1–40 chars; no control, zero-width or bidi
+  characters, no spaces at the ends), `species text not null default 'unknown'`
   (`cat` / `dog` / `unknown`), `is_cutout bool not null default true`,
-  `image_path text` (null for the default pet), `xp bigint not null default 0`,
-  `created_at`, `updated_at`.
+  `image_path text` (null for the default pet; else exactly
+  `<owner_id>/<pet_id>.png`, lowercase), `xp bigint not null default 0`,
+  `created_at`, `updated_at`. At most 50 photo pets per owner
+  (`too_many_saved_pets`).
   - Clients may insert their own `photo` pets **with their own id** (the local
     pet folder's UUID, so local and server ids match), update `name`,
     `species`, `is_cutout`, `image_path`, and delete their own `photo` pets.
@@ -145,18 +155,23 @@ client can match on them.
     `is_cutout`, `image_path`; a retried insert that hits 23505 falls back to
     an update of those columns.
 - `petting_state` (internal, no client access): `user_id pk`,
-  `last_report_at`, `streak_seconds`, `day date`, `day_base_xp int`.
-- `petting_reports` (internal audit): `user_id`, `reported_at`,
-  `seconds_claimed`, `seconds_credited`, `base_xp`.
+  `last_report_at`, `streak_seconds`, `streak_started_at`, `day date`,
+  `day_base_xp int`, `xp_fraction`.
+- `petting_reports` (internal audit, only reports that credited something):
+  `user_id`, `reported_at`, `seconds_claimed`, `seconds_credited`, `base_xp`.
 - `xp_weekly`: `user_id`, `week_start date` (Monday, UTC), `xp bigint`,
   pk `(user_id, week_start)`. Clients read their own rows.
 
-A trigger on `auth.users` insert creates the profile (no username) and the
-user's default pet: `kind 'default'`, name `Mochi`, species `cat`. In the app,
+A trigger on `auth.users` creates the profile (no username) and the user's
+default pet (`kind 'default'`, name `Mochi`, species `cat`) once the email is
+confirmed, i.e. the first code is typed in; asking for a code alone makes
+nothing. In the app,
 "no imported pet selected" (`Preferences.activePet == nil`) maps to that row.
 
 Storage: private bucket `pets`, objects at `<owner_id>/<pet_id>.png`, PNG only,
-2 MB max. Owner can read and write their own folder (phase 2 adds friends' read).
+2 MB max. Owner can read and delete in their own folder, and upload or replace
+only the picture of an existing photo pet, at exactly its `image_path` (so the
+app inserts the row, then uploads). Phase 2 adds friends' read.
 
 ### Functions
 
@@ -165,22 +180,29 @@ Storage: private bucket `pets`, objects at `<owner_id>/<pet_id>.png`, PNG only,
   client mirrors this exactly.
 - `claim_username(name text) returns profiles`: lowercases, then requires
   `^[a-z0-9_]{3,20}$` (`username_invalid`), not reserved (`username_reserved`:
-  admin, support, macpets, notchpet, mochi, …), not taken (`username_taken`). Can be
-  called again to rename.
+  admin, support, macpets, notchpet, mochi, …, and anything containing admin,
+  support, official, staff, moderator, macpet, mac_pet, notchpet or notch_pet),
+  not taken (`username_taken`). Can be called again to rename.
 - `report_petting(pet_ids uuid[], seconds int)
   returns table(pet_id uuid, xp_gained int, xp bigint, level int)`:
   - every id must be the caller's pet (`not_your_pet`) and
     `cardinality(pet_ids) <= pet_slots` (`too_many_pets`);
-  - credited = `least(seconds, 60, elapsed since last report + 2)`, or
-    `least(seconds, 60)` on the first report;
-  - streak: if the last report was under 90 s ago, `streak += credited`, else
-    `streak = credited`; content factor is 1.0 up to 600 s, 0.5 up to 1200 s,
-    0.25 beyond;
+  - a report under 5 s after the last one is refused (`too_soon`) and changes
+    nothing;
+  - streak: a new one starts when `elapsed - least(seconds, 60) >= 90` (90 s
+    without petting), else the report adds to the current one;
+  - credited = `least(seconds, 60)`, and within a streak at most
+    `time since the streak started + 3 - streak seconds so far`; the very
+    first report is clamped to the profile's age;
+  - content factor is 1.0 for streak seconds up to 600, 0.5 up to 1200, 0.25
+    beyond, a report crossing one split there; fractions carry;
   - daily cap: at most 3600 base XP per user per UTC day;
   - each listed pet gains `base × multiplier` (multiplier is 1 until phase 3),
     added to `pets.xp` and the caller's `xp_weekly` row in the same transaction.
-- `delete_account() returns void`: deletes the caller's auth user (cascades)
-  and their storage folder.
+- Edge Function `delete-account` (POST, the user's token): removes every
+  object under `pets/<uid>/` through the Storage API, then
+  `auth.admin.deleteUser` (cascades). Fails with `pictures_remaining` (and
+  deletes nothing) if a picture can't be removed.
 
 The numbers (1 XP per petted second, 60 s window, 10 min streak, 1 h daily cap,
 level curve) are first guesses; they live in one place so they can be tuned.
@@ -189,8 +211,10 @@ level curve) are first guesses; they live in one place so they can be tuned.
 
 - Login is email + 6-digit code (`signInWithOTP`, then `verifyOTP` type
   `.email`). The auth email templates show `{{ .Token }}`.
-- The app reports every 60 s, only when there were petted seconds, with the
-  ids of the pets on screen. Offline (or on error) those seconds are dropped.
+- The app reports when petting stops (at most every 10 s) and every 60 s while
+  it goes on, only when there were petted seconds, with the ids of the pets on
+  screen. Offline (or on error) those seconds are dropped; a `too_soon`
+  refusal sends them with the next report.
 - Debug builds talk to the local stack (`http://127.0.0.1:54321`). Release
   builds read `SupabaseURL` / `SupabaseKey` from Info.plist, which `make app`
   fills in: the local stack by default, the cloud project with
