@@ -20,6 +20,8 @@ struct MenuView: View {
     @AppStorage(Preferences.purrKey) private var purr = false
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
     @Environment(\.openSettings) private var openSettings
+    /// The panel this is drawn in, so opening another window can put it away.
+    @State private var panel = PanelRef()
 
     var body: some View {
         Group {
@@ -31,6 +33,7 @@ struct MenuView: View {
         }
         .frame(width: 300)
         .background(Theme.paper)
+        .background(WindowReader { panel.window = $0 })
         .tint(Theme.berry)
     }
 
@@ -156,7 +159,10 @@ struct MenuView: View {
 
     private var footer: some View {
         HStack {
-            Button("Settings") { SettingsWindow.show(openSettings) }
+            Button("Settings") {
+                MenuPanel.close(panel.window)
+                SettingsWindow.show(openSettings)
+            }
             .buttonStyle(SoftButtonStyle())
             .keyboardShortcut(",")
             Spacer()
@@ -185,7 +191,10 @@ struct MenuView: View {
             Text("Sign in to wake your pet")
                 .font(Theme.rounded(15, .semibold))
                 .foregroundStyle(Theme.ink)
-            Button("Sign In…") { SignInWindow.show(account) }
+            Button("Sign In…") {
+                MenuPanel.close(panel.window)
+                SignInWindow.show(account)
+            }
             .buttonStyle(SoftButtonStyle(prominent: true))
             Button("Quit") { NSApp.terminate(nil) }
                 .buttonStyle(.plain)
@@ -296,6 +305,63 @@ private struct Avatar: View {
 /// Mochi drawn once, small, for the panel.
 private enum DefaultPetPortrait {
     static let shared = DefaultPet.image(size: 160)
+}
+
+/// Puts the menu bar panel away when another window takes over. A panel
+/// opened from the paw doesn't close by itself when Settings opens, and
+/// there's no call to close it; pressing the paw's button again does, just
+/// like a second click, so the paw and the panel stay in step and the next
+/// click opens it as usual.
+@MainActor
+enum MenuPanel {
+    static func close(_ panel: NSWindow?) {
+        guard let panel, panel.isVisible else { return }
+        if let paw = pawButton() {
+            paw.performClick(nil)
+        } else {
+            panel.orderOut(nil)
+        }
+    }
+
+    /// The paw: the app's one status bar button.
+    static func pawButton() -> NSStatusBarButton? {
+        for window in NSApp.windows where window.className.contains("StatusBar") {
+            if let button = find(in: window.contentView) { return button }
+        }
+        return nil
+    }
+
+    private static func find(in view: NSView?) -> NSStatusBarButton? {
+        guard let view else { return nil }
+        if let button = view as? NSStatusBarButton { return button }
+        for subview in view.subviews {
+            if let button = find(in: subview) { return button }
+        }
+        return nil
+    }
+}
+
+/// Where the panel's window is kept: a reference, so finding it doesn't
+/// count as a change to the view.
+final class PanelRef {
+    weak var window: NSWindow?
+}
+
+/// Hands back the window a view is in, once it has one.
+private struct WindowReader: NSViewRepresentable {
+    let found: (NSWindow) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { [weak view] in
+            if let window = view?.window { found(window) }
+        }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        if let window = view.window { found(window) }
+    }
 }
 
 /// Opening Settings from a menu bar app with no Dock icon. `SettingsLink`
