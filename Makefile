@@ -59,7 +59,7 @@ TEST_BIN := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
 TRACES := idle tap double_tap hold walk_past drift dark office_session
 TRACE_FILES := $(patsubst %,tests/traces/%.lstrace,$(TRACES))
 
-.PHONY: all test demo traces ci clean install uninstall help app run cloud-app swift swift-test icon demo-frames
+.PHONY: all test demo traces ci clean install uninstall help app run cloud-app release swift swift-test icon demo-frames
 
 all: $(BUILD)/lightswitch
 
@@ -203,6 +203,35 @@ cloud-app:
 	cd $(BUILD)/cloud && ditto -c -k --keepParent MacPets.app MacPets.zip
 	$(MAKE) -B app
 	@echo "built $(CLOUD_APP) and $(BUILD)/cloud/MacPets.zip"
+
+# The cloud app for anyone to download: signed with the Developer ID
+# certificate and the hardened runtime, notarized by Apple and stapled, so it
+# opens without a Gatekeeper warning. build/release/MacPets.zip is the one to
+# share. Needs, once: a "Developer ID Application" certificate in the login
+# keychain (Xcode > Settings > Accounts > Manage Certificates), and notarytool
+# credentials saved under NOTARY_PROFILE:
+#   xcrun notarytool store-credentials macpets-notary --apple-id <you> --team-id <team>
+RELEASE_IDENTITY ?= $(shell security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
+NOTARY_PROFILE   ?= macpets-notary
+ENTITLEMENTS     := MacPets/MacPets.entitlements
+RELEASE_DIR      := $(BUILD)/release
+
+release:
+	@test -n "$(RELEASE_IDENTITY)" || { echo "no Developer ID Application certificate in the keychain"; exit 1; }
+	$(MAKE) -B app SUPABASE_URL=$(CLOUD_URL) SUPABASE_KEY=$(CLOUD_KEY)
+	codesign --force --options runtime --timestamp --entitlements $(ENTITLEMENTS) \
+		--sign "$(RELEASE_IDENTITY)" $(APP)
+	rm -rf $(RELEASE_DIR)
+	mkdir -p $(RELEASE_DIR)
+	ditto $(APP) $(RELEASE_DIR)/MacPets.app
+	cd $(RELEASE_DIR) && ditto -c -k --keepParent MacPets.app upload.zip
+	xcrun notarytool submit $(RELEASE_DIR)/upload.zip --keychain-profile $(NOTARY_PROFILE) --wait
+	xcrun stapler staple $(RELEASE_DIR)/MacPets.app
+	rm $(RELEASE_DIR)/upload.zip
+	cd $(RELEASE_DIR) && ditto -c -k --keepParent MacPets.app MacPets.zip
+	spctl --assess --type execute --verbose $(RELEASE_DIR)/MacPets.app
+	$(MAKE) -B app
+	@echo "notarized $(RELEASE_DIR)/MacPets.zip"
 
 # Transparent PNG frames of the real pet animation (and a few stills) for the
 # Remotion video in demo/. The "mine" clip reads your pet library, read-only.
