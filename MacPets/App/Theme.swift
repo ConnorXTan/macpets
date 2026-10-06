@@ -1,4 +1,5 @@
 import AppKit
+import PetKit
 import SwiftUI
 
 /// The Settings window's look: a warm room for the pet. Cream paper, soft
@@ -84,6 +85,63 @@ struct RoomRow<Control: View>: View {
             Spacer(minLength: 8)
             control
         }
+    }
+}
+
+/// The pet's level and its way to the next, filling live as it's petted.
+struct LevelBar: View {
+    let level: Level
+    /// The bar on a line of its own under the words, for narrow places.
+    var stacked = false
+
+    var body: some View {
+        Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        levelText
+                        Spacer(minLength: 4)
+                        xpText
+                    }
+                    bar
+                }
+            } else {
+                HStack(spacing: 8) {
+                    levelText
+                    bar
+                    xpText
+                }
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Level \(level.number), \(level.xpIntoLevel) of \(level.xpForLevel) XP")
+    }
+
+    private var levelText: some View {
+        Text("Level \(level.number)")
+            .font(Theme.rounded(12, .bold))
+            .foregroundStyle(Theme.berry)
+            .fixedSize()
+    }
+
+    private var xpText: some View {
+        Text("\(level.xpIntoLevel)/\(level.xpForLevel) XP")
+            .font(Theme.rounded(11, .medium).monospacedDigit())
+            .foregroundStyle(Theme.inkSoft)
+            .fixedSize()
+    }
+
+    private var bar: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.surface)
+                Capsule()
+                    .fill(Theme.berry)
+                    .frame(width: max(8, geo.size.width * level.progress))
+                    .animation(.easeOut(duration: 0.3), value: level.progress)
+            }
+        }
+        .frame(height: 8)
     }
 }
 

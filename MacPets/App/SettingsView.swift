@@ -113,36 +113,6 @@ private struct PetHero: View {
     }
 }
 
-/// The pet's level and its way to the next, filling live as it's petted.
-private struct LevelBar: View {
-    let level: Level
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Text("Level \(level.number)")
-                .font(Theme.rounded(12, .bold))
-                .foregroundStyle(Theme.berry)
-                .fixedSize()
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.surface)
-                    Capsule()
-                        .fill(Theme.berry)
-                        .frame(width: max(8, geo.size.width * level.progress))
-                        .animation(.easeOut(duration: 0.3), value: level.progress)
-                }
-            }
-            .frame(height: 8)
-            Text("\(level.xpIntoLevel)/\(level.xpForLevel) XP")
-                .font(Theme.rounded(11, .medium).monospacedDigit())
-                .foregroundStyle(Theme.inkSoft)
-                .fixedSize()
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Level \(level.number), \(level.xpIntoLevel) of \(level.xpForLevel) XP")
-    }
-}
-
 private struct TabPills: View {
     @Binding var selection: SettingsView.Tab
     @Namespace private var pill

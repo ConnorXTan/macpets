@@ -1,9 +1,14 @@
 import PetKit
 import SwiftUI
 
-/// The menu bar extra, a glance and a few quick switches: how the pet is
-/// doing and its level, which pet is out, and the way into Settings, where
-/// everything else lives. Signed out, only the way to sign in.
+/// The menu bar panel, a glance and a few quick switches: the pet itself,
+/// alive, with its mood and level; which pet is out; showing it and its
+/// purr; and the way into Settings, where everything else lives. Signed
+/// out, only the way to sign in.
+///
+/// A panel rather than a menu: a menu rebuilds its items whenever anything
+/// it shows changes, which the sensor and the live XP do many times a
+/// second, and every rebuild drops the highlight under the pointer.
 struct MenuView: View {
     @ObservedObject var model: PetModel
     @ObservedObject var store: PetStore
@@ -16,64 +21,251 @@ struct MenuView: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        if account.state == .signedIn {
-            signedIn
-        } else {
-            Text("Sign in to wake your pet")
-            Button("Sign In…") { SignInWindow.show(account) }
-            Divider()
-            Button("Quit Mac Pets") { NSApp.terminate(nil) }
-                .keyboardShortcut("q")
+        Group {
+            if account.state == .signedIn {
+                signedIn
+            } else {
+                signedOut
+            }
         }
+        .frame(width: 300)
+        .background(Theme.paper)
+        .tint(Theme.berry)
     }
 
-    @ViewBuilder private var signedIn: some View {
-        Text("\(model.sprite.name) is \(model.moodLabel)  \(Self.hearts(model.happiness))")
-        if let level = sync.level(forActivePet: model.activePetID) {
-            Text(Self.levelLine(level))
-        }
-        if let trouble = SensorStatusText.trouble(sensor.status) {
-            Text(trouble)
-        }
-        Divider()
-        Menu("Pet") {
-            Picker("Pet", selection: Binding(get: { model.activePetID }, set: { model.choose($0) })) {
-                Text(DefaultPet.name).tag(UUID?.none)
-                ForEach(store.pets) { pet in
-                    Text(pet.name).tag(UUID?.some(pet.id))
+    // MARK: Signed in
+
+    private var signedIn: some View {
+        VStack(spacing: 0) {
+            header
+            VStack(alignment: .leading, spacing: 14) {
+                petPicker
+                VStack(alignment: .leading, spacing: 10) {
+                    SwitchRow(symbol: "eye.fill", title: "Show \(model.sprite.name)", isOn: $showPet)
+                    SwitchRow(symbol: "waveform", title: model.sprite.species == .dog ? "Happy sounds" : "Purr",
+                              isOn: $purr)
+                    if !petPosition.isEmpty {
+                        HStack(spacing: 10) {
+                            Bubble(symbol: "hand.draw")
+                            Text("Wandered off")
+                                .font(Theme.rounded(13, .medium)).foregroundStyle(Theme.ink)
+                            Spacer()
+                            Button("Bring back") { petPosition = "" }
+                                .buttonStyle(SoftButtonStyle())
+                                .controlSize(.small)
+                        }
+                    }
+                }
+                if let trouble = SensorStatusText.trouble(sensor.status) {
+                    Label(trouble, systemImage: "exclamationmark.circle.fill")
+                        .font(Theme.rounded(12, .medium))
+                        .foregroundStyle(Theme.alarm)
                 }
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
-            Divider()
-            Button(model.importing ? "Cutting Out…" : "Import a Photo…") { model.importWithPanel() }
+            .padding(16)
+            footer
+        }
+    }
+
+    /// The pet on screen, alive, with its mood and level.
+    private var header: some View {
+        HStack(spacing: 12) {
+            ZStack(alignment: .bottom) {
+                Ellipse()
+                    .fill(Theme.ink.opacity(0.10))
+                    .frame(width: 52, height: 8)
+                PetView(model: model, petHeight: 58)
+            }
+            .frame(width: 86, height: 74)
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(model.sprite.name)
+                    .font(Theme.rounded(18, .bold))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                HStack(spacing: 2) {
+                    let filled = Int((model.happiness * 5).rounded())
+                    ForEach(0..<5, id: \.self) { i in
+                        Image(systemName: i < filled ? "heart.fill" : "heart")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Theme.berry)
+                    }
+                    Text(model.moodLabel)
+                        .font(Theme.rounded(12, .medium))
+                        .foregroundStyle(Theme.inkSoft)
+                        .lineLimit(1)
+                        .padding(.leading, 5)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(model.sprite.name) is \(model.moodLabel)")
+                if let level = sync.level(forActivePet: model.activePetID) {
+                    LevelBar(level: level, stacked: true)
+                        .padding(.top, 2)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+        .background(LinearGradient(colors: [Theme.wash, Theme.paper], startPoint: .top, endPoint: .bottom))
+    }
+
+    /// Which pet is out: a row of little portraits, and one to add.
+    private var petPicker: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 10) {
+                Avatar(image: DefaultPetPortrait.shared, name: DefaultPet.name,
+                       selected: model.activePetID == nil) { model.choose(nil) }
+                ForEach(store.pets) { pet in
+                    Avatar(image: store.image(for: pet.id), name: pet.name,
+                           selected: model.activePetID == pet.id) { model.choose(pet.id) }
+                }
+                Button {
+                    model.importWithPanel()
+                } label: {
+                    VStack(spacing: 4) {
+                        ZStack {
+                            Circle().strokeBorder(Theme.inkSoft.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                            if model.importing {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "plus").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.berry)
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        Text("Add").font(Theme.rounded(11, .medium)).foregroundStyle(Theme.inkSoft)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 .disabled(model.importing)
+                .help("Import a photo of your pet")
+                .accessibilityLabel("Add a pet from a photo")
+            }
+            .padding(.vertical, 2)
         }
-        Toggle("Show Pet", isOn: $showPet)
-        Toggle(model.sprite.species == .dog ? "Sounds" : "Purr", isOn: $purr)
-        if !petPosition.isEmpty {
-            Button("Back Under the Notch") { petPosition = "" }
-        }
-        Divider()
-        Button("Settings…") { SettingsWindow.show(openSettings) }
+        .scrollIndicators(.never)
+    }
+
+    private var footer: some View {
+        HStack {
+            Button("Settings") { SettingsWindow.show(openSettings) }
+            .buttonStyle(SoftButtonStyle())
             .keyboardShortcut(",")
-        Button("Quit Mac Pets") { NSApp.terminate(nil) }
-            .keyboardShortcut("q")
+            Spacer()
+            Button("Quit") { NSApp.terminate(nil) }
+                .buttonStyle(.plain)
+                .font(Theme.rounded(13, .semibold))
+                .foregroundStyle(Theme.inkSoft)
+                .keyboardShortcut("q")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 
-    /// "Level 3  ▰▰▰▰▰▱▱▱▱▱  150/300 XP": the level, and a bar of the way
-    /// through it.
-    static func levelLine(_ level: Level) -> String {
-        let filled = min(9, Int((level.progress * 10).rounded(.down)))
-        let bar = String(repeating: "▰", count: filled) + String(repeating: "▱", count: 10 - filled)
-        return "Level \(level.number)  \(bar)  \(level.xpIntoLevel)/\(level.xpForLevel) XP"
-    }
+    // MARK: Signed out
 
-    /// Five hearts, filled to the nearest half.
-    static func hearts(_ happiness: Double) -> String {
-        let filled = Int((happiness * 5).rounded())
-        return String(repeating: "♥", count: filled) + String(repeating: "♡", count: 5 - filled)
+    private var signedOut: some View {
+        VStack(spacing: 12) {
+            if let mochi = DefaultPetPortrait.shared {
+                Image(decorative: mochi, scale: 1)
+                    .resizable().interpolation(.high).scaledToFit()
+                    .frame(height: 64)
+                    .saturation(0.2)
+                    .opacity(0.8)
+            }
+            Text("Sign in to wake your pet")
+                .font(Theme.rounded(15, .semibold))
+                .foregroundStyle(Theme.ink)
+            Button("Sign In…") { SignInWindow.show(account) }
+            .buttonStyle(SoftButtonStyle(prominent: true))
+            Button("Quit") { NSApp.terminate(nil) }
+                .buttonStyle(.plain)
+                .font(Theme.rounded(12, .semibold))
+                .foregroundStyle(Theme.inkSoft)
+                .keyboardShortcut("q")
+        }
+        .padding(.vertical, 22)
+        .frame(maxWidth: .infinity)
     }
+}
+
+/// A switch in the panel: a symbol in a peach bubble, a label, a small switch.
+private struct SwitchRow: View {
+    let symbol: String
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Bubble(symbol: symbol)
+            Text(title).font(Theme.rounded(13, .medium)).foregroundStyle(Theme.ink)
+            Spacer(minLength: 8)
+            Toggle(title, isOn: $isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// A row's symbol in a small peach bubble.
+private struct Bubble: View {
+    let symbol: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Theme.berry)
+            .frame(width: 26, height: 26)
+            .background(Theme.wash, in: Circle())
+    }
+}
+
+/// A pet's portrait to pick: round, on peach, ringed in berry when it's out.
+private struct Avatar: View {
+    let image: CGImage?
+    let name: String
+    let selected: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            VStack(spacing: 4) {
+                ZStack {
+                    Circle().fill(Theme.wash)
+                    if let image {
+                        Image(decorative: image, scale: 1)
+                            .resizable().interpolation(.high).scaledToFit()
+                            .padding(5)
+                    }
+                }
+                .frame(width: 44, height: 44)
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(selected ? Theme.berry : Color.clear, lineWidth: 2))
+                .padding(2)
+                .overlay(Circle().strokeBorder(selected ? Theme.berry.opacity(0.25) : Color.clear, lineWidth: 2))
+                Text(name)
+                    .font(Theme.rounded(11, selected ? .semibold : .medium))
+                    .foregroundStyle(selected ? Theme.ink : Theme.inkSoft)
+                    .lineLimit(1)
+                    .frame(maxWidth: 56)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .animation(.easeOut(duration: 0.15), value: selected)
+        .accessibilityLabel(selected ? "\(name), out now" : name)
+    }
+}
+
+/// Mochi drawn once, small, for the panel.
+private enum DefaultPetPortrait {
+    static let shared = DefaultPet.image(size: 160)
 }
 
 /// Opening Settings from a menu bar app with no Dock icon. `SettingsLink`

@@ -16,6 +16,7 @@ struct MacPetsApp: App {
             MenuView(model: delegate.model, store: delegate.model.store, sensor: delegate.model.sensor,
                      account: delegate.cloud.account, sync: delegate.cloud.sync)
         }
+        .menuBarExtraStyle(.window)
         Settings {
             SettingsView(model: delegate.model, account: delegate.cloud.account, sync: delegate.cloud.sync)
         }
