@@ -9,9 +9,10 @@ import Foundation
 ///
 /// Imports, renames and deletes are queued per pet and sent in the
 /// background; offline, the queue waits (on disk) for `retry`. Only names,
-/// pictures and the like travel this way, never XP. On signing in, any local
-/// pet the server doesn't have yet is uploaded: on the first sign-in, that
-/// is every one.
+/// pictures and the like travel this way, never XP. On signing in, the
+/// account's local pets the server doesn't have yet are uploaded, along with
+/// pets from before accounts, which become the first account's. Pets of
+/// another account on this Mac stay out of it (`PetStore.owner`).
 @MainActor
 public final class PetSync: ObservableObject {
     /// What a pet still owes the server.
@@ -137,6 +138,10 @@ public final class PetSync: ObservableObject {
             return
         }
         let known = Set(pets.map(\.id))
+        // This account's from now on: pets from before accounts, and ones
+        // the server already holds for it.
+        let claimed = store.allPets.filter { $0.owners.isEmpty || known.contains($0.id) }.map(\.id)
+        try? store.claim(claimed, for: owner)
         for pet in store.pets where !known.contains(pet.id) && pending[pet.id] == nil {
             enqueue(.create, for: pet.id)
         }

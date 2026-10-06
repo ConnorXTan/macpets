@@ -67,6 +67,48 @@ final class PetSyncTests: XCTestCase {
                        "c495a4e8-606d-439f-bd89-7c3ecc05da2f/0a1b2c3d-4e5f-4061-8293-a4b5c6d7e8f9.png")
     }
 
+    // MARK: Accounts on one Mac
+
+    var inserts: Int {
+        backend.calls.filter { if case .insert = $0 { return true } else { return false } }.count
+    }
+
+    func testANewAccountOnThisMacGetsOnlyMochi() async throws {
+        // Louie is from before accounts: the first account to sign in takes him.
+        let louie = try addLocalPet("Louie")
+        store.owner = owner
+        await sync.start(owner: owner)
+        XCTAssertNotNil(backend.uploads[path(louie.id)])
+        XCTAssertEqual(store.pet(louie.id)?.owners, [owner])
+
+        // Someone new signs in on this Mac: Mochi only, and nothing of Louie goes up.
+        sync.stop()
+        let newcomer = MockBackend()
+        newcomer.serverPets = [ServerPet(id: UUID(), kind: .default, name: "Mochi", species: .cat)]
+        let theirs = PetSync(backend: newcomer, store: store, defaults: defaults)
+        store.owner = newcomer.userID
+        await theirs.start(owner: newcomer.userID)
+        XCTAssertEqual(store.pets, [])
+        XCTAssertEqual(theirs.pets.map(\.name), ["Mochi"])
+        XCTAssertFalse(newcomer.calls.contains { if case .insert = $0 { return true } else { return false } })
+        XCTAssertEqual(store.allPets.first?.owners, [owner], "Louie is still the first account's")
+    }
+
+    func testPetsTheServerAlreadyHasAreTheAccounts() async throws {
+        // Louie belongs to another account on this Mac, but this account's
+        // server has him too (the same Mac signed in to both).
+        let louie = try addLocalPet("Louie")
+        let other = UUID()
+        try store.claim([louie.id], for: other)
+        backend.serverPets.append(ServerPet(id: louie.id, kind: .photo, name: "Louie", imagePath: path(louie.id),
+                                            xp: 3884))
+        store.owner = owner
+        XCTAssertNil(store.pet(louie.id))
+        await sync.start(owner: owner)
+        XCTAssertEqual(store.pet(louie.id)?.owners, [other, owner])
+        XCTAssertEqual(inserts, 0, "already there")
+    }
+
     // MARK: First sign-in
 
     func testFirstSignInUploadsEveryLocalPet() async throws {

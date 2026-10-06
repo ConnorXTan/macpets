@@ -17,14 +17,19 @@ public struct Pet: Codable, Equatable, Identifiable, LibraryItem {
     /// when the whole photo was kept (drawn in a rounded frame instead).
     public var isCutout: Bool
     public var species: Species
+    /// The accounts on this Mac the pet belongs to. Empty for a pet from
+    /// before accounts, which the next account to sign in takes; another
+    /// account signing in on this Mac never sees it.
+    public var owners: Set<UUID>
 
     public init(id: UUID = UUID(), name: String, created: Date = Date(), isCutout: Bool,
-                species: Species = .unknown) {
+                species: Species = .unknown, owners: Set<UUID> = []) {
         self.id = id
         self.name = name
         self.created = created
         self.isCutout = isCutout
         self.species = species
+        self.owners = owners
     }
 
     public init(from decoder: Decoder) throws {
@@ -33,19 +38,32 @@ public struct Pet: Codable, Equatable, Identifiable, LibraryItem {
         name = try c.decode(String.self, forKey: .name)
         created = try c.decode(Date.self, forKey: .created)
         isCutout = try c.decode(Bool.self, forKey: .isCutout)
-        // Older pet.json files have no species.
+        // Older pet.json files have no species, and none have owners.
         species = try c.decodeIfPresent(Species.self, forKey: .species) ?? .unknown
+        owners = try c.decodeIfPresent(Set<UUID>.self, forKey: .owners) ?? []
     }
 }
 
 /// The pet library: one folder per pet under `directory`, each holding
 /// `pet.json` and `image.png`. The folder is the source of truth; `pets` is
 /// reloaded from it, so a pet deleted in Finder just disappears.
+///
+/// Pets belong to accounts. With `owner` set (someone is signed in), `pets`
+/// holds only that account's pets and any not yet claimed, so an account
+/// made on this Mac starts with Mochi alone, not the last account's pets.
 @MainActor
 public final class PetStore: ObservableObject {
     public typealias Error = LibraryError
 
+    /// The pets the signed-in account sees, oldest first.
     @Published public private(set) var pets: [Pet] = []
+    /// Every pet on this Mac, whoever it belongs to.
+    public private(set) var allPets: [Pet] = []
+
+    /// The signed-in account. Nil (nobody signed in) shows every pet.
+    public var owner: UUID? {
+        didSet { if owner != oldValue { reload() } }
+    }
 
     public var directory: URL { files.directory }
     private let files: LibraryFolder
@@ -77,16 +95,32 @@ public final class PetStore: ObservableObject {
     /// `image.png` are skipped, not deleted.
     public func reload() {
         images = [:]
-        pets = files.load()
+        allPets = files.load()
+        pets = allPets.filter { pet in
+            guard let owner else { return true }
+            return pet.owners.isEmpty || pet.owners.contains(owner)
+        }
     }
 
-    /// Saves a new pet and returns it.
+    /// Saves a new pet, the signed-in account's, and returns it.
     @discardableResult
     public func add(image: CGImage, name: String, isCutout: Bool, species: Species = .unknown) throws -> Pet {
-        let pet = Pet(name: name, isCutout: isCutout, species: species)
+        let pet = Pet(name: name, isCutout: isCutout, species: species, owners: owner.map { [$0] } ?? [])
         try files.add(pet, image: image)
         reload()
         return pet
+    }
+
+    /// Makes the pets `ids` (any on this Mac) belong to `account` too.
+    public func claim(_ ids: some Sequence<UUID>, for account: UUID) throws {
+        let ids = Set(ids)
+        var changed = false
+        for var pet in allPets where ids.contains(pet.id) && !pet.owners.contains(account) {
+            pet.owners.insert(account)
+            try files.write(pet)
+            changed = true
+        }
+        if changed { reload() }
     }
 
     public func rename(_ id: UUID, to name: String) throws {
@@ -95,8 +129,15 @@ public final class PetStore: ObservableObject {
         reload()
     }
 
+    /// Deletes the pet, or, when another account on this Mac has it too,
+    /// only takes it away from the signed-in one.
     public func delete(_ id: UUID) throws {
-        try files.delete(id)
+        if let owner, var pet = pet(id), pet.owners.subtracting([owner]).count > 0 {
+            pet.owners.remove(owner)
+            try files.write(pet)
+        } else {
+            try files.delete(id)
+        }
         reload()
     }
 

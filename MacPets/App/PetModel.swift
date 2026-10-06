@@ -305,6 +305,12 @@ final class PetModel: ObservableObject {
         }
     }
 
+    /// Someone else signed in: the pet on screen may not be theirs, in which
+    /// case Mochi comes out (the choice is kept for when its owner is back).
+    func accountChanged() {
+        loadSprite()
+    }
+
     private func loadSprite() {
         if let pet = store.pet(Preferences.activePet), let image = store.image(for: pet.id) {
             sprite = Sprite(image: image, isCutout: pet.isCutout, name: pet.name, species: pet.species)

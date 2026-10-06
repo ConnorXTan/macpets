@@ -38,6 +38,51 @@ final class PetStoreTests: XCTestCase {
         XCTAssertThrowsError(try store.delete(pet.id))
     }
 
+    func testPetsBelongToAccounts() throws {
+        let store = PetStore(directory: dir)
+        let image = try XCTUnwrap(DefaultPet.image(size: 80))
+        let louie = try store.add(image: image, name: "Louie", isCutout: true)
+        XCTAssertEqual(louie.owners, [], "from before accounts")
+        let connor = UUID(), newcomer = UUID()
+
+        store.owner = connor
+        XCTAssertEqual(store.pets.map(\.name), ["Louie"], "unclaimed pets show for anyone")
+        try store.claim([louie.id], for: connor)
+        let biscuit = try store.add(image: image, name: "Biscuit", isCutout: true)
+        XCTAssertEqual(biscuit.owners, [connor], "a new pet is the signed-in account's")
+
+        store.owner = newcomer
+        XCTAssertEqual(store.pets, [], "an account new to this Mac starts with none of them")
+        XCTAssertNil(store.pet(louie.id))
+        _ = try store.add(image: image, name: "Rex", isCutout: true)
+        XCTAssertEqual(store.pets.map(\.name), ["Rex"])
+
+        store.owner = connor
+        XCTAssertEqual(store.pets.map(\.name), ["Louie", "Biscuit"])
+        XCTAssertEqual(PetStore(directory: dir).allPets.count, 3)
+        XCTAssertEqual(PetStore(directory: dir).allPets.first { $0.id == louie.id }?.owners, [connor],
+                       "owners are saved in pet.json")
+
+        store.owner = nil
+        XCTAssertEqual(store.pets.count, 3, "nobody signed in: every pet")
+    }
+
+    func testDeletingASharedPetOnlyLetsGoOfIt() throws {
+        let store = PetStore(directory: dir)
+        let a = UUID(), b = UUID()
+        store.owner = a
+        let louie = try store.add(image: XCTUnwrap(DefaultPet.image(size: 80)), name: "Louie", isCutout: true)
+        try store.claim([louie.id], for: b)
+
+        try store.delete(louie.id)
+        XCTAssertNil(store.pet(louie.id), "gone for the account that deleted it")
+        store.owner = b
+        XCTAssertEqual(store.pet(louie.id)?.owners, [b], "still the other account's")
+        try store.delete(louie.id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.folder(for: louie.id).path),
+                       "deleted for good once nobody has it")
+    }
+
     func testPetsAreOrderedByCreationAndBrokenFoldersSkipped() throws {
         let store = PetStore(directory: dir)
         let image = try XCTUnwrap(DefaultPet.image(size: 60))

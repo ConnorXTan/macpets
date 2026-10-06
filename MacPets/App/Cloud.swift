@@ -62,6 +62,9 @@ final class Cloud {
     private func follow(_ state: Account.State) {
         if state == .signedIn, let owner = account.session?.userID {
             SignInWindow.close()
+            // Only this account's pets from here on.
+            model.store.owner = owner
+            model.accountChanged()
             model.start()
             window?.show()
             xp.isEnabled = true
@@ -74,6 +77,7 @@ final class Cloud {
             xp.isEnabled = false
             sync.stop()
             friends.stop()
+            model.store.owner = nil
             SettingsWindow.close()
             SignInWindow.show(account)
         }
