@@ -1,7 +1,7 @@
 -- Contract signatures, security definer hardening, execute and table grants.
 begin;
 \ir _helpers.psql
-select plan(19);
+select plan(25);
 
 -- exact signatures the Swift client is built against
 select results_eq(
@@ -12,12 +12,13 @@ select results_eq(
      order by 1$$,
   $$values
     ('claim_username', 'name text', 'profiles'),
-    ('delete_account', '', 'void'),
     ('level_for_xp', 'xp bigint', 'integer'),
     ('report_petting', 'pet_ids uuid[], seconds integer',
      'TABLE(pet_id uuid, xp_gained integer, xp bigint, level integer)')$$,
   'callable functions match the contract'
 );
+select hasnt_function('public', 'delete_account',
+  'delete_account is gone: the delete-account Edge Function deletes accounts');
 
 -- every security definer function pins search_path to ''
 select is(
@@ -32,7 +33,7 @@ select is(
 select results_eq(
   $$select p.proname::text collate "default" from pg_proc p
      where p.pronamespace = 'public'::regnamespace and p.prosecdef order by 1$$,
-  $$values ('claim_username'), ('delete_account'), ('handle_new_user'), ('report_petting')$$,
+  $$values ('claim_username'), ('handle_new_user'), ('report_petting')$$,
   'exactly these functions are security definer'
 );
 
@@ -58,8 +59,8 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace
        and has_function_privilege('authenticated', p.oid, 'execute')
      order by 1$$,
-  $$values ('claim_username'), ('delete_account'), ('level_for_xp'), ('report_petting')$$,
-  'authenticated can execute exactly the four RPCs'
+  $$values ('claim_username'), ('level_for_xp'), ('report_petting')$$,
+  'authenticated can execute exactly the three RPCs'
 );
 
 -- tables: anon has nothing anywhere; internal tables closed to clients
@@ -134,6 +135,34 @@ select policies_are('public', 'pets', array[
   'pets: owner can edit', 'pets: owner can delete photo pets'
 ], 'pets has exactly the four owner policies');
 select policies_are('public', 'petting_state', array[]::name[], 'petting_state has no policies');
+select policies_are('storage', 'objects', array[
+  'pets bucket: owner can read own folder',
+  'pets bucket: owner can upload a photo pet''s picture',
+  'pets bucket: owner can replace a photo pet''s picture',
+  'pets bucket: owner can delete from own folder'
+], 'storage.objects has exactly the four pets bucket policies');
+
+-- default privileges: what postgres makes in public next is closed until
+-- granted (made here, rolled back with the test)
+create table public.zz_probe (id int generated always as identity);
+create function public.zz_probe_fn() returns int language sql as 'select 1';
+create view public.zz_probe_view as select 1 as one;
+select ok(
+  not has_table_privilege('anon', 'public.zz_probe', 'select, insert, update, delete')
+  and not has_table_privilege('authenticated', 'public.zz_probe', 'select, insert, update, delete'),
+  'a new table is closed to anon and authenticated by default');
+select ok(
+  not has_table_privilege('anon', 'public.zz_probe_view', 'select')
+  and not has_table_privilege('authenticated', 'public.zz_probe_view', 'select'),
+  'so is a new view');
+select ok(
+  not has_sequence_privilege('anon', 'public.zz_probe_id_seq', 'usage, select, update')
+  and not has_sequence_privilege('authenticated', 'public.zz_probe_id_seq', 'usage, select, update'),
+  'and a new sequence');
+select ok(
+  not has_function_privilege('anon', 'public.zz_probe_fn()', 'execute')
+  and not has_function_privilege('authenticated', 'public.zz_probe_fn()', 'execute'),
+  'and a new function, which PUBLIC can''t execute either');
 
 select * from finish();
 rollback;

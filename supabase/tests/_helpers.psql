@@ -200,3 +200,6 @@ as $$
 $$;
 
 grant execute on all functions in schema tests to anon, authenticated;
+-- and the helpers a test file adds (new functions aren't executable by
+-- PUBLIC any more)
+alter default privileges in schema tests grant execute on functions to anon, authenticated;
