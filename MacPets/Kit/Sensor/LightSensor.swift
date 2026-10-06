@@ -6,32 +6,24 @@ import os
 /// Runs a `SensorEngine` on its own thread (the live read blocks to pace
 /// itself, so a dispatch queue would be the wrong tool) and forwards what
 /// matters to the main actor: a status, a lux readout for Settings, and
-/// `onCover` / `onUncover` for whatever the gesture is bound to.
-///
-/// Faults do not stop the loop. A room under `minBaselineLux` puts the
-/// engine in `.fault(message)` and the thread keeps polling, so the lux
-/// readout stays live and `restart()` can recalibrate once the light is on.
+/// `onCover` / `onUncover` when a hand arrives and leaves. Whether a hand is
+/// there is a flat line in lux (`FlatThreshold`), the same in every room:
+/// the engine only supplies readings, and nothing is calibrated.
 @MainActor
 public final class LightSensor: ObservableObject {
     public enum Status: Equatable {
         /// Not running.
         case off
-        /// Averaging the ambient baseline; do not shade the screen.
-        case calibrating
         /// Ready: covering the sensor will fire.
         case armed
         /// The hand is there.
         case covered
-        /// The detector refused to arm; the text says why.
-        case fault(String)
         /// The sensor could not be opened; the text says why.
         case unavailable(String)
     }
 
     @Published public private(set) var status: Status = .off
     @Published public private(set) var lux: Double = 0
-    @Published public private(set) var baseline: Double = 0
-    @Published public private(set) var ratio: Double = 0
     @Published public private(set) var lastEvent: SensorEngine.Event?
 
     /// Called on the main actor when the debounced cover edge fires.
@@ -39,9 +31,9 @@ public final class LightSensor: ObservableObject {
     /// Called on the main actor when the debounced release edge fires.
     public var onUncover: (() -> Void)?
 
-    /// The detector tuning the next `start()` uses. Change it with
-    /// `reconfigure(_:)`.
-    public private(set) var config: SensorEngine.Config
+    /// How the engine reads the sensor (its poll rate); its detector's
+    /// thresholds go unused.
+    public let config: SensorEngine.Config
 
     private var pendingEngine: SensorEngine?
     private var thread: Thread?
@@ -53,7 +45,6 @@ public final class LightSensor: ObservableObject {
 
     private struct Flags {
         var stop = false
-        var recalibrate = false
     }
 
     /// The live sensor, opened by `start()`.
@@ -92,7 +83,7 @@ public final class LightSensor: ObservableObject {
         }
 
         flags.withLock { $0 = Flags() }
-        status = .calibrating
+        status = .armed
         generation += 1
         let run = generation
 
@@ -120,101 +111,48 @@ public final class LightSensor: ObservableObject {
         lastEvent = nil
     }
 
-    /// A detector that starts over has no hand on it, so whoever heard the
-    /// cover edge must hear the matching release, or the pet stays petted.
+    /// A sensor that stops has no hand on it, so whoever heard the cover
+    /// edge must hear the matching release, or the pet stays petted.
     private func release() {
         guard lastEvent == .cover else { return }
         lastEvent = .uncover
         onUncover?()
     }
 
-    /// Switch to new tuning (a sensitivity change). A running sensor is
-    /// stopped and started again so the detector picks the thresholds up.
-    public func reconfigure(_ config: SensorEngine.Config) {
-        guard config != self.config else { return }
-        self.config = config
-        if thread != nil {
-            stop()
-            start()
-        }
-    }
-
-    /// Recalibrate: the way back from `.fault` once the room is lit, or a
-    /// fresh baseline after the light changed a lot. Starts if stopped.
-    public func restart() {
-        if thread == nil {
-            start()
-        } else {
-            flags.withLock { $0.recalibrate = true }
-            status = .calibrating
-            release()
-        }
-    }
-
     // MARK: The loop (sensor thread)
 
     private nonisolated func run(_ engine: SensorEngine, generation: Int) {
+        var flat = FlatThreshold()
         var lastPublishedLux = -1.0
-        var lastPublishedState: SensorEngine.State?
         var lastPublishTime = Date.distantPast
 
-        while true {
-            let flags = self.flags.withLock { f -> Flags in
-                let copy = f
-                f.recalibrate = false
-                return copy
-            }
-            if flags.stop { break }
-            if flags.recalibrate {
-                // A cover published just before the request may land after
-                // the main actor's release; follow it with the release.
-                if lastPublishedState == .covered {
-                    publish(status: .calibrating, sample: nil, event: .uncover, generation: generation)
-                }
-                engine.recalibrate()
-                lastPublishedState = nil
-            }
-
+        while !flags.withLock({ $0.stop }) {
             guard let sample = engine.step() else {
                 // Stream ended (a replay ran out, or the read failed).
-                publish(status: .off, sample: nil, event: nil, generation: generation)
+                publish(status: .off, lux: nil, event: nil, generation: generation)
                 return
             }
             if sample.lux < 0 { continue } // dropped read; nothing new to say
 
+            let event = flat.read(sample.lux)
             let now = Date()
-            let stateChanged = sample.state != lastPublishedState
             let luxMoved = lastPublishedLux < 0
                 || abs(sample.lux - lastPublishedLux) > max(1, lastPublishedLux * 0.01)
             let dueForReadout = now.timeIntervalSince(lastPublishTime) >= 0.1
+            guard event != nil || (luxMoved && dueForReadout) else { continue }
 
-            guard sample.event != nil || stateChanged || (luxMoved && dueForReadout) else { continue }
-
-            let status: Status
-            switch sample.state {
-            case .calibrating: status = .calibrating
-            case .covered: status = .covered
-            case .idle, .tapPending, .spent: status = .armed
-            case .fault: status = .fault(engine.fault ?? "sensor fault")
-            }
-            publish(status: status, sample: sample, event: sample.event, generation: generation)
-
+            publish(status: flat.covered ? .covered : .armed, lux: sample.lux, event: event, generation: generation)
             lastPublishedLux = sample.lux
-            lastPublishedState = sample.state
             lastPublishTime = now
         }
     }
 
-    private nonisolated func publish(status: Status, sample: SensorEngine.Sample?,
+    private nonisolated func publish(status: Status, lux: Double?,
                                      event: SensorEngine.Event?, generation: Int) {
         DispatchQueue.main.async { [weak self] in
             guard let self, self.generation == generation else { return }
             self.status = status
-            if let sample {
-                self.lux = sample.lux
-                self.baseline = sample.baseline
-                self.ratio = sample.ratio
-            }
+            if let lux { self.lux = lux }
             if let event {
                 self.lastEvent = event
                 switch event {

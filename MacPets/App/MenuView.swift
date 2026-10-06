@@ -304,26 +304,23 @@ enum SensorStatusText {
     static func short(_ status: LightSensor.Status) -> String {
         switch status {
         case .off: return "Hand petting off"
-        case .calibrating: return "Calibrating the light sensor…"
         case .armed: return "Cover the notch to pet"
         case .covered: return "Being petted"
-        case .fault: return "Too dark to feel your hand"
         case .unavailable: return "No light sensor"
         }
     }
 
-    /// The status, only when it needs you: a fault, no sensor, or calibrating.
+    /// The status, only when it needs you: no sensor to pet with.
     static func trouble(_ status: LightSensor.Status) -> String? {
         switch status {
-        case .calibrating, .fault, .unavailable: return short(status)
+        case .unavailable: return short(status)
         case .off, .armed, .covered: return nil
         }
     }
 
     static func detail(_ status: LightSensor.Status) -> String? {
         switch status {
-        case .fault(let why), .unavailable(let why): return why
-        case .calibrating: return "Keep your hand away from the screen for a moment."
+        case .unavailable(let why): return why
         default: return nil
         }
     }

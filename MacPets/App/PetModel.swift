@@ -78,10 +78,9 @@ final class PetModel: ObservableObject {
     private var purrPreviewUntil = Date.distantPast
     private var awakeSince = Date()
     private var lastSave = Date()
-    private var autoCalibration = AutoCalibration(now: Date())
     private var timer: Timer?
     private var defaultsObserver: NSObjectProtocol?
-    private var applied: (sensor: Bool, sensitivity: Sensitivity)?
+    private var appliedSensor: Bool?
     /// The hand preference `hand` was loaded for.
     private var appliedHand: HandChoice?
     /// Painting the chosen hand's curl stages.
@@ -93,7 +92,7 @@ final class PetModel: ObservableObject {
     init(store: PetStore? = nil, hands: HandStore? = nil) {
         self.store = store ?? PetStore()
         self.hands = hands ?? HandStore()
-        self.sensor = LightSensor(config: Preferences.sensitivity.config)
+        self.sensor = LightSensor()
         let mood = Preferences.loadMood()
         self.mood = mood
         self.happiness = mood.happiness
@@ -131,7 +130,7 @@ final class PetModel: ObservableObject {
         defaultsObserver = nil
         sensor.stop()
         presence.stop()
-        applied = nil
+        appliedSensor = nil
         handOn = false
         pointerPetting = false
         purr.stop()
@@ -142,11 +141,10 @@ final class PetModel: ObservableObject {
     /// Picks up changes made through `@AppStorage` in the menu or Settings.
     func applyPreferences() {
         if Preferences.hand != appliedHand { loadHand() }
-        let wanted = (sensor: Preferences.sensorEnabled, sensitivity: Preferences.sensitivity)
-        guard applied.map({ $0.sensor != wanted.sensor || $0.sensitivity != wanted.sensitivity }) ?? true else { return }
-        applied = wanted
-        sensor.reconfigure(wanted.sensitivity.config)
-        if wanted.sensor {
+        let wanted = Preferences.sensorEnabled
+        guard wanted != appliedSensor else { return }
+        appliedSensor = wanted
+        if wanted {
             sensor.start()
         } else {
             sensor.stop()
@@ -192,23 +190,6 @@ final class PetModel: ObservableObject {
         if now.timeIntervalSince(lastSave) > 30 {
             Preferences.save(mood)
             lastSave = now
-        }
-
-        // The sensor recalibrates itself now and then; always on.
-        if Preferences.sensorEnabled,
-           autoCalibration.check(Self.reading(sensor.status), now: now) != nil {
-            sensor.restart()
-        }
-    }
-
-    /// The sensor's status as `AutoCalibration` reads it.
-    private static func reading(_ status: LightSensor.Status) -> AutoCalibration.Reading {
-        switch status {
-        case .armed: return .armed
-        case .covered: return .covered
-        case .fault: return .fault
-        case .calibrating: return .calibrating
-        case .off, .unavailable: return .off
         }
     }
 

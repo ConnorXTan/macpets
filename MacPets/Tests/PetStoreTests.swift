@@ -155,16 +155,4 @@ final class PetStoreTests: XCTestCase {
         let result = PetCutout.make(from: photo)
         XCTAssertLessThanOrEqual(max(result.image.width, result.image.height), PetCutout.maxSide)
     }
-
-    func testSensitivityMovesTheThreshold() {
-        XCTAssertLessThan(Sensitivity.low.threshold, Sensitivity.normal.threshold)
-        XCTAssertGreaterThan(Sensitivity.high.threshold, Sensitivity.normal.threshold)
-        for level in Sensitivity.allCases {
-            let c = level.config
-            // One line: the engine's two edges a hair either side of it.
-            XCTAssertLessThan(c.coverRatio, level.threshold)
-            XCTAssertGreaterThan(c.uncoverRatio, level.threshold)
-            XCTAssertEqual(c.uncoverRatio - c.coverRatio, 2 * Sensitivity.margin, accuracy: 1e-9)
-        }
-    }
 }

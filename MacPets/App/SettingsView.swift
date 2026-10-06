@@ -273,7 +273,6 @@ private struct PettingRoom: View {
     @ObservedObject var sensor: LightSensor
     @ObservedObject var hands: HandStore
     @AppStorage(Preferences.sensorEnabledKey) private var handPetting = true
-    @AppStorage(Preferences.sensitivityKey) private var sensitivity = Sensitivity.normal.rawValue
     @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = false
     @AppStorage(Preferences.handKey) private var handPreference = ""
     @AppStorage(Preferences.purrKey) private var purr = false
@@ -284,7 +283,6 @@ private struct PettingRoom: View {
     @State private var handDropTargeted = false
     @State private var newName = ""
 
-    private var level: Sensitivity { Sensitivity(rawValue: sensitivity) ?? .normal }
     /// A dog pants rather than purrs; the sound rows follow the pet on screen.
     private var isDog: Bool { model.sprite.species == .dog }
     private let handColumns = [GridItem(.adaptive(minimum: 92), spacing: 10)]
@@ -340,31 +338,21 @@ private struct PettingRoom: View {
         }
     }
 
-    /// Under "Cover the notch": how firm a cover counts, and what the
-    /// sensor sees right now.
+    /// Under "Cover the notch": what the sensor sees right now, against the
+    /// line a pet happens under.
     private var sensorDetail: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Picker("Sensitivity", selection: $sensitivity) {
-                ForEach(Sensitivity.allCases) { Text($0.rawValue.capitalized).tag($0.rawValue) }
-            }
-            .pickerStyle(.segmented)
-            Text(caption(level))
-                .font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
+        VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 Circle().fill(statusColor).frame(width: 9, height: 9)
                 Text(SensorStatusText.short(sensor.status))
                     .font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink)
-                Spacer()
-                Button("Recalibrate") { sensor.restart() }
-                    .buttonStyle(SoftButtonStyle())
             }
-            .padding(.top, 4)
             if let detail = SensorStatusText.detail(sensor.status) {
                 Text(detail).font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
+            } else if sensor.isRunning {
+                Text("Light now \(Int(sensor.lux)) lux. Under \(Int(FlatThreshold.coverLux)) counts as a pet.")
+                    .font(Theme.rounded(12).monospacedDigit()).foregroundStyle(Theme.inkSoft)
             }
-            LightMeter(ratio: sensor.baseline > 0 ? sensor.lux / sensor.baseline : 0,
-                       threshold: (sensor.config.coverRatio + sensor.config.uncoverRatio) / 2,
-                       petting: sensor.status == .covered, active: sensor.isRunning)
         }
         .padding(.leading, 42)
     }
@@ -425,20 +413,11 @@ private struct PettingRoom: View {
         .fixedSize()
     }
 
-    private func caption(_ level: Sensitivity) -> String {
-        switch level {
-        case .low: return "Needs a firm, full cover. Best in a room with moving shadows."
-        case .normal: return "A cupped hand over the notch."
-        case .high: return "Even a passing shadow counts."
-        }
-    }
-
     private var statusColor: Color {
         switch sensor.status {
         case .armed: return Theme.mint
         case .covered: return Theme.berry
-        case .calibrating: return Theme.honey
-        case .fault, .unavailable: return Theme.alarm
+        case .unavailable: return Theme.alarm
         case .off: return Theme.inkSoft
         }
     }
@@ -636,48 +615,5 @@ private struct AccountRoom: View {
             Text("Your username, your pets' XP and their pictures are removed from the server for good. "
                 + "Pets on this Mac stay.")
         }
-    }
-}
-
-/// How much of the room's light reaches the sensor, with the line a hand
-/// has to push it under to count as a pet.
-/// The light against the room, and the line a pet happens below. The bar
-/// is coloured by what the sensor decided, so it turns the moment the pet
-/// does.
-private struct LightMeter: View {
-    let ratio: Double
-    let threshold: Double
-    let petting: Bool
-    let active: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            GeometryReader { geo in
-                let w = geo.size.width
-                let fill = active ? min(1, max(0, ratio)) : 0
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.wash)
-                    Capsule()
-                        .fill(petting ? Theme.berry : Theme.honey)
-                        .frame(width: max(12, w * fill))
-                        .animation(.easeOut(duration: 0.25), value: fill)
-                    Rectangle().fill(Theme.ink.opacity(0.55))
-                        .frame(width: 2, height: 18)
-                        .offset(x: w * threshold - 1)
-                }
-            }
-            .frame(height: 12)
-            GeometryReader { geo in
-                Text("pet below here")
-                    .font(Theme.rounded(10, .medium))
-                    .foregroundStyle(Theme.inkSoft)
-                    .fixedSize()
-                    .offset(x: max(0, geo.size.width * threshold - 40))
-            }
-            .frame(height: 12)
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Light at \(Int(ratio * 100)) percent of the room; a pet registers below "
-            + "\(Int(threshold * 100)) percent. " + (petting ? "Petting now." : "Not petting."))
     }
 }

@@ -1,46 +1,5 @@
 import Foundation
 
-/// How hard you have to shade the sensor before it counts as a hand.
-public enum Sensitivity: String, CaseIterable, Identifiable {
-    case low
-    case normal
-    case high
-
-    public var id: String { rawValue }
-
-    public var label: String {
-        switch self {
-        case .low: return "Low (a firm cover)"
-        case .normal: return "Normal"
-        case .high: return "High (a shadow is enough)"
-        }
-    }
-
-    /// The one line: with the light below this share of the room, a hand
-    /// is on the pet; above it, it is not.
-    public var threshold: Double {
-        switch self {
-        case .low: return 0.35
-        case .normal: return 0.50
-        case .high: return 0.70
-        }
-    }
-
-    /// The engine insists on separate cover and release edges, so they sit
-    /// a hair either side of `threshold`. With its three-sample debounce
-    /// that is enough to keep light resting on the line from flickering.
-    public static let margin = 0.01
-
-    /// The detector's tuning for this level: the engine's defaults, with
-    /// both edges pinned to `threshold`.
-    public var config: SensorEngine.Config {
-        var c = SensorEngine.Config.default
-        c.coverRatio = threshold - Self.margin
-        c.uncoverRatio = threshold + Self.margin
-        return c
-    }
-}
-
 /// Which cat's purr plays: each is a recording, looped.
 public enum PurrSound: String, CaseIterable, Identifiable {
     case sgerbic
@@ -92,7 +51,6 @@ extension Species {
 public enum Preferences {
     public static let showPetKey = "showPet"
     public static let sensorEnabledKey = "sensorEnabled"
-    public static let sensitivityKey = "sensitivity"
     public static let purrKey = "purr"
     public static let purrVolumeKey = "purrVolume"
     public static let purrSoundKey = "purrSound"
@@ -115,7 +73,6 @@ public enum Preferences {
         defaults.register(defaults: [
             showPetKey: true,
             sensorEnabledKey: true,
-            sensitivityKey: Sensitivity.normal.rawValue,
             purrKey: false,
             purrVolumeKey: 0.5,
             purrSoundKey: PurrSound.sgerbic.rawValue,
@@ -149,10 +106,6 @@ public enum Preferences {
     }
     public static var pointerPetting: Bool { UserDefaults.standard.bool(forKey: pointerPettingKey) }
     public static var still: Bool { UserDefaults.standard.bool(forKey: stillKey) }
-
-    public static var sensitivity: Sensitivity {
-        Sensitivity(rawValue: UserDefaults.standard.string(forKey: sensitivityKey) ?? "") ?? .normal
-    }
 
     public static var petHeight: Double {
         let h = UserDefaults.standard.double(forKey: petHeightKey)
