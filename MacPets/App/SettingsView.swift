@@ -3,21 +3,25 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Settings as the pet's own room: the pet itself, alive, across the top
-/// with its mood and level (it reacts as you pet it), then three tabs of
-/// cards on cream paper: the pet, how you pet it, and you.
+/// with its mood and level (it reacts as you pet it), then four tabs of
+/// cards on cream paper: the pet, how you pet it, your friends, and you.
 struct SettingsView: View {
     @ObservedObject var model: PetModel
     let account: Account
     let sync: PetSync
+    let friends: Friends
+    /// Development aid: the friend whose pets show when Friends opens.
+    var openFriend: UUID?
     @AppStorage("settingsTab") private var tab = Tab.pet
 
     enum Tab: String, CaseIterable {
-        case pet, petting, account
+        case pet, petting, friends, account
 
         var title: String {
             switch self {
             case .pet: return "Pet"
             case .petting: return "Petting"
+            case .friends: return "Friends"
             case .account: return "Account"
             }
         }
@@ -26,6 +30,7 @@ struct SettingsView: View {
             switch self {
             case .pet: return "pawprint.fill"
             case .petting: return "hand.raised.fill"
+            case .friends: return "person.2.fill"
             case .account: return "person.crop.circle.fill"
             }
         }
@@ -34,12 +39,13 @@ struct SettingsView: View {
     var body: some View {
         VStack(spacing: 16) {
             PetHero(model: model, sync: sync)
-            TabPills(selection: $tab)
+            TabPills(selection: $tab, friends: friends)
             ScrollView {
                 Group {
                     switch tab {
                     case .pet: PetRoom(model: model, store: model.store, sync: sync)
                     case .petting: PettingRoom(model: model, sensor: model.sensor, hands: model.hands)
+                    case .friends: FriendsRoom(friends: friends, account: account, open: openFriend)
                     case .account: AccountRoom(account: account)
                     }
                 }
@@ -118,6 +124,8 @@ private struct PetHero: View {
 
 private struct TabPills: View {
     @Binding var selection: SettingsView.Tab
+    /// For the count of friend requests waiting, on the Friends pill.
+    @ObservedObject var friends: Friends
     @Namespace private var pill
 
     var body: some View {
@@ -127,19 +135,30 @@ private struct TabPills: View {
                 Button {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { selection = tab }
                 } label: {
-                    Label(tab.title, systemImage: tab.symbol)
-                        .font(Theme.rounded(13, .semibold))
-                        .foregroundStyle(selected ? Theme.berry : Theme.inkSoft)
-                        .padding(.vertical, 7)
-                        .frame(maxWidth: .infinity)
-                        .background {
-                            if selected {
-                                Capsule().fill(Theme.surface)
-                                    .shadow(color: Color(red: 0.45, green: 0.25, blue: 0.15).opacity(0.12), radius: 4, y: 2)
-                                    .matchedGeometryEffect(id: "pill", in: pill)
-                            }
+                    HStack(spacing: 5) {
+                        Label(tab.title, systemImage: tab.symbol)
+                        if tab == .friends, !friends.incoming.isEmpty {
+                            Text("\(friends.incoming.count)")
+                                .font(Theme.rounded(10, .bold).monospacedDigit())
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 5)
+                                .frame(minWidth: 16, minHeight: 16)
+                                .background(Theme.berry, in: Capsule())
+                                .accessibilityLabel("\(friends.incoming.count) waiting")
                         }
-                        .contentShape(Capsule())
+                    }
+                    .font(Theme.rounded(13, .semibold))
+                    .foregroundStyle(selected ? Theme.berry : Theme.inkSoft)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        if selected {
+                            Capsule().fill(Theme.surface)
+                                .shadow(color: Color(red: 0.45, green: 0.25, blue: 0.15).opacity(0.12), radius: 4, y: 2)
+                                .matchedGeometryEffect(id: "pill", in: pill)
+                        }
+                    }
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)

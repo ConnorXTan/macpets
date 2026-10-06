@@ -18,7 +18,8 @@ struct MacPetsApp: App {
         }
         .menuBarExtraStyle(.window)
         Settings {
-            SettingsView(model: delegate.model, account: delegate.cloud.account, sync: delegate.cloud.sync)
+            SettingsView(model: delegate.model, account: delegate.cloud.account, sync: delegate.cloud.sync,
+                         friends: delegate.cloud.friends)
         }
     }
 }

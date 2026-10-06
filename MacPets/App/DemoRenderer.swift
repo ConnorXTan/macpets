@@ -251,14 +251,28 @@ enum DemoRenderer {
         defaults.set(try? JSONSerialization.data(withJSONObject: seen), forKey: "cloud.pets.\(owner.uuidString)")
         let sync = PetSync(backend: offline, store: store, defaults: defaults)
         Task { await sync.start(owner: owner) }
-        let account = Account(backend: SignedInBackend(owner: owner))
+        let backend = SignedInBackend(owner: owner)
+        let account = Account(backend: backend)
         account.restore()
+        // Made-up friends and boards (SignedInBackend's), with one friend's
+        // pets open.
+        let friends = Friends(backend: backend)
+        friends.start()
         for tab in SettingsView.Tab.allCases {
             // The argument domain is volatile: it outranks the saved tab and is never written.
             UserDefaults.standard.setVolatileDomain(["settingsTab": tab.rawValue], forName: UserDefaults.argumentDomain)
-            renderOffscreen(SettingsView(model: model, account: account, sync: sync), size: CGSize(width: 500, height: 690),
+            renderOffscreen(SettingsView(model: model, account: account, sync: sync, friends: friends,
+                                         openFriend: SignedInBackend.maya),
+                            size: CGSize(width: 500, height: 690),
                             to: stills.appendingPathComponent("settings-\(tab.rawValue).png"))
         }
+        // The rest of the Friends tab, scrolled past the board.
+        UserDefaults.standard.setVolatileDomain(["settingsTab": SettingsView.Tab.friends.rawValue],
+                                                forName: UserDefaults.argumentDomain)
+        renderOffscreen(ScrollView {
+            FriendsRoom(friends: friends, account: account, open: SignedInBackend.maya).padding(22)
+        }.background(Theme.paper), size: CGSize(width: 500, height: 1100),
+        to: stills.appendingPathComponent("friends-full.png"))
         UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)
         // The menu bar panel, sized to fit.
         // Five minutes and a second of petting, so the AFK notice shows.
@@ -295,13 +309,74 @@ enum DemoRenderer {
     }
 
     /// A server that is never reached but has a saved sign-in, so the
-    /// renders show the signed-in app.
+    /// renders show the signed-in app, and made-up friends and boards for
+    /// the Friends tab.
     private final class SignedInBackend: CloudBackend {
         let savedSession: CloudSession?
         var onSessionEnded: (() -> Void)?
 
+        static let maya = UUID(), jun = UUID()
+
         init(owner: UUID) {
             savedSession = CloudSession(userID: owner, email: "you@example.com")
+        }
+
+        func friends() async throws -> [FriendEntry] {
+            let day: TimeInterval = 86400
+            return [
+                FriendEntry(userID: Self.maya, username: "maya", status: .friend, since: Date() - 12 * day),
+                FriendEntry(userID: Self.jun, username: "junebug", status: .friend, since: Date() - 3 * day),
+                FriendEntry(userID: UUID(), username: "ola_k", status: .incoming, since: Date() - 3600),
+                FriendEntry(userID: UUID(), username: "sam", status: .outgoing, since: Date() - 2 * day),
+                FriendEntry(userID: UUID(), username: "spammy", status: .blocked, since: Date() - 20 * day),
+            ]
+        }
+
+        func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow] {
+            let me = savedSession?.userID
+            switch (board, scope) {
+            case (.weeklyXP, .friends):
+                return [BoardRow(rank: 1, userID: Self.maya, username: "maya", xp: 2410),
+                        BoardRow(rank: 2, userID: me, username: "you", isMe: true, xp: 1200),
+                        BoardRow(rank: 3, userID: Self.jun, username: "junebug", xp: 880)]
+            case (.weeklyXP, .global):
+                let names = ["purrfect", "catnap_king", "biscuit", "notchling", "whisk", "toebeans", "loaf",
+                             "zoomies", "mittens_92", "pawsome", "kneady", "tabby_cat", "floof"]
+                return names.enumerated().map { BoardRow(rank: $0 + 1, username: $1, xp: Int64(9800 - 640 * $0)) }
+                    + [BoardRow(rank: 37, userID: me, username: "you", isMe: true, xp: 1200)]
+            case (.topPet, .friends):
+                return [BoardRow(rank: 1, userID: Self.maya, username: "maya", xp: 12100, level: 12,
+                                 petID: UUID(), petName: "Biscuit"),
+                        BoardRow(rank: 2, userID: me, username: "you", isMe: true, xp: 2500, level: 6,
+                                 petID: UUID(), petName: "Mochi"),
+                        BoardRow(rank: 3, userID: Self.jun, username: "junebug", xp: 900, level: 4,
+                                 petID: UUID(), petName: "Pudding")]
+            case (.topPet, .global):
+                return [BoardRow(rank: 1, username: "purrfect", xp: 90000, level: 30),
+                        BoardRow(rank: 2, username: "maya", xp: 12100, level: 12)]
+            }
+        }
+
+        func friendPets(_ friend: UUID) async throws -> [ServerPet] {
+            [ServerPet(id: UUID(), kind: .photo, name: "Biscuit", species: .cat,
+                       imagePath: "\(friend.uuidString.lowercased())/biscuit.png", xp: 12100),
+             ServerPet(id: UUID(), kind: .default, name: "Mochi", species: .cat, xp: 640),
+             ServerPet(id: UUID(), kind: .photo, name: "Noodle", species: .dog,
+                       imagePath: "\(friend.uuidString.lowercased())/noodle.png", xp: 150)]
+        }
+
+        func downloadPicture(at path: String) async throws -> Data {
+            // Biscuit is Mochi drawn again; Noodle's picture never comes.
+            guard path.hasSuffix("biscuit.png"), let image = DefaultPet.image(size: 400) else {
+                throw CloudError.offline
+            }
+            let data = NSMutableData()
+            guard let dest = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else {
+                throw CloudError.offline
+            }
+            CGImageDestinationAddImage(dest, image, nil)
+            CGImageDestinationFinalize(dest)
+            return data as Data
         }
 
         func sendCode(to email: String) async throws { throw CloudError.offline }
@@ -317,17 +392,11 @@ enum DemoRenderer {
         func uploadPicture(_ png: Data, to path: String) async throws { throw CloudError.offline }
         func removePicture(at path: String) async throws { throw CloudError.offline }
         func reportPetting(petIDs: [UUID], seconds: Int) async throws -> [PettingResult] { throw CloudError.offline }
-        func friends() async throws -> [FriendEntry] { throw CloudError.offline }
         func sendFriendRequest(to username: String) async throws -> FriendRequestOutcome { throw CloudError.offline }
         func respondToFriendRequest(from requester: UUID, accept: Bool) async throws { throw CloudError.offline }
         func removeFriend(_ other: UUID) async throws { throw CloudError.offline }
         func block(_ other: UUID) async throws { throw CloudError.offline }
         func unblock(_ other: UUID) async throws { throw CloudError.offline }
-        func friendPets(_ friend: UUID) async throws -> [ServerPet] { throw CloudError.offline }
-        func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow] {
-            throw CloudError.offline
-        }
-        func downloadPicture(at path: String) async throws -> Data { throw CloudError.offline }
     }
 
     // MARK: Files

@@ -12,9 +12,11 @@ final class Cloud {
     let account: Account
     let sync: PetSync
     let xp: XPReporter
+    let friends: Friends
 
-    /// How often to retry what didn't get through: sync changes owed, and a
-    /// profile that couldn't be read at launch.
+    /// How often to retry what didn't get through (sync changes owed, a
+    /// profile that couldn't be read at launch) and look for new friend
+    /// requests.
     static let retryInterval: TimeInterval = 120
 
     private let model: PetModel
@@ -39,6 +41,7 @@ final class Cloud {
         self.sync = sync
         self.xp = xp
         account = Account(backend: backend)
+        friends = Friends(backend: backend)
         if config == nil { account.error = CloudError.notConfigured.message }
         live = xp.$liveXP.sink { [weak sync] in sync?.liveXP = $0 }
     }
@@ -62,12 +65,15 @@ final class Cloud {
             model.start()
             window?.show()
             xp.isEnabled = true
+            friends.start()
             Task { await sync.start(owner: owner) }
+            Task { await friends.refresh() }
         } else {
             window?.hide()
             model.stop()
             xp.isEnabled = false
             sync.stop()
+            friends.stop()
             SettingsWindow.close()
             SignInWindow.show(account)
         }
@@ -77,7 +83,11 @@ final class Cloud {
         guard account.session != nil else { return }
         Task {
             if account.needsProfile { await account.refreshProfile() }
-            if account.state == .signedIn { await sync.retry() }
+            if account.state == .signedIn {
+                await sync.retry()
+                // Keeps the count of friend requests waiting current.
+                await friends.refresh()
+            }
         }
     }
 }
