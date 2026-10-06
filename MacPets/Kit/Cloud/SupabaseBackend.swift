@@ -19,12 +19,15 @@ public final class SupabaseBackend: CloudBackend {
     init(config: CloudConfig, storage: any AuthLocalStorage) {
         client = SupabaseClient(
             supabaseURL: config.url, supabaseKey: config.key,
-            options: SupabaseClientOptions(auth: .init(
-                storage: storage,
-                // Codes, not links: nothing ever comes back through a URL.
-                flowType: .implicit,
-                emitLocalSessionAsInitialSession: true
-            ))
+            options: SupabaseClientOptions(
+                auth: .init(
+                    storage: storage,
+                    // Codes, not links: nothing ever comes back through a URL.
+                    flowType: .implicit,
+                    emitLocalSessionAsInitialSession: true
+                ),
+                global: .init(session: Self.session)
+            )
         )
         let auth = client.auth
         listening = Task { [weak self] in
@@ -37,6 +40,16 @@ public final class SupabaseBackend: CloudBackend {
     deinit {
         listening?.cancel()
     }
+
+    /// Requests with no URL cache. Storage answers a picture with an hour's
+    /// max-age, and the shared cache would keep friends' pictures on disk and
+    /// hand one out again after the friendship (and the server's yes) is gone.
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.default
+        config.urlCache = nil
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: config)
+    }()
 
     public var savedSession: CloudSession? {
         client.auth.currentSession.map { CloudSession(userID: $0.user.id, email: $0.user.email) }
