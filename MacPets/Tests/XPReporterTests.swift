@@ -114,6 +114,35 @@ final class XPReporterTests: XCTestCase {
         XCTAssertEqual(gained, 650)
     }
 
+    func testTheGuessIsSplitAtTheThresholdsLikeTheServer() {
+        XCTAssertEqual(XPReporter.xp(from: 0, to: 60), 60)
+        XCTAssertEqual(XPReporter.xp(from: 590, to: 650), 35, "10 s at 1.0, 50 s at 0.5")
+        XCTAssertEqual(XPReporter.xp(from: 1180, to: 1240), 20, "20 s at 0.5, 40 s at 0.25")
+        XCTAssertEqual(XPReporter.xp(from: 500, to: 1300), 100 + 300 + 25)
+    }
+
+    func testABreakIs90sWithoutPettingSinceTheLastReport() async {
+        await run(600, petted: true) // the last report goes at 600 s, hand still on
+        await run(50, petted: false)
+        await run(0.5, petted: true) // too short to report
+        await run(50, petted: false)
+        XCTAssertEqual(backend.reportedSeconds.count, 10, "nothing sent since the 600 s mark")
+        await run(10, petted: true)
+        // 100 s without petting since the last report: a new streak, as the
+        // server will see it, though no single pause reached 90 s.
+        XCTAssertEqual(gained, 610, "600, then 0.5 s at half, then 10 s at full")
+    }
+
+    func testAPauseAfterTheLastReportKeepsTheStreak() async {
+        await run(605, petted: true)
+        await run(92, petted: false) // the 5 s left over go out 10 s after the 600 s report
+        XCTAssertEqual(backend.reportedSeconds.last, 5)
+        await run(10, petted: true)
+        // 92 s since the petting stopped, but only 87 s since the last
+        // report: the server keeps the streak, so the half rate holds.
+        XCTAssertEqual(gained, 607, "600 + 5 s at half + 10 s at half")
+    }
+
     func testOfflinePettingStopsTheGuessUntilAReportGetsThrough() async {
         backend.failing[.report] = .offline
         await run(5, petted: true)
@@ -127,6 +156,23 @@ final class XPReporterTests: XCTestCase {
         await run(10, petted: false) // this report gets through
         await run(3, petted: true)
         XCTAssertEqual(gained, before + 3, "back online, the +1s return")
+    }
+
+    func testATooSoonReportSendsItsSecondsWithTheNext() async {
+        backend.failing[.report] = .tooSoon
+        await run(20, petted: true)
+        await run(0.1, petted: false)
+        XCTAssertEqual(backend.reportedSeconds, [20])
+        XCTAssertEqual(reporter.pettedSeconds, 20, accuracy: 0.01, "the server counted nothing: the seconds are kept")
+        XCTAssertEqual(reporter.liveXP, 20, accuracy: 0.01, "and so is the guess")
+
+        backend.failing = [:]
+        await run(10, petted: false)
+        XCTAssertEqual(backend.reportedSeconds, [20, 20], "they go with the next report, 10 s later")
+        XCTAssertEqual(backend.xp[pet], 20)
+        XCTAssertEqual(gained, 20, "the +1s aren't counted twice")
+        await run(3, petted: true)
+        XCTAssertEqual(gained, 23, "and the guess carries on")
     }
 
     func testTheDailyCapStopsTheGuess() async {
