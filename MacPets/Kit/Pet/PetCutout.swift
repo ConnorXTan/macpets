@@ -34,6 +34,20 @@ public enum PetCutout {
         public var species: Species
     }
 
+    /// Why a photo can't become a pet.
+    public enum Failure: Error, Equatable {
+        /// Vision found no cat or dog in it. Pets are cats or dogs.
+        case notACatOrDog
+
+        public var message: String {
+            switch self {
+            case .notACatOrDog:
+                return "Mac Pets couldn't find a cat or a dog in that photo. "
+                    + "Try one where your pet is clearly in view."
+            }
+        }
+    }
+
     /// A cat or dog Vision recognised: its species and bounding box
     /// (normalised, bottom-left origin, as Vision reports it).
     public struct Animal: Equatable {
@@ -41,17 +55,18 @@ public enum PetCutout {
         public var box: CGRect
     }
 
-    /// The sprite for `photo`. When Vision recognises a cat or dog, only
-    /// the foreground objects inside its box are kept, so a person holding
-    /// the pet is left behind. When Vision finds no subject the whole photo
-    /// is kept (the app draws it in a rounded frame).
-    public static func make(from photo: CGImage) -> Result {
-        let animal = detectAnimal(photo)
-        let species = animal?.species ?? .unknown
-        if let lifted = liftSubject(photo, around: animal?.box), let cropped = cropToOpaque(lifted) {
-            return Result(image: scaled(cropped, maxSide: maxSide), isCutout: true, species: species)
+    /// The sprite for `photo`, which must show a cat or a dog
+    /// (`Failure.notACatOrDog` otherwise; checked first, before the slow
+    /// cut-out). Only the foreground objects inside the animal's box are
+    /// kept, so a person holding the pet is left behind. When Vision can't
+    /// lift a subject the whole photo is kept (the app draws it in a rounded
+    /// frame).
+    public static func make(from photo: CGImage) throws -> Result {
+        guard let animal = detectAnimal(photo) else { throw Failure.notACatOrDog }
+        if let lifted = liftSubject(photo, around: animal.box), let cropped = cropToOpaque(lifted) {
+            return Result(image: scaled(cropped, maxSide: maxSide), isCutout: true, species: animal.species)
         }
-        return Result(image: scaled(photo, maxSide: maxSide), isCutout: false, species: species)
+        return Result(image: scaled(photo, maxSide: maxSide), isCutout: false, species: animal.species)
     }
 
     /// The most confident cat or dog in `photo`, or nil when there is none.

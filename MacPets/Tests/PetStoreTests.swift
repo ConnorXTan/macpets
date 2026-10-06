@@ -143,16 +143,30 @@ final class PetStoreTests: XCTestCase {
         XCTAssertEqual(PetCutout.top(of: edge, from: -1, to: 2), 0.7, accuracy: 0.03, "clamped to the picture")
     }
 
-    func testMakeAlwaysReturnsAnImage() throws {
-        // A flat photo with nothing in it: Vision may or may not lift
-        // anything, but an image always comes back and fits the cap.
+    func testAPhotoWithNoCatOrDogIsRefused() throws {
+        // A flat photo with nothing in it.
         let ctx = try XCTUnwrap(CGContext(data: nil, width: 1200, height: 900, bitsPerComponent: 8, bytesPerRow: 0,
                                           space: CGColorSpaceCreateDeviceRGB(),
                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.setFillColor(CGColor(red: 0.3, green: 0.5, blue: 0.8, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: 1200, height: 900))
         let photo = try XCTUnwrap(ctx.makeImage())
-        let result = PetCutout.make(from: photo)
+        XCTAssertThrowsError(try PetCutout.make(from: photo)) { error in
+            XCTAssertEqual(error as? PetCutout.Failure, .notACatOrDog)
+        }
+        // Mochi, drawn in code, is a cartoon, not a photo of a cat.
+        let mochi = try XCTUnwrap(DefaultPet.image(size: 800))
+        XCTAssertThrowsError(try PetCutout.make(from: mochi))
+    }
+
+    func testADogPhotoBecomesADog() throws {
+        // The dog photo the demo video uses.
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().appendingPathComponent("../../demo/assets/dog.jpg").standardized
+        let photo = try XCTUnwrap(PetCutout.load(url), "demo/assets/dog.jpg")
+        let result = try PetCutout.make(from: photo)
+        XCTAssertEqual(result.species, .dog)
+        XCTAssertTrue(result.isCutout)
         XCTAssertLessThanOrEqual(max(result.image.width, result.image.height), PetCutout.maxSide)
     }
 }

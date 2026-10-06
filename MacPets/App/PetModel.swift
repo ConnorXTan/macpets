@@ -246,7 +246,7 @@ final class PetModel: ObservableObject {
     /// Asks for a photo and imports it.
     func importWithPanel() {
         let panel = NSOpenPanel()
-        panel.title = "Choose a photo of your pet"
+        panel.title = "Choose a photo of your cat or dog"
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         NSApp.activate()
@@ -255,16 +255,26 @@ final class PetModel: ObservableObject {
     }
 
     /// Cuts the pet out of `url` off the main thread, saves it to the
-    /// library and makes it the active pet.
+    /// library and makes it the active pet. A photo with no cat or dog in
+    /// it is refused, and the owner is asked for another.
     func importPhoto(_ url: URL) {
         guard !importing else { return }
         importing = true
         importError = nil
         Task.detached(priority: .userInitiated) {
-            let made = PetCutout.load(url).map(PetCutout.make(from:))
+            let outcome: Result<PetCutout.Result, Error>? = PetCutout.load(url).map { photo in
+                Result { try PetCutout.make(from: photo) }
+            }
             await MainActor.run {
                 self.importing = false
-                guard let made else {
+                let made: PetCutout.Result
+                switch outcome {
+                case .success(let result)?:
+                    made = result
+                case .failure(let failure as PetCutout.Failure)?:
+                    self.askForAnotherPhoto(failure)
+                    return
+                default:
                     self.importError = "Couldn't read \(url.lastPathComponent) as an image."
                     return
                 }
@@ -277,6 +287,21 @@ final class PetModel: ObservableObject {
                     self.importError = "Couldn't save the pet: \(error.localizedDescription)"
                 }
             }
+        }
+    }
+
+    /// Says why the photo was refused and offers to pick another. An alert
+    /// rather than words in Settings, since the photo may have come from the
+    /// menu bar panel.
+    private func askForAnotherPhoto(_ failure: PetCutout.Failure) {
+        let alert = NSAlert()
+        alert.messageText = "That's not a cat or a dog"
+        alert.informativeText = failure.message
+        alert.addButton(withTitle: "Choose Another Photo…")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn {
+            importWithPanel()
         }
     }
 

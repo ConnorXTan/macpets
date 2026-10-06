@@ -76,12 +76,15 @@ enum DemoRenderer {
                 if let small = PetCutout.load(url, maxPixels: 1600) {
                     write(small, to: stills.appendingPathComponent("dog-photo.png"))
                 }
-                let made = PetCutout.make(from: photo)
-                print("demo: dog photo -> species \(made.species.rawValue), cut out \(made.isCutout)")
-                write(made.image, to: stills.appendingPathComponent("dog-cutout.png"))
-                dog = PetModel.Sprite(image: made.image, isCutout: made.isCutout,
-                                      name: PetStore.defaultName(for: made.species), species: made.species)
-                clips.append(Clip(name: "dog", sprite: dog!, segments: pettedAgain))
+                if let made = try? PetCutout.make(from: photo) {
+                    print("demo: dog photo -> species \(made.species.rawValue), cut out \(made.isCutout)")
+                    write(made.image, to: stills.appendingPathComponent("dog-cutout.png"))
+                    dog = PetModel.Sprite(image: made.image, isCutout: made.isCutout,
+                                          name: PetStore.defaultName(for: made.species), species: made.species)
+                    clips.append(Clip(name: "dog", sprite: dog!, segments: pettedAgain))
+                } else {
+                    print("demo: no cat or dog in \(path), skipping the dog")
+                }
             } else {
                 print("demo: can't read \(path), skipping the dog")
             }
