@@ -6,7 +6,11 @@
 -- the way the Storage API does.
 begin;
 \ir _helpers.psql
-select plan(27);
+select plan(30);
+
+-- A signed-in download, as the Storage API marks it. Friends can read
+-- pictures only this way (see the last section for the others).
+select set_config('storage.operation', 'storage.object.get_authenticated', true);
 
 -- every object in a bucket, bypassing RLS (to check what a client changed)
 create function tests.objects_as_postgres()
@@ -194,6 +198,27 @@ select tests.login_anon();
 select is_empty($$select 1 from storage.objects$$, 'anon sees no pictures');
 select throws_ok($$select private.is_friends_pet_picture('x')$$, '42501', null,
   'anon can''t reach the private helper');
+
+-- ---------------------------------------------------------------- other operations
+-- A signed URL would work without signing in and outlive the friendship;
+-- listings and the rest aren't needed. Friends only download.
+select tests.logout();
+select tests.forget('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+select tests.befriend('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+select tests.login_as('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+select set_config('storage.operation', 'storage.object.sign', true);
+select is_empty(
+  $$select 1 from storage.objects where name like 'cccccccc-%'$$,
+  'a friend can''t sign a URL to a friend''s picture');
+select set_config('storage.operation', 'storage.object.list', true);
+select is_empty(
+  $$select 1 from storage.objects where name like 'cccccccc-%'$$,
+  'nor list a friend''s folder');
+select set_config('storage.operation', '', true);
+select is_empty(
+  $$select 1 from storage.objects where name like 'cccccccc-%'$$,
+  'nor read with no operation set');
+select set_config('storage.operation', 'storage.object.get_authenticated', true);
 
 select * from finish();
 rollback;

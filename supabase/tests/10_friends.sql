@@ -166,7 +166,8 @@ select tests.request('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'ffffffff-ffff-4fff
 select lives_ok($$select public.remove_friend('ffffffff-ffff-4fff-8fff-ffffffffffff')$$,
   'A takes back a request F declined');
 select is((tests.friendship('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'ffffffff-ffff-4fff-8fff-ffffffffffff')).status,
-  null, 'a declined request can be taken back too');
+  'withdrawn', 'a declined request can be taken back too (kept, withdrawn: the decline stands)');
+select tests.forget('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'ffffffff-ffff-4fff-8fff-ffffffffffff');
 select tests.request('ffffffff-ffff-4fff-8fff-ffffffffffff', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 select tests.request('dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'declined');
 select lives_ok($$select public.remove_friend('ffffffff-ffff-4fff-8fff-ffffffffffff')$$,
@@ -193,10 +194,10 @@ select lives_ok($$select public.block_user('cccccccc-cccc-4ccc-8ccc-cccccccccccc
   'blocking someone already blocked is fine');
 select throws_ok($$select public.block_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')$$,
   'P0001', 'cant_friend_yourself', 'blocking yourself');
-select throws_ok($$select public.block_user(gen_random_uuid())$$,
-  'P0001', 'user_not_found', 'blocking nobody');
-select throws_ok($$select public.block_user(null)$$,
-  'P0001', 'user_not_found', 'blocking null');
+select lives_ok($$select public.block_user(gen_random_uuid())$$,
+  'blocking an id with no account does nothing (and doesn''t say so)');
+select lives_ok($$select public.block_user(null)$$,
+  'blocking null does nothing');
 select lives_ok($$select public.block_user('ffffffff-ffff-4fff-8fff-ffffffffffff')$$,
   'A blocks F, who asked A');
 select is((tests.friendship('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'ffffffff-ffff-4fff-8fff-ffffffffffff')).status,

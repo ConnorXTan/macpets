@@ -38,6 +38,7 @@
 --   tests.set_pet_xp(pet, xp)      set a pet's all-time XP
 --   tests.befriend(a, b)           an accepted friendship, a asked b
 --   tests.request(a, b, status)    a's request to b ('pending' by default)
+--   tests.forget(a, b)             no friendship row between a and b at all
 --   tests.friendship(a, b)         the friendships row between a and b, either
 --                                  way round
 --   tests.is_blocked(a, b)         whether a has blocked b
@@ -283,6 +284,16 @@ set search_path = ''
 as $$
   insert into public.friendships (requester, addressee, status, accepted_at)
   values (a, b, status, case when status = 'accepted' then pg_catalog.now() end);
+$$;
+
+create function tests.forget(a uuid, b uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from public.friendships f
+   where (f.requester, f.addressee) in ((a, b), (b, a));
 $$;
 
 create function tests.befriend(a uuid, b uuid)
