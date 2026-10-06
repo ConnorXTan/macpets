@@ -34,7 +34,7 @@ cd /Users/connortan/Documents/GitHub/macpets
 export PATH="$PATH:$HOME/.docker/bin" DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"  # non-login shells
 supabase start                     # local stack (Docker Desktop must be running)
 make app && pkill -x MacPets; open build/MacPets.app
-swift test                         # 189 tests (3 end-to-end ones skip without the flag below)
+swift test                         # 193 tests (3 end-to-end ones skip without the flag below)
 MACPETS_INTEGRATION=1 swift test --filter CloudIntegrationTests   # end to end vs local stack (3 tests)
 supabase test db && supabase db lint                              # 459 pgTAP checks
 MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab (Friends with made-up friends), friends-full, the menu panel, xp bursts
@@ -75,6 +75,12 @@ codes land here; no real email is sent locally).
   cut-out); otherwise an alert asks for another photo. No confidence floor
   of our own (Louie's cut-out reads as a cat at only 0.59). Pets imported
   before this (species unknown) stay.
+- **A new account starts with Mochi only.** Pets on a Mac belong to the
+  account(s) that made them (`Pet.owners` in pet.json, `PetStore.owner`);
+  another account signing in there doesn't see or upload them. Pets from
+  before this were claimed by the first account to sign in (Louie →
+  `connortesting` on the cloud; `testingaccount` adopts him locally because
+  its server already has him).
 - **No daily XP cap.** Taping the sensor and AFK petting are fine.
 - **Five-minute pets:** full XP for 5 minutes of continuous petting, then
   half until the hand lifts for 3 s; the next petting starts a fresh 5 minutes.
@@ -129,10 +135,10 @@ codes land here; no real email is sent locally).
 
 ## Next up (in the owner's likely order)
 
-1. **Cloud testing with friends.** The cloud build is
-   `build/cloud/MacPets.app` (+ `MacPets.zip` to share), made with
-   `make -B app SUPABASE_URL=https://qcbjqsiiyuqjceswbbhw.supabase.co SUPABASE_KEY=<publishable key>`
-   then copied there; `make app` alone builds the local one again. It isn't
+1. **Cloud testing with friends.** `make cloud-app` builds
+   `build/cloud/MacPets.app` (+ `MacPets.zip` to share) and then rebuilds
+   `build/MacPets.app` for the local stack. The owner currently runs the
+   cloud build, signed in as `connortesting`. It isn't
    notarized: testers use System Settings → Privacy & Security → Open
    Anyway the first time. Both builds share the bundle id and the Keychain
    session, so switching between them means signing in again. Still to do in
