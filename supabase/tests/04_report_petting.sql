@@ -1,11 +1,11 @@
 -- report_petting: clamps, the 5 s refusal, streaks and their clock budget,
--- split factors, no daily cap, errors, xp_weekly rollup, and the cheat review's
+-- five-minute pets and breaks, no daily cap, errors, xp_weekly rollup, and the cheat review's
 -- exploits. Time is controlled by writing petting_state directly
 -- (tests.set_state puts last_report_at a given interval before the clock,
 -- tests.wait moves it further back).
 begin;
 \ir _helpers.psql
-select plan(79);
+select plan(69);
 
 select tests.create_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@macpets.test');
 select tests.create_user('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@macpets.test');
@@ -105,40 +105,28 @@ select tests.set_joined('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '20.7 seconds');
 select is(tests.gain(60), 20, 'a 20 s old account''s first report gets 20');
 select tests.login_as('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 
--- ---------------------------------------------------------------- streak factors
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 540);
-select is(tests.gain(60), 60, 'streak 540 -> 600: factor 1.0');
-select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 600, 'streak_seconds is now 600');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 600);
-select is(tests.gain(60), 30, 'streak 600 -> 660: factor 0.5');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1140);
-select is(tests.gain(60), 30, 'streak 1140 -> 1200: factor 0.5');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1200);
-select is(tests.gain(60), 15, 'streak 1200 -> 1260: factor 0.25');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 590);
-select is(tests.gain(60), 35, 'a report crossing 600 is split: 10 s at 1.0 + 50 s at 0.5');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1180);
-select is(tests.gain(60), 20, 'a report crossing 1200 is split: 20 s at 0.5 + 40 s at 0.25');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 560);
-select is(tests.gain(60), 50, 'crossing at 620: 40 s at 1.0 + 20 s at 0.5');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 610);
-select is(tests.gain(25), 12, 'factor applies to the credited seconds, rounded down (25 x 0.5)');
+-- ---------------------------------------------------------------- five-minute pets
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 240);
+select is(tests.gain(60), 60, 'streak 240 -> 300: full rate for the first 5 minutes');
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 300, 'streak_seconds is now 300');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 300);
+select is(tests.gain(60), 30, 'streak 300 -> 360: half after 5 minutes');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 5000);
+select is(tests.gain(60), 30, 'still half long after: no lower rate');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 270);
+select is(tests.gain(60), 45, 'a report crossing 300 is split: 30 s at 1.0 + 30 s at 0.5');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '25 seconds', 310);
+select is(tests.gain(25), 12, 'half applies to the credited seconds, rounded down (25 x 0.5)');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).xp_fraction, 0.5::numeric, 'the half XP left over is kept for the next report');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 635, 0, (clock_timestamp() at time zone 'utc')::date, 0.5);
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '25 seconds', 335, 0, (clock_timestamp() at time zone 'utc')::date, 0.5);
 select is(tests.gain(25), 13, 'a carried half makes the next report whole (25 x 0.5 + 0.5)');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1210, 0, (clock_timestamp() at time zone 'utc')::date, 0.75);
-select is(tests.gain(5), 2, 'fractions carry past 1200 too (5 x 0.25 + 0.75)');
 
--- ---------------------------------------------------------------- breaks
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '89 seconds', 5000);
-select is(tests.gain(60), 15, 'a gap under 90 s keeps the streak going');
+-- ---------------------------------------------------------------- breaks (a lifted hand)
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '62 seconds', 5000);
+select is(tests.gain(60), 30, 'under 3 s without petting is no break: still half');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 5060, 'streak_seconds grew to 5060');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '90.5 seconds', 5000);
-select is(tests.gain(60), 15, 'claiming 60 s after a 90.5 s gap is no break: only 30.5 s without petting');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '149 seconds', 5000);
-select is(tests.gain(60), 15, 'nor is 149 s with 60 claimed (89 s without petting)');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '150 seconds', 5000);
-select is(tests.gain(60), 60, '90 s without petting resets the streak: factor 1.0 again');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '63.5 seconds', 5000);
+select is(tests.gain(60), 60, 'a 3 s lift resets: the next 5 minutes earn in full again');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 60, 'streak_seconds restarted at 60');
 select ok(
   extract(epoch from clock_timestamp() - (tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_started_at)
@@ -147,42 +135,29 @@ select ok(
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '95 seconds', 5000);
 select is(tests.gain(0), 0, 'an empty report after 95 s idle...');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 0, '...ends the streak too');
+-- petting in five-minute stretches with a 3 s lift between them keeps the full rate
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
+select is(tests.gain_every(5, 60, 63.5), 300, '60 s reports with a 3.5 s lift each time all earn in full');
 
 -- ---------------------------------------------------------------- clock budget
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
 select is(tests.gain(60), 33, '30 s into a streak: at most 30 s + the 3 s grace');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '10 seconds');
 select is(tests.gain(60), 13, '10 s since the last report, streak empty: 10 + 3 = 13');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '54.6 seconds', 300, 0,
-  (clock_timestamp() at time zone 'utc')::date, 0, '300 seconds');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '54.6 seconds', 250, 0,
+  (clock_timestamp() at time zone 'utc')::date, 0, '250 seconds');
 select is(tests.gain(60), 3, 'a streak already holding all its time gets just the grace');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '20 seconds', 100, 0,
   (clock_timestamp() at time zone 'utc')::date, 0, '400 seconds');
 select is(tests.gain(60), 60, 'time the streak didn''t use is still there (60 of the 303 left)');
 
 -- ---------------------------------------------------------------- the cheat review's exploits
--- 1. Timing breaks: 60 s every 54.6 s until the streak reaches 600, then
---    claim 60 after 90.5 s. The streak no longer resets, so the half rate holds.
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
-select tests.gain_every(11, 60, 54.6);
-select tests.wait('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 90.5);
-select is(tests.gain(60), 30, 'exploit 1: claiming 60 s after a 90.5 s pause pays half, not full');
-select ok((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds > 600, 'exploit 1: the streak carried on');
--- the simplest version: 60 s every 90.5 s
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
-select is(tests.gain_every(12, 60, 90.5), 660,
-  'exploit 1b: 60 s every 90.5 s builds a streak like anyone else (600 at 1.0, then half)');
-select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 720, 'exploit 1b: streak 720, never reset');
--- the honest way to reset: really stop for 90 s
-select tests.wait('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 150);
-select is(tests.gain(60), 60, 'a real 90 s rest (150 s gap, 60 claimed) still resets');
-
 -- 2. Clock slack: 60 s every 54.6 s used to earn 1.1x real time.
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
 -- (offset 0 keeps the volatile call from being run twice by `between`)
-select ok(g between 550 and 60 + 491 + 3,
-  'exploit 2: 60 s every 54.6 s earns real time (60 + 491.4 s, + 3 s grace), not 1.1x (600)')
-  from (select tests.gain_every(10, 60, 54.6) as g offset 0) as t;
+select tests.gain_every(10, 60, 54.6);
+select ok((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds between 550 and 60 + 491 + 3,
+  'exploit 2: 60 s every 54.6 s is credited real time (60 + 491.4 s, + 3 s grace), not 1.1x (600)');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
 select ok(tests.gain_every(10, 22, 20.1) <= 22 + 180 + 3,
   'exploit 2: 22 s every 20.1 s earns real time too, not 1.1x');
