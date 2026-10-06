@@ -65,10 +65,10 @@ codes land here; no real email is sent locally).
 - XP is refused only for pointer petting that moves like a program
   (`StrokeCheck`) and while nobody can be at the Mac: screen locked, display
   asleep, screensaver (`Presence`).
-- **Petting by hand is a flat line: under 30 lux** (`FlatThreshold`, release
-  over 40, three readings either way). No calibration, no sensitivity. A dark
+- **Petting by hand is a flat line: under 50 lux** (`FlatThreshold`, release
+  over 60, three readings either way). No calibration, no sensitivity. A dark
   room counts as petted all the time; that's accepted. Known risk: in a very
-  bright room a leaky cover may stay over 30 lux (the bright-office test trace
+  bright room a leaky cover may stay over 50 lux (the bright-office test trace
   reads ~95 under a hand); raising the number is the fix if it bites.
 - Display name "Mac Pets", code `MacPets`, ids `macpets`, bundle id
   `com.connortan.macpets`. (Apple's trademark rules frown on "Mac" in product
