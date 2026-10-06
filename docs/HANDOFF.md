@@ -9,8 +9,8 @@ contract and every decision behind it).
 A desktop pet that lives under the MacBook notch. You pet it by covering the
 notch (the ambient light sensor is there) or by stroking it with the pointer.
 Import a photo and Vision cuts your own pet out of it. It is becoming an
-online game: accounts, pet XP and levels, then friends and a weekly XP
-leaderboard (phase 2), then a paid coin store (phase 3).
+online game: accounts, pet XP and levels (phase 1), friends and leaderboards
+(phase 2, built and tested locally), then a paid coin store (phase 3).
 
 - Repo: `/Users/connortan/Documents/GitHub/macpets`, private, `ConnorXTan/macpets`.
   Was called notchpet until 2026-10-05; `LegacyData` moves old settings and pets.
@@ -19,7 +19,9 @@ leaderboard (phase 2), then a paid coin store (phase 3).
 - Backend: Supabase. Local stack in Docker for development; cloud project
   `qcbjqsiiyuqjceswbbhw` in org "Mac Pets" (us-east-2, Free plan), linked but
   **nothing deployed to it yet**.
-- `main` is at `431c246`, pushed, CI green.
+- `main` holds phase 2 (merged `10aa5d2` and the commits around it), ahead
+  of `origin/main` and **not pushed**. The phase 2 migration is applied to the
+  local stack.
 
 ## Running it
 
@@ -28,10 +30,10 @@ cd /Users/connortan/Documents/GitHub/macpets
 export PATH="$PATH:$HOME/.docker/bin" DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"  # non-login shells
 supabase start                     # local stack (Docker Desktop must be running)
 make app && pkill -x MacPets; open build/MacPets.app
-swift test                         # 165 tests
-MACPETS_INTEGRATION=1 swift test --filter CloudIntegrationTests   # end to end vs local stack
-supabase test db && supabase db lint                              # 274 pgTAP checks
-MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab, the menu panel, xp bursts
+swift test                         # 188 tests (3 end-to-end ones skip without the flag below)
+MACPETS_INTEGRATION=1 swift test --filter CloudIntegrationTests   # end to end vs local stack (3 tests)
+supabase test db && supabase db lint                              # 459 pgTAP checks
+MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab (Friends with made-up friends), friends-full, the menu panel, xp bursts
 ```
 
 Local URLs: API http://127.0.0.1:54321, Studio :54323, Mailpit :54324 (sign-in
@@ -58,7 +60,12 @@ codes land here; no real email is sent locally).
   saved session the pet runs and can be petted but earns no XP.
 - Pay to win: boosts and pet slots will multiply XP, and boosted XP ranks.
 - Friends see each other's pets (picture, name, level, XP).
-- **Leaderboard ranks weekly XP** (`xp_weekly`), global and friends.
+- **Leaderboard ranks weekly XP** (`xp_weekly`), global and friends; a
+  second board ranks each player's top pet (all-time XP).
+- **Strangers see a username and a number**: on global boards, no pet names
+  or pictures, no user ids. Friends see each other's pets and pictures.
+- **Friends live in one Settings tab** (Pet | Petting | Friends | Account),
+  not a separate window, and nothing about them in the menu panel for now.
 - **No daily XP cap.** Taping the sensor and AFK petting are fine.
 - **Five-minute pets:** full XP for 5 minutes of continuous petting, then
   half until the hand lifts for 3 s; the next petting starts a fresh 5 minutes.
@@ -94,13 +101,26 @@ codes land here; no real email is sent locally).
   confirmation; 50 photo pets max; pictures only for real pets; default
   privileges closed (new functions anywhere get no PUBLIC execute: grant
   explicitly).
+- **Phase 2, friends and leaderboards** (`BACKEND_PLAN.md`, "Phase 2
+  contract"): migration `20261007120000_phase2_friends.sql` (tables
+  `friendships`, `blocks`; functions `send_friend_request`,
+  `respond_friend_request`, `remove_friend`, `block_user`, `unblock_user`,
+  `friends`, `friend_pets`, `leaderboard`; a `private` schema for helpers the
+  API can't reach; a storage policy letting friends read each other's photo
+  pets' pictures). Declines and blocks are silent: a declined or blocked
+  request still looks "waiting" to the sender. Limits: 200 friends, 50
+  waiting requests sent. Client: `Friends` model (`MacPets/Kit/Cloud`),
+  `FriendPicture` (a friend's picture is shown only if it is a real PNG,
+  checked by hand before ImageIO), and `FriendsView.swift` (board, add by
+  username, requests, friends with their pets, blocked). The Friends pill
+  counts waiting requests; the retry heartbeat (2 min) refreshes them.
 - A security review and a cheating review were run and their findings fixed;
   reports were in the previous session's scratchpad (gone). Summary is in the
   git log around `bb33ecb`.
 
 ## Next up (in the owner's likely order)
 
-1. **Deploy phase 1 to the cloud project.** `supabase db push` (all 10
+1. **Deploy phases 1 and 2 to the cloud project.** `supabase db push` (all 11
    migrations), `supabase functions deploy delete-account`, and
    `supabase config push` or the dashboard for auth settings (`db push` doesn't
    carry config.toml). Before that, the cloud-only checklist in
@@ -108,10 +128,10 @@ codes land here; no real email is sent locally).
    public access off, check pg_graphql, `auto_expose_new_tables = false`, SSL
    enforcement. Then `make -B app SUPABASE_URL=https://qcbjqsiiyuqjceswbbhw.supabase.co SUPABASE_KEY=<publishable key>`.
    Until there's custom SMTP, cloud sign-in codes only reach org members, 2 per hour.
-2. **Phase 2: friends + weekly XP leaderboard** (contract sketch in
-   `BACKEND_PLAN.md`: friendships table, `send_friend_request`, `leaderboard`,
-   friends' read access to pet pictures). Validate pictures as PNG before
-   showing friends' uploads.
+2. **Phase 2 follow-ups, if the owner wants them**: a security/cheating
+   review of phase 2 like phase 1 had; a glance in the menu panel (rank and
+   requests); the global boards rank every row on each call, fine now but
+   they will want caching at scale.
 3. **Landing page** in a separate public repo (e.g. `notchpet-site`/`macpets-site`
    on Vercel) with a download button; the `.dmg` can live in the site repo.
    The app is about 11 MB.
@@ -149,3 +169,16 @@ codes land here; no real email is sent locally).
 - Background agents worked in git worktrees under the session scratchpad and
   were merged with `--no-ff`; the stack's mounts follow wherever
   `supabase start` last ran, so restart it from main after merging.
+- To test a migration without applying it (the local DB holds the owner's
+  account), run each pgTAP file in one psql session as `begin; \i
+  <migration>; \i <test file>`: the test's own `rollback` undoes the
+  migration too. Then `supabase migration up` once it's right.
+- `SupabaseBackend` uses its own `URLSession` with **no URL cache**. Storage
+  answers pictures with an hour's max-age, and the shared cache replayed a
+  friend's picture after the friendship ended (the end-to-end test caught
+  it). Keep it that way.
+- Helpers that RLS or storage policies call but clients mustn't go in the
+  `private` schema (not exposed by the API), with `usage` and `execute`
+  granted only as far as the policy needs.
+- The offscreen renderer draws a thin line at the left end of text fields;
+  the real app doesn't. Check UI in the running app before "fixing" it.
