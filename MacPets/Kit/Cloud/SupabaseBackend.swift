@@ -9,7 +9,8 @@ import Supabase
 public final class SupabaseBackend: CloudBackend {
     public var onSessionEnded: (() -> Void)?
 
-    private let client: SupabaseClient
+    /// Internal so the end-to-end tests can try what a modified app could.
+    let client: SupabaseClient
     private var listening: Task<Void, Never>?
 
     public convenience init(config: CloudConfig) {

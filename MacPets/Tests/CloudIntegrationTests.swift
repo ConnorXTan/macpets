@@ -223,6 +223,9 @@ final class CloudIntegrationTests: XCTestCase {
         XCTAssertEqual(Set(pets.map(\.kind)), [.default, .photo])
         let picture = try await ben.backend.downloadPicture(at: path)
         XCTAssertNotNil(FriendPicture.image(from: picture))
+        // Only a signed-in download: a signed URL would work for anyone and
+        // outlive the friendship.
+        await assertFails { _ = try await ben.backend.client.storage.from("pets").createSignedURL(path: path, expiresIn: 3600) }
         // A stranger still sees nothing.
         await assertThrows(.notFriends) { _ = try await cat.backend.friendPets(ann.id) }
         await assertFails { _ = try await cat.backend.downloadPicture(at: path) }
