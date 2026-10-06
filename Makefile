@@ -59,7 +59,7 @@ TEST_BIN := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
 TRACES := idle tap double_tap hold walk_past drift dark office_session
 TRACE_FILES := $(patsubst %,tests/traces/%.lstrace,$(TRACES))
 
-.PHONY: all test demo traces ci clean install uninstall help app run swift swift-test icon demo-frames
+.PHONY: all test demo traces ci clean install uninstall help app run cloud-app swift swift-test icon demo-frames
 
 all: $(BUILD)/lightswitch
 
@@ -187,6 +187,22 @@ $(APP): $(SWIFT_SRC) $(ICNS)
 
 run: app
 	open $(APP)
+
+# The app pointed at the cloud project, for testers: build/cloud/MacPets.app
+# and a zip of it to share. build/MacPets.app is rebuilt for the local stack
+# afterwards, so the everyday build stays local.
+CLOUD_URL  ?= https://qcbjqsiiyuqjceswbbhw.supabase.co
+CLOUD_KEY  ?= sb_publishable_pyNHWaomB4yDvF1rWTdq-w_Tx8D6J5o
+CLOUD_APP  := $(BUILD)/cloud/MacPets.app
+
+cloud-app:
+	$(MAKE) -B app SUPABASE_URL=$(CLOUD_URL) SUPABASE_KEY=$(CLOUD_KEY)
+	rm -rf $(BUILD)/cloud
+	mkdir -p $(BUILD)/cloud
+	ditto $(APP) $(CLOUD_APP)
+	cd $(BUILD)/cloud && ditto -c -k --keepParent MacPets.app MacPets.zip
+	$(MAKE) -B app
+	@echo "built $(CLOUD_APP) and $(BUILD)/cloud/MacPets.zip"
 
 # Transparent PNG frames of the real pet animation (and a few stills) for the
 # Remotion video in demo/. The "mine" clip reads your pet library, read-only.
