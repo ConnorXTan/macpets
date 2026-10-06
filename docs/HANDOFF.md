@@ -60,6 +60,8 @@ codes land here; no real email is sent locally).
 - Friends see each other's pets (picture, name, level, XP).
 - **Leaderboard ranks weekly XP** (`xp_weekly`), global and friends.
 - **No daily XP cap.** Taping the sensor and AFK petting are fine.
+- **Five-minute pets:** full XP for 5 minutes of continuous petting, then
+  half until the hand lifts for 3 s; the next petting starts a fresh 5 minutes.
 - XP is refused only for pointer petting that moves like a program
   (`StrokeCheck`) and while nobody can be at the Mac: screen locked, display
   asleep, screensaver (`Presence`).
@@ -87,7 +89,8 @@ codes land here; no real email is sent locally).
 - **Backend** (`supabase/`): 10 migrations, Edge Function `delete-account`,
   email templates, pgTAP tests. Server owns XP: `report_petting` clamps every
   report to real time with a streak budget, refuses reports under 5 s apart
-  (`too_soon`), splits the 10/20-minute slowdown, carries fractions. Password
+  (`too_soon`), pays full XP for 5 minutes of petting at a time and half after
+  that until the hand lifts for 3 s (AFK detection), carries fractions. Password
   sign-ins blocked by a Custom Access Token hook; profile made on email
   confirmation; 50 photo pets max; pictures only for real pets; default
   privileges closed (new functions anywhere get no PUBLIC execute: grant
