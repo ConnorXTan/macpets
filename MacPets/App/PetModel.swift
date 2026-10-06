@@ -59,6 +59,8 @@ final class PetModel: ObservableObject {
     private(set) var activitySince: Double = PetModel.clock
     /// Particle state, advanced by the view as it draws.
     var floaters = Floaters()
+    /// The "+1"s popping out around the pet as it earns XP.
+    private(set) var xpBursts = XPBursts()
     /// Where the pet is on screen, in screen points, for pointer petting.
     var petScreenRect: NSRect = .zero
     /// The pet is being carried; carrying is not stroking.
@@ -144,6 +146,11 @@ final class PetModel: ObservableObject {
             sensor.stop()
             handOn = false
         }
+    }
+
+    /// XP just earned: a "+1" pops out around the pet for each point.
+    func earned(_ points: Int) {
+        xpBursts.add(points, at: Self.clock)
     }
 
     // MARK: The tick

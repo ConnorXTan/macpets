@@ -12,6 +12,8 @@ import SwiftUI
 final class NotchWindow {
     /// Room above the pet's border for the hearts and z's.
     static let headroom: CGFloat = 56
+    /// Room either side of the pet's border for the XP "+1"s.
+    static let sideRoom: CGFloat = 44
     /// How far the pointer must move before a press on the pet is a drag.
     static let dragSlop: CGFloat = 3
     /// Dropped this close to home, the pet goes home.
@@ -172,7 +174,7 @@ final class NotchWindow {
         let size = petSize
         let border = PetPlacement.border(feet: feet, size: size)
         let inset = Self.feetInset(size)
-        let width = border.width + 16
+        let width = border.width + 2 * Self.sideRoom
         let height = inset + (border.maxY - feet.y) + Self.headroom
         panel.setFrame(NSRect(x: feet.x - width / 2, y: feet.y - inset, width: width, height: height),
                        display: true)

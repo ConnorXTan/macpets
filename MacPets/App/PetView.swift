@@ -45,7 +45,7 @@ struct PetView: View {
                                   activitySince: model.activitySince, gloom: model.gloom,
                                   hand: model.hand, still: still)
                 Self.draw(in: &ctx, size: size, at: timeline.date.timeIntervalSinceReferenceDate,
-                          state: state, floaters: &model.floaters, petHeight: petHeight)
+                          state: state, floaters: &model.floaters, bursts: model.xpBursts, petHeight: petHeight)
             }
         }
         .allowsHitTesting(false)
@@ -103,7 +103,7 @@ struct PetView: View {
     /// One frame at time `t`: a pure function of `state` and the clock, apart
     /// from `floaters`, which it advances (call once per frame, in order).
     static func draw(in ctx: inout GraphicsContext, size: CGSize, at t: Double, state: State,
-                     floaters: inout Floaters, petHeight: Double) {
+                     floaters: inout Floaters, bursts: XPBursts = XPBursts(), petHeight: Double) {
         let sprite = state.sprite
         let (pet, feet) = layout(sprite.image, in: size, petHeight: petHeight)
         let gloom = state.gloom
@@ -169,6 +169,48 @@ struct PetView: View {
                 : Text("z").font(.system(size: 15 * f.scale, weight: .bold, design: .rounded)).foregroundColor(.white)
             p.draw(p.resolve(text), at: CGPoint(x: top.x + f.x, y: top.y - f.y))
         }
+
+        // "+1"s all around the pet as it earns XP.
+        let center = CGPoint(x: feet.x, y: feet.y - pet.height / 2)
+        for f in bursts.frames(at: t, width: pet.width, height: pet.height) {
+            Self.burst(&ctx, f, at: center, petHeight: pet.height)
+        }
+    }
+
+    /// The burst pastels: pink, peach, butter, mint, sky, lavender.
+    static let burstTints: [Color] = [
+        Color(red: 1.00, green: 0.45, blue: 0.68), Color(red: 1.00, green: 0.60, blue: 0.35),
+        Color(red: 0.98, green: 0.76, blue: 0.20), Color(red: 0.25, green: 0.80, blue: 0.55),
+        Color(red: 0.30, green: 0.62, blue: 0.98), Color(red: 0.62, green: 0.45, blue: 0.98),
+    ]
+
+    /// One "+1": a chubby rounded number in a pastel, outlined in white so it
+    /// reads on any wallpaper, with a sparkle twinkling at its shoulder.
+    private static func burst(_ ctx: inout GraphicsContext, _ f: XPBursts.Frame, at center: CGPoint,
+                              petHeight: Double) {
+        let size = min(18, max(12, petHeight * 0.16))
+        let tint = burstTints[f.tint % burstTints.count]
+        var b = ctx
+        b.opacity = f.opacity
+        b.translateBy(x: center.x + f.x, y: center.y - f.y)
+        b.rotate(by: .degrees(f.rotation))
+        b.scaleBy(x: f.scale, y: f.scale)
+
+        let label = Text("+\(f.points)").font(.system(size: size, weight: .heavy, design: .rounded))
+        let outline = b.resolve(label.foregroundColor(.white))
+        var halo = b
+        halo.addFilter(.shadow(color: .black.opacity(0.18), radius: 1.5, y: 1))
+        for (dx, dy) in [(-1.3, 0), (1.3, 0), (0, -1.3), (0, 1.3), (-0.9, -0.9), (0.9, 0.9), (-0.9, 0.9), (0.9, -0.9)] {
+            halo.draw(outline, at: CGPoint(x: dx, y: dy))
+        }
+        b.draw(b.resolve(label.foregroundColor(tint)), at: .zero)
+
+        var sparkle = b
+        sparkle.opacity = f.opacity * (0.45 + 0.55 * f.twinkle)
+        let star = Text(Image(systemName: "sparkle"))
+            .font(.system(size: size * (0.5 + 0.2 * f.twinkle), weight: .bold))
+            .foregroundColor(tint)
+        sparkle.draw(sparkle.resolve(star), at: CGPoint(x: size * 0.95, y: -size * 0.6))
     }
 
     /// A hand stroking the pet, the on-screen twin of the one over the
