@@ -115,7 +115,7 @@ enum DemoRenderer {
             try? data.write(to: frames.appendingPathComponent("manifest.json"))
         }
 
-        renderSettings(dog: dog, mine: mine, to: stills.appendingPathComponent("settings-pets.png"))
+        renderSettings(dog: dog, mine: mine, into: stills)
         return 0
     }
 
@@ -216,10 +216,11 @@ enum DemoRenderer {
 
     // MARK: Settings
 
-    /// The Settings window on the Pets tab, light and dark, drawn from a
-    /// throwaway library holding the dog and a copy of the user's pet. The
-    /// user's settings and library are only read.
-    private static func renderSettings(dog: PetModel.Sprite?, mine: (pet: Pet, image: CGImage)?, to url: URL) {
+    /// The Settings window, every tab, light and dark (`settings-<tab>.png`),
+    /// drawn from a throwaway library holding the dog and a copy of the
+    /// user's pet, with made-up levels. The user's settings and library are
+    /// only read.
+    private static func renderSettings(dog: PetModel.Sprite?, mine: (pet: Pet, image: CGImage)?, into stills: URL) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("macpets-demo-pets-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = PetStore(directory: dir.appendingPathComponent("pets"))
@@ -232,14 +233,35 @@ enum DemoRenderer {
         if let dog {
             _ = try? store.add(image: dog.image, name: dog.name, isCutout: dog.isCutout, species: dog.species)
         }
-        // The argument domain is volatile: it outranks the saved tab and is never written.
-        UserDefaults.standard.setVolatileDomain(["settingsTab": SettingsView.Tab.pets.rawValue],
-                                                forName: UserDefaults.argumentDomain)
         let model = PetModel(store: store, hands: HandStore(directory: dir.appendingPathComponent("hands")))
-        // The Pets tab never reaches the account; a backend that goes nowhere will do.
+        // No server: a backend that goes nowhere, and levels from a cache of
+        // pets "last seen" (PetSync's `cloud.pets.<owner>` key), in a
+        // throwaway defaults suite.
         let offline = UnconfiguredBackend()
-        let view = SettingsView(model: model, account: Account(backend: offline),
-                                sync: PetSync(backend: offline, store: store))
+        let suite = "macpets-demo-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let owner = UUID()
+        var seen: [[String: Any]] = [["id": UUID().uuidString, "kind": "default", "name": DefaultPet.name,
+                                      "species": "cat", "is_cutout": true, "xp": 640]]
+        for (index, pet) in store.pets.enumerated() {
+            seen.append(["id": pet.id.uuidString, "kind": "photo", "name": pet.name, "species": pet.species.rawValue,
+                         "is_cutout": pet.isCutout, "xp": 150 + 900 * index])
+        }
+        defaults.set(try? JSONSerialization.data(withJSONObject: seen), forKey: "cloud.pets.\(owner.uuidString)")
+        let sync = PetSync(backend: offline, store: store, defaults: defaults)
+        Task { await sync.start(owner: owner) }
+        let account = Account(backend: offline)
+        for tab in SettingsView.Tab.allCases {
+            // The argument domain is volatile: it outranks the saved tab and is never written.
+            UserDefaults.standard.setVolatileDomain(["settingsTab": tab.rawValue], forName: UserDefaults.argumentDomain)
+            renderSettingsTab(SettingsView(model: model, account: account, sync: sync),
+                              to: stills.appendingPathComponent("settings-\(tab.rawValue).png"))
+        }
+        UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+    }
+
+    private static func renderSettingsTab(_ view: SettingsView, to url: URL) {
         // ImageRenderer leaves the ScrollView (an NSScrollView) empty, so the
         // window is laid out off screen and its views asked to draw instead.
         for (suffix, appearance) in [("", NSAppearance.Name.aqua), ("-dark", .darkAqua)] {

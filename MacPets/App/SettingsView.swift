@@ -3,30 +3,29 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// Settings as the pet's own room: the pet itself, alive, across the top
-/// (it reacts as you pet it), then four tabs of cards on cream paper.
+/// with its mood and level (it reacts as you pet it), then three tabs of
+/// cards on cream paper: the pet, how you pet it, and you.
 struct SettingsView: View {
     @ObservedObject var model: PetModel
     let account: Account
     let sync: PetSync
-    @AppStorage("settingsTab") private var tab = Tab.general
+    @AppStorage("settingsTab") private var tab = Tab.pet
 
     enum Tab: String, CaseIterable {
-        case general, pets, sensor, account
+        case pet, petting, account
 
         var title: String {
             switch self {
-            case .general: return "General"
-            case .pets: return "Pets"
-            case .sensor: return "Sensor"
+            case .pet: return "Pet"
+            case .petting: return "Petting"
             case .account: return "Account"
             }
         }
 
         var symbol: String {
             switch self {
-            case .general: return "heart.fill"
-            case .pets: return "pawprint.fill"
-            case .sensor: return "hand.raised.fill"
+            case .pet: return "pawprint.fill"
+            case .petting: return "hand.raised.fill"
             case .account: return "person.crop.circle.fill"
             }
         }
@@ -34,15 +33,14 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            PetHero(model: model)
+            PetHero(model: model, sync: sync)
             TabPills(selection: $tab)
             ScrollView {
                 Group {
                     switch tab {
-                    case .general: GeneralRoom(model: model)
-                    case .pets: PetsRoom(model: model, store: model.store, hands: model.hands)
-                    case .sensor: SensorRoom(sensor: model.sensor)
-                    case .account: AccountRoom(model: model, account: account, sync: sync)
+                    case .pet: PetRoom(model: model, store: model.store, sync: sync)
+                    case .petting: PettingRoom(model: model, sensor: model.sensor, hands: model.hands)
+                    case .account: AccountRoom(account: account)
                     }
                 }
                 .padding(.horizontal, 2)
@@ -66,6 +64,7 @@ struct SettingsView: View {
 
 private struct PetHero: View {
     @ObservedObject var model: PetModel
+    @ObservedObject var sync: PetSync
 
     var body: some View {
         HStack(spacing: 18) {
@@ -79,7 +78,7 @@ private struct PetHero: View {
             .frame(width: 150, height: 128)
             .accessibilityLabel(model.sprite.name)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(model.sprite.name)
                     .font(Theme.rounded(24, .bold))
                     .foregroundStyle(Theme.ink)
@@ -99,10 +98,9 @@ private struct PetHero: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Mood: \(model.moodLabel)")
-                Text(caption)
-                    .font(Theme.rounded(12))
-                    .foregroundStyle(Theme.inkSoft)
-                    .animation(.easeOut(duration: 0.2), value: model.activity)
+                if let level = sync.level(forActivePet: model.activePetID) {
+                    LevelBar(level: level)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -113,15 +111,35 @@ private struct PetHero: View {
         )
         .shadow(color: Color(red: 0.45, green: 0.25, blue: 0.15).opacity(0.12), radius: 10, y: 4)
     }
+}
 
-    private var caption: String {
-        switch model.activity {
-        case .petted: return "Loving this."
-        case .glowing: return "That was nice."
-        case .awake where model.gloom > 0.5: return "Feeling lonely. A stroke would help."
-        case .awake: return "Cup a hand over the notch to give a stroke."
-        case .sleepy: return "Fast asleep. A stroke will wake them."
+/// The pet's level and its way to the next, filling live as it's petted.
+private struct LevelBar: View {
+    let level: Level
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("Level \(level.number)")
+                .font(Theme.rounded(12, .bold))
+                .foregroundStyle(Theme.berry)
+                .fixedSize()
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.surface)
+                    Capsule()
+                        .fill(Theme.berry)
+                        .frame(width: max(8, geo.size.width * level.progress))
+                        .animation(.easeOut(duration: 0.3), value: level.progress)
+                }
+            }
+            .frame(height: 8)
+            Text("\(level.xpIntoLevel)/\(level.xpForLevel) XP")
+                .font(Theme.rounded(11, .medium).monospacedDigit())
+                .foregroundStyle(Theme.inkSoft)
+                .fixedSize()
         }
+        .accessibilityElement()
+        .accessibilityLabel("Level \(level.number), \(level.xpIntoLevel) of \(level.xpForLevel) XP")
     }
 }
 
@@ -160,29 +178,57 @@ private struct TabPills: View {
     }
 }
 
-// MARK: General
+// MARK: Pet
 
-private struct GeneralRoom: View {
+/// The pet itself: which one is out, and how it sits on screen.
+private struct PetRoom: View {
     @ObservedObject var model: PetModel
+    @ObservedObject var store: PetStore
+    @ObservedObject var sync: PetSync
     @AppStorage(Preferences.showPetKey) private var showPet = true
-    @AppStorage(Preferences.purrKey) private var purr = false
-    @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = false
-    @AppStorage(Preferences.purrVolumeKey) private var purrVolume = 0.5
-    @AppStorage(Preferences.purrSoundKey) private var purrSound = PurrSound.sgerbic.rawValue
-    @AppStorage(Preferences.dogSoundKey) private var dogSound = DogSound.pant.rawValue
     @AppStorage(Preferences.petHeightKey) private var petHeight = 100.0
     @AppStorage(Preferences.petOpacityKey) private var petOpacity = 1.0
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
     @AppStorage(Preferences.stillKey) private var still = false
+    @State private var dropTargeted = false
+    @State private var renaming: Pet?
+    @State private var newName = ""
 
-    /// A dog pants rather than purrs; the sound rows follow the active pet.
-    private var isDog: Bool { model.sprite.species == .dog }
+    private let columns = [GridItem(.adaptive(minimum: 132), spacing: 12)]
 
     var body: some View {
-        VStack(spacing: 14) {
-            Card(title: "Looks") {
-                RoomRow(symbol: "rectangle.topthird.inset.filled", title: "Visible",
-                        caption: "Switch off to tuck \(model.sprite.name) out of sight for a while.") {
+        VStack(alignment: .leading, spacing: 14) {
+            LazyVGrid(columns: columns, spacing: 12) {
+                PetTile(art: .image(DefaultPetImage.shared), name: DefaultPet.name, level: level(of: nil),
+                        selected: model.activePetID == nil) { model.choose(nil) }
+                ForEach(store.pets) { pet in
+                    PetTile(art: .image(store.image(for: pet.id)), name: pet.name, level: level(of: pet.id),
+                            selected: model.activePetID == pet.id) { model.choose(pet.id) }
+                        .contextMenu {
+                            Button("Rename…") {
+                                newName = pet.name
+                                renaming = pet
+                            }
+                            Button("Delete \(pet.name)", role: .destructive) { model.delete(pet.id) }
+                        }
+                }
+                AdoptTile(importing: model.importing, targeted: dropTargeted) { model.importWithPanel() }
+            }
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let url = urls.first else { return false }
+                model.importPhoto(url)
+                return true
+            } isTargeted: { dropTargeted = $0 }
+
+            if let error = model.importError {
+                Label(error, systemImage: "exclamationmark.bubble.fill")
+                    .font(Theme.rounded(12, .medium))
+                    .foregroundStyle(Theme.alarm)
+            }
+
+            Card(title: "On screen") {
+                RoomRow(symbol: "eye.fill", title: "Show \(model.sprite.name)",
+                        caption: "Switch off to tuck them out of sight for a while.") {
                     Toggle("", isOn: $showPet).labelsHidden().toggleStyle(.switch)
                 }
                 Divider().overlay(Theme.line)
@@ -221,113 +267,13 @@ private struct GeneralRoom: View {
                         .buttonStyle(SoftButtonStyle())
                         .disabled(petPosition.isEmpty)
                 }
-            }
-            Card(title: "Touch & sound") {
-                RoomRow(symbol: "cursorarrow.motionlines", title: "Stroke with the pointer",
-                        caption: "Sweep the pointer back and forth across \(model.sprite.name).") {
-                    Toggle("", isOn: $pointerPetting).labelsHidden().toggleStyle(.switch)
-                }
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "waveform", title: isDog ? "Sounds while petted" : "Purr while petted",
-                        caption: isDog ? "Happy dog noises, only while a hand is on them."
-                                       : "A soft rumble, only while a hand is on them.") {
-                    Toggle("", isOn: $purr).labelsHidden().toggleStyle(.switch)
-                }
-                Divider().overlay(Theme.line)
-                RoomRow(symbol: "speaker.wave.2.fill", title: isDog ? "Volume" : "Purr volume",
-                        caption: "\(Int((purrVolume * 100).rounded()))%") {
-                    HStack(spacing: 8) {
-                        Image(systemName: "speaker.fill").font(.system(size: 10))
-                        Slider(value: Binding(get: { purrVolume },
-                                              set: { purrVolume = $0; model.previewPurr() }),
-                               in: 0...1).frame(width: 130)
-                        Image(systemName: "speaker.wave.3.fill").font(.system(size: 12))
-                    }
-                    .foregroundStyle(Theme.inkSoft)
-                }
-                .disabled(!purr)
-                .opacity(purr ? 1 : 0.5)
-                Divider().overlay(Theme.line)
-                RoomRow(symbol: "music.note", title: isDog ? "Dog sound" : "Purr sound",
-                        caption: isDog ? "Recorded from real dogs." : "Four real cats to choose from.") {
-                    Group {
-                        if isDog {
-                            Picker("", selection: Binding(get: { dogSound },
-                                                          set: { dogSound = $0; model.previewPurr() })) {
-                                ForEach(DogSound.allCases) { Text($0.label).tag($0.rawValue) }
-                            }
-                        } else {
-                            Picker("", selection: Binding(get: { purrSound },
-                                                          set: { purrSound = $0; model.previewPurr() })) {
-                                ForEach(PurrSound.allCases) { Text($0.label).tag($0.rawValue) }
-                            }
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
-                }
-                .disabled(!purr)
-                .opacity(purr ? 1 : 0.5)
-            }
-            Card(title: "Waking up") {
-                RoomRow(symbol: "sunrise.fill", title: "Open at login",
-                        caption: model.loginItemError) {
+                RoomRow(symbol: "sunrise.fill", title: "Open at login", caption: model.loginItemError) {
                     Toggle("", isOn: Binding(get: { model.launchesAtLogin },
                                              set: { model.setLaunchesAtLogin($0) }))
                         .labelsHidden().toggleStyle(.switch)
                 }
             }
-        }
-    }
-}
-
-// MARK: Pets
-
-private struct PetsRoom: View {
-    @ObservedObject var model: PetModel
-    @ObservedObject var store: PetStore
-    @ObservedObject var hands: HandStore
-    @AppStorage(Preferences.handKey) private var handPreference = ""
-    @State private var dropTargeted = false
-    @State private var renaming: Pet?
-    @State private var renamingHand: Hand?
-    @State private var handDropTargeted = false
-    @State private var newName = ""
-
-    private let columns = [GridItem(.adaptive(minimum: 132), spacing: 12)]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            LazyVGrid(columns: columns, spacing: 12) {
-                PetTile(art: .image(DefaultPetImage.shared), name: DefaultPet.name,
-                        selected: model.activePetID == nil) { model.choose(nil) }
-                ForEach(store.pets) { pet in
-                    PetTile(art: .image(store.image(for: pet.id)), name: pet.name,
-                            selected: model.activePetID == pet.id) { model.choose(pet.id) }
-                        .contextMenu {
-                            Button("Rename…") {
-                                newName = pet.name
-                                renaming = pet
-                            }
-                            Button("Delete \(pet.name)", role: .destructive) { model.delete(pet.id) }
-                        }
-                }
-                AdoptTile(importing: model.importing, targeted: dropTargeted) { model.importWithPanel() }
-            }
-            .dropDestination(for: URL.self) { urls, _ in
-                guard let url = urls.first else { return false }
-                model.importPhoto(url)
-                return true
-            } isTargeted: { dropTargeted = $0 }
-
-            if let error = model.importError {
-                Label(error, systemImage: "exclamationmark.bubble.fill")
-                    .font(Theme.rounded(12, .medium))
-                    .foregroundStyle(Theme.alarm)
-            }
-
-            handPicker.padding(.top, 10)
         }
         .alert("Rename \(renaming?.name ?? "")", isPresented: Binding(get: { renaming != nil },
                                                                      set: { if !$0 { renaming = nil } })) {
@@ -337,6 +283,81 @@ private struct PetsRoom: View {
                 renaming = nil
             }
             Button("Cancel", role: .cancel) { renaming = nil }
+        }
+    }
+
+    /// A pet's level for its tile (nil for Mochi); the one on screen counts
+    /// the XP it's earning right now.
+    private func level(of id: UUID?) -> Level? {
+        if id == model.activePetID { return sync.level(forActivePet: id) }
+        return sync.pet(sync.serverID(forActivePet: id))?.level
+    }
+}
+
+// MARK: Petting
+
+/// How you pet: the ways that count as a pet, and what you see and hear
+/// while you do.
+private struct PettingRoom: View {
+    @ObservedObject var model: PetModel
+    @ObservedObject var sensor: LightSensor
+    @ObservedObject var hands: HandStore
+    @AppStorage(Preferences.sensorEnabledKey) private var handPetting = true
+    @AppStorage(Preferences.sensitivityKey) private var sensitivity = Sensitivity.normal.rawValue
+    @AppStorage(Preferences.pointerPettingKey) private var pointerPetting = false
+    @AppStorage(Preferences.handKey) private var handPreference = ""
+    @AppStorage(Preferences.purrKey) private var purr = false
+    @AppStorage(Preferences.purrVolumeKey) private var purrVolume = 0.5
+    @AppStorage(Preferences.purrSoundKey) private var purrSound = PurrSound.sgerbic.rawValue
+    @AppStorage(Preferences.dogSoundKey) private var dogSound = DogSound.pant.rawValue
+    @State private var renamingHand: Hand?
+    @State private var handDropTargeted = false
+    @State private var newName = ""
+
+    private var level: Sensitivity { Sensitivity(rawValue: sensitivity) ?? .normal }
+    /// A dog pants rather than purrs; the sound rows follow the pet on screen.
+    private var isDog: Bool { model.sprite.species == .dog }
+    private let handColumns = [GridItem(.adaptive(minimum: 92), spacing: 10)]
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Card(title: "Ways to pet") {
+                RoomRow(symbol: "hand.raised.fill", title: "Cover the notch",
+                        caption: "The light sensor sits beside the camera.") {
+                    Toggle("", isOn: $handPetting).labelsHidden().toggleStyle(.switch)
+                }
+                if handPetting {
+                    sensorDetail
+                }
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "cursorarrow.motionlines", title: "Stroke with the pointer",
+                        caption: "Sweep it back and forth across \(model.sprite.name).") {
+                    Toggle("", isOn: $pointerPetting).labelsHidden().toggleStyle(.switch)
+                }
+            }
+
+            Card(title: "While you pet") {
+                handPicker
+                Divider().overlay(Theme.line)
+                RoomRow(symbol: "waveform", title: isDog ? "Happy sounds" : "Purr",
+                        caption: isDog ? "Real dogs, only while a hand is on them."
+                                       : "Real cats, only while a hand is on them.") {
+                    Toggle("", isOn: $purr).labelsHidden().toggleStyle(.switch)
+                }
+                if purr {
+                    HStack(spacing: 10) {
+                        soundPicker
+                        Spacer(minLength: 8)
+                        Image(systemName: "speaker.fill").font(.system(size: 10))
+                        Slider(value: Binding(get: { purrVolume }, set: { purrVolume = $0; model.previewPurr() }),
+                               in: 0...1).frame(width: 130)
+                        Image(systemName: "speaker.wave.3.fill").font(.system(size: 12))
+                    }
+                    .foregroundStyle(Theme.inkSoft)
+                    .padding(.leading, 42)
+                    .accessibilityElement(children: .contain)
+                }
+            }
         }
         .alert("Rename \(renamingHand?.name ?? "")",
                isPresented: Binding(get: { renamingHand != nil }, set: { if !$0 { renamingHand = nil } })) {
@@ -349,22 +370,50 @@ private struct PetsRoom: View {
         }
     }
 
-    /// Which hand strokes the pet while it is petted: none, the emoji, or
-    /// one of yours from the camera.
+    /// Under "Cover the notch": how firm a cover counts, and what the
+    /// sensor sees right now.
+    private var sensorDetail: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Sensitivity", selection: $sensitivity) {
+                ForEach(Sensitivity.allCases) { Text($0.rawValue.capitalized).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+            Text(caption(level))
+                .font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
+            HStack(spacing: 8) {
+                Circle().fill(statusColor).frame(width: 9, height: 9)
+                Text(SensorStatusText.short(sensor.status))
+                    .font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink)
+                Spacer()
+                Button("Recalibrate") { sensor.restart() }
+                    .buttonStyle(SoftButtonStyle())
+            }
+            .padding(.top, 4)
+            if let detail = SensorStatusText.detail(sensor.status) {
+                Text(detail).font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
+            }
+            LightMeter(ratio: sensor.baseline > 0 ? sensor.lux / sensor.baseline : 0,
+                       threshold: (sensor.config.coverRatio + sensor.config.uncoverRatio) / 2,
+                       petting: sensor.status == .covered, active: sensor.isRunning)
+        }
+        .padding(.leading, 42)
+    }
+
+    /// Which hand strokes the pet on screen while it's petted: none, the
+    /// emoji, or one of yours.
     private var handPicker: some View {
         // Read the stored string so the tiles follow the preference.
         let chosen = hands.resolve(HandChoice(rawValue: handPreference))
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Hand")
-                .font(Theme.rounded(13, .semibold))
-                .foregroundStyle(Theme.inkSoft)
-            LazyVGrid(columns: columns, spacing: 12) {
-                PetTile(art: .symbol("hand.raised.slash"), name: "No hand",
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Hand on screen")
+                .font(Theme.rounded(14, .medium)).foregroundStyle(Theme.ink)
+            LazyVGrid(columns: handColumns, spacing: 10) {
+                PetTile(art: .symbol("hand.raised.slash"), name: "None", compact: true,
                         selected: chosen == .none) { model.chooseHand(.none) }
-                PetTile(art: .emoji("\u{1FAF3}"), name: "Emoji",
+                PetTile(art: .emoji("\u{1FAF3}"), name: "Emoji", compact: true,
                         selected: chosen == .emoji) { model.chooseHand(.emoji) }
                 ForEach(hands.hands) { hand in
-                    PetTile(art: .image(hands.image(for: hand.id)), name: hand.name,
+                    PetTile(art: .image(hands.image(for: hand.id)), name: hand.name, compact: true,
                             selected: chosen == .captured(hand.id)) {
                         model.chooseHand(.captured(hand.id))
                     }
@@ -376,16 +425,51 @@ private struct PetsRoom: View {
                         Button("Delete \(hand.name)", role: .destructive) { model.deleteHand(hand.id) }
                     }
                 }
-                AdoptTile(importing: false, targeted: false, symbol: "camera.fill", title: "Add your hand",
-                          detail: "with the camera") { model.captureHand() }
+                AdoptTile(importing: false, targeted: false, symbol: "camera.fill", title: "Camera",
+                          detail: "your own hand", compact: true) { model.captureHand() }
                 AdoptTile(importing: model.importingHand, targeted: handDropTargeted, symbol: "photo.fill",
-                          title: "Add from a photo", detail: "or drop one here") { model.importHandWithPanel() }
+                          title: "Photo", detail: "or drop one", compact: true) { model.importHandWithPanel() }
             }
             .dropDestination(for: URL.self) { urls, _ in
                 guard let url = urls.first else { return false }
                 model.importHandPhoto(url)
                 return true
             } isTargeted: { handDropTargeted = $0 }
+        }
+    }
+
+    @ViewBuilder private var soundPicker: some View {
+        Group {
+            if isDog {
+                Picker("Sound", selection: Binding(get: { dogSound }, set: { dogSound = $0; model.previewPurr() })) {
+                    ForEach(DogSound.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+            } else {
+                Picker("Sound", selection: Binding(get: { purrSound }, set: { purrSound = $0; model.previewPurr() })) {
+                    ForEach(PurrSound.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .fixedSize()
+    }
+
+    private func caption(_ level: Sensitivity) -> String {
+        switch level {
+        case .low: return "Needs a firm, full cover. Best in a room with moving shadows."
+        case .normal: return "A cupped hand over the notch."
+        case .high: return "Even a passing shadow counts."
+        }
+    }
+
+    private var statusColor: Color {
+        switch sensor.status {
+        case .armed: return Theme.mint
+        case .covered: return Theme.berry
+        case .calibrating: return Theme.honey
+        case .fault, .unavailable: return Theme.alarm
+        case .off: return Theme.inkSoft
         }
     }
 }
@@ -395,8 +479,8 @@ private enum DefaultPetImage {
     static let shared = DefaultPet.image(size: 240)
 }
 
-/// A pet, or a hand, to choose: its picture on a peach card, its name, and
-/// a berry heart on the one in use.
+/// A pet, or a hand, to choose: its picture on a peach card, its name, a
+/// berry heart on the one in use, and a pet's level in the corner.
 private struct PetTile: View {
     enum Art {
         case image(CGImage?)
@@ -406,54 +490,74 @@ private struct PetTile: View {
 
     let art: Art
     let name: String
+    var level: Level?
+    /// Smaller, for the hands.
+    var compact = false
     let selected: Bool
     let choose: () -> Void
 
     var body: some View {
         Button(action: choose) {
-            VStack(spacing: 8) {
+            VStack(spacing: compact ? 6 : 8) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.wash)
+                    RoundedRectangle(cornerRadius: compact ? 12 : 14, style: .continuous).fill(Theme.wash)
                     switch art {
                     case .image(let image?):
                         Image(decorative: image, scale: 1)
                             .resizable()
                             .interpolation(.high)
                             .scaledToFit()
-                            .padding(10)
+                            .padding(compact ? 6 : 10)
                     case .image(nil):
                         Image(systemName: "questionmark").foregroundStyle(Theme.inkSoft)
                     case .emoji(let emoji):
-                        Text(emoji).font(.system(size: 52))
+                        Text(emoji).font(.system(size: compact ? 32 : 52))
                     case .symbol(let symbol):
                         Image(systemName: symbol)
-                            .font(.system(size: 30, weight: .medium))
+                            .font(.system(size: compact ? 20 : 30, weight: .medium))
                             .foregroundStyle(Theme.inkSoft)
                     }
                 }
-                .frame(height: 96)
+                .frame(height: compact ? 56 : 96)
+                .overlay(alignment: .topLeading) {
+                    if let level {
+                        Text("Lv \(level.number)")
+                            .font(Theme.rounded(11, .bold).monospacedDigit())
+                            .foregroundStyle(Theme.berry)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Theme.surface, in: Capsule())
+                            .padding(6)
+                    }
+                }
                 .overlay(alignment: .topTrailing) {
                     if selected {
                         Image(systemName: "heart.fill")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: compact ? 9 : 11, weight: .bold))
                             .foregroundStyle(.white)
-                            .frame(width: 24, height: 24)
+                            .frame(width: compact ? 20 : 24, height: compact ? 20 : 24)
                             .background(Theme.berry, in: Circle())
                             .offset(x: 6, y: -6)
                             .transition(.scale(scale: 0.4).combined(with: .opacity))
                     }
                 }
-                Text(name).font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(name).font(Theme.rounded(compact ? 12 : 13, .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
             }
-            .padding(10)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .padding(compact ? 8 : 10)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: compact ? 16 : 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: compact ? 16 : 18, style: .continuous)
                 .strokeBorder(selected ? Theme.berry : Theme.line, lineWidth: selected ? 2 : 1))
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: selected)
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(selected ? "\(name), selected" : name)
+        .accessibilityLabel(accessibilityName)
+    }
+
+    private var accessibilityName: String {
+        var words = name
+        if let level { words += ", level \(level.number)" }
+        return selected ? words + ", selected" : words
     }
 }
 
@@ -464,34 +568,36 @@ private struct AdoptTile: View {
     var symbol = "plus.circle.fill"
     var title = "Add from a photo"
     var detail = "or drop one here"
+    /// Smaller, for the hands.
+    var compact = false
     let adopt: () -> Void
 
     var body: some View {
         Button(action: adopt) {
-            VStack(spacing: 8) {
+            VStack(spacing: compact ? 6 : 8) {
                 ZStack {
                     if importing {
                         ProgressView().controlSize(.small)
                     } else {
                         Image(systemName: targeted ? "arrow.down.circle.fill" : symbol)
-                            .font(.system(size: 30))
+                            .font(.system(size: compact ? 20 : 30))
                             .foregroundStyle(Theme.berry)
                     }
                 }
-                .frame(height: 96)
+                .frame(height: compact ? 56 : 96)
                 VStack(spacing: 1) {
                     Text(importing ? "Cutting out…" : title)
-                        .font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink)
+                        .font(Theme.rounded(compact ? 12 : 13, .semibold)).foregroundStyle(Theme.ink)
                     Text(importing ? "Lifting them off the background" : detail)
-                        .font(Theme.rounded(11)).foregroundStyle(Theme.inkSoft)
+                        .font(Theme.rounded(compact ? 10 : 11)).foregroundStyle(Theme.inkSoft)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
-            .padding(10)
+            .padding(compact ? 8 : 10)
             .frame(maxWidth: .infinity)
             .background(targeted ? Theme.wash : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: compact ? 16 : 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: compact ? 16 : 18, style: .continuous)
                 .strokeBorder(targeted ? Theme.berry : Theme.inkSoft.opacity(0.5),
                               style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
             .contentShape(RoundedRectangle(cornerRadius: 18))
@@ -503,23 +609,18 @@ private struct AdoptTile: View {
 
 // MARK: Account
 
+/// You: your name on the server, and the way out.
 private struct AccountRoom: View {
-    @ObservedObject var model: PetModel
     @ObservedObject var account: Account
-    @ObservedObject var sync: PetSync
     @State private var renaming = false
     @State private var newName = ""
     @State private var confirmingDelete = false
 
     var body: some View {
-        VStack(spacing: 14) {
-            Card(title: "You") {
-                RoomRow(symbol: "envelope.fill", title: "Email", caption: account.email ?? "Not known yet") {
-                    EmptyView()
-                }
-                Divider().overlay(Theme.line)
-                RoomRow(symbol: "at", title: "Username",
-                        caption: account.username.map { "@\($0)" } ?? "Not picked yet") {
+        VStack(alignment: .leading, spacing: 14) {
+            Card {
+                RoomRow(symbol: "at", title: account.username.map { "@\($0)" } ?? "No username yet",
+                        caption: "How friends find you.") {
                     Button("Change…") {
                         newName = account.username ?? ""
                         renaming = true
@@ -527,31 +628,22 @@ private struct AccountRoom: View {
                     .buttonStyle(SoftButtonStyle())
                     .disabled(account.working)
                 }
-            }
-
-            Card(title: "Level") {
-                if let level = sync.level(forActivePet: model.activePetID) {
-                    LevelMeter(name: model.sprite.name, level: level)
-                } else {
-                    RoomRow(symbol: "sparkles", title: "\(model.sprite.name) earns XP while petted",
-                            caption: "Levels show up once Mac Pets reaches the server.") { EmptyView() }
-                }
-            }
-
-            Card(title: "Leaving") {
-                RoomRow(symbol: "rectangle.portrait.and.arrow.right", title: "Sign out",
-                        caption: "\(model.sprite.name) waits here until you sign back in.") {
-                    Button("Sign Out") { Task { await account.signOut() } }
-                        .buttonStyle(SoftButtonStyle())
-                }
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "trash.fill", title: "Delete account",
-                        caption: "Removes your username, XP and pet pictures from the server.") {
-                    Button("Delete…") { confirmingDelete = true }
-                        .buttonStyle(SoftButtonStyle())
-                        .disabled(account.working)
-                }
+                RoomRow(symbol: "envelope.fill", title: account.email ?? "Email not known yet",
+                        caption: "Where your sign-in codes go.") { EmptyView() }
             }
+
+            HStack {
+                Button("Sign Out") { Task { await account.signOut() } }
+                    .buttonStyle(SoftButtonStyle())
+                Spacer()
+                Button("Delete Account…") { confirmingDelete = true }
+                    .buttonStyle(.plain)
+                    .font(Theme.rounded(12, .semibold))
+                    .foregroundStyle(Theme.alarm)
+                    .disabled(account.working)
+            }
+            .padding(.horizontal, 4)
 
             if let error = account.error {
                 Label(error, systemImage: "exclamationmark.bubble.fill")
@@ -573,113 +665,6 @@ private struct AccountRoom: View {
         } message: {
             Text("Your username, your pets' XP and their pictures are removed from the server for good. "
                 + "Pets on this Mac stay.")
-        }
-    }
-}
-
-/// The pet on screen's level, and a bar of the way to the next.
-private struct LevelMeter: View {
-    let name: String
-    let level: Level
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(name) is level \(level.number)")
-                    .font(Theme.rounded(14, .medium)).foregroundStyle(Theme.ink)
-                Spacer()
-                Text("\(level.xpIntoLevel) / \(level.xpForLevel) XP")
-                    .font(Theme.rounded(12).monospacedDigit()).foregroundStyle(Theme.inkSoft)
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.wash)
-                    Capsule()
-                        .fill(Theme.berry)
-                        .frame(width: max(10, geo.size.width * level.progress))
-                        .animation(.easeOut(duration: 0.3), value: level.progress)
-                }
-            }
-            .frame(height: 10)
-            Text("\(level.next - level.xp) XP to level \(level.number + 1). Earned while you pet them.")
-                .font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(name) is level \(level.number), \(level.xpIntoLevel) of \(level.xpForLevel) XP")
-    }
-}
-
-// MARK: Sensor
-
-private struct SensorRoom: View {
-    @ObservedObject var sensor: LightSensor
-    @AppStorage(Preferences.sensorEnabledKey) private var enabled = true
-    @AppStorage(Preferences.sensitivityKey) private var sensitivity = Sensitivity.normal.rawValue
-
-    private var level: Sensitivity { Sensitivity(rawValue: sensitivity) ?? .normal }
-
-    var body: some View {
-        VStack(spacing: 14) {
-            Card(title: "Petting by hand") {
-                RoomRow(symbol: "hand.raised.fill", title: "Pet with your hand",
-                        caption: "The light sensor sits beside the camera. A cupped hand is a pet.") {
-                    Toggle("", isOn: $enabled).labelsHidden().toggleStyle(.switch)
-                }
-                Divider().overlay(Theme.line)
-                VStack(alignment: .leading, spacing: 8) {
-                    Picker("Sensitivity", selection: $sensitivity) {
-                        ForEach(Sensitivity.allCases) { Text($0.rawValue.capitalized).tag($0.rawValue) }
-                    }
-                    .pickerStyle(.segmented)
-                    Text(caption(level))
-                        .font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
-                }
-                .disabled(!enabled)
-                .opacity(enabled ? 1 : 0.5)
-            }
-
-            Card(title: "Right now") {
-                HStack(spacing: 8) {
-                    Circle().fill(statusColor).frame(width: 9, height: 9)
-                    Text(SensorStatusText.short(sensor.status))
-                        .font(Theme.rounded(14, .semibold)).foregroundStyle(Theme.ink)
-                    Spacer()
-                    Button("Recalibrate") { sensor.restart() }
-                        .buttonStyle(SoftButtonStyle())
-                        .disabled(!enabled)
-                }
-                if let detail = SensorStatusText.detail(sensor.status) {
-                    Text(detail).font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
-                }
-                LightMeter(ratio: sensor.baseline > 0 ? sensor.lux / sensor.baseline : 0,
-                           threshold: (sensor.config.coverRatio + sensor.config.uncoverRatio) / 2,
-                           petting: sensor.status == .covered, active: sensor.isRunning)
-                HStack {
-                    Text("Light \(Int(sensor.lux)) lux")
-                    Spacer()
-                    Text("Room \(Int(sensor.baseline)) lux")
-                }
-                .font(Theme.rounded(12).monospacedDigit())
-                .foregroundStyle(Theme.inkSoft)
-            }
-        }
-    }
-
-    private func caption(_ level: Sensitivity) -> String {
-        switch level {
-        case .low: return "Needs a firm, full cover. Best in a room with moving shadows."
-        case .normal: return "A cupped hand over the notch."
-        case .high: return "Even a passing shadow counts."
-        }
-    }
-
-    private var statusColor: Color {
-        switch sensor.status {
-        case .armed: return Theme.mint
-        case .covered: return Theme.berry
-        case .calibrating: return Theme.honey
-        case .fault, .unavailable: return Theme.alarm
-        case .off: return Theme.inkSoft
         }
     }
 }
