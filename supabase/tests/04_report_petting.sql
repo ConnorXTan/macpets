@@ -1,12 +1,17 @@
--- report_petting: clamps, streak factors, daily cap, errors, xp_weekly rollup.
--- Time is controlled by writing petting_state directly (tests.set_state puts
--- last_report_at a given interval before the clock).
+-- report_petting: clamps, the 5 s refusal, streaks and their clock budget,
+-- split factors, daily cap, errors, xp_weekly rollup, and the cheat review's
+-- exploits. Time is controlled by writing petting_state directly
+-- (tests.set_state puts last_report_at a given interval before the clock,
+-- tests.wait moves it further back).
 begin;
 \ir _helpers.psql
-select plan(51);
+select plan(82);
 
 select tests.create_user('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a@macpets.test');
 select tests.create_user('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b@macpets.test');
+select tests.create_user('cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'c@macpets.test');
+select tests.set_joined('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '1 day');
+select tests.set_joined('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '1 day');
 select tests.add_photo_pet('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'a0000000-0000-4000-8000-000000000001', 'Biscuit');
 select tests.add_photo_pet('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'b0000000-0000-4000-8000-000000000001', 'Rex');
 
@@ -20,16 +25,47 @@ as $$
     from public.report_petting(array[tests.mochi(auth.uid())], secs) r;
 $$;
 
+-- XP from `n` reports of `secs` claimed seconds, `gap` seconds apart (the
+-- first one right away)
+create function tests.gain_every(n int, secs int, gap numeric)
+returns int
+language plpgsql
+set search_path = ''
+as $$
+declare
+  total int := 0;
+begin
+  for i in 1..n loop
+    if i > 1 then
+      perform tests.wait(auth.uid(), gap);
+    end if;
+    total := total + tests.gain(secs);
+  end loop;
+  return total;
+end;
+$$;
+
+-- audit rows written for user A
+create function tests.audit_rows()
+returns int
+language sql
+security definer
+set search_path = ''
+as $$
+  select count(*)::int from public.petting_reports
+   where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+$$;
+
 select tests.login_as('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
 
 -- ---------------------------------------------------------------- clamps
 select is(tests.gain(500), 60, 'first report: credited = least(seconds, 60)');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 60, 'first report starts the streak');
-select is(tests.gain(60), 0, 'immediate second report: credited = elapsed (0), no flat slack');
-select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 60, 'a report under 90 s later adds its credited seconds (0) to the streak');
+select ok(
+  extract(epoch from clock_timestamp() - (tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_started_at)
+    between 60 and 61,
+  'the streak started the report''s seconds before it');
 
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
-select is(tests.gain(60), 33, '30 s since the last report: credited = floor(30 x 1.1)');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
 select is(tests.gain(10), 10, 'claimed seconds under the elapsed time are credited as claimed');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '10 minutes');
@@ -38,10 +74,38 @@ select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
 select is(tests.gain(-50), 0, 'negative seconds credit nothing');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
 select is(tests.gain(null), 0, 'null seconds credit nothing');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '-30 seconds');
-select is(tests.gain(60), 0, 'a last report in the future credits nothing');
 
--- ---------------------------------------------------------------- streak
+-- ---------------------------------------------------------------- too soon
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '4.9 seconds', 100, 50);
+select set_config('tests.state_before',
+  (select row(s.*)::text from tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') s), true);
+select set_config('tests.audit_before', tests.audit_rows()::text, true);
+select set_config('tests.xp_before', (tests.pet(tests.mochi('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'))).xp::text, true);
+select throws_ok($$select tests.gain(60)$$, 'P0001', 'too_soon', 'a report under 5 s after the last one is refused');
+select is(
+  (select row(s.*)::text from tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') s),
+  current_setting('tests.state_before'),
+  '...and leaves the state exactly as it was');
+select is(tests.audit_rows(), current_setting('tests.audit_before')::int, '...and writes no audit row');
+select is((tests.pet(tests.mochi('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'))).xp,
+          current_setting('tests.xp_before')::bigint, '...and no XP');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '-30 seconds');
+select throws_ok($$select tests.gain(60)$$, 'P0001', 'too_soon', 'a last report in the future is refused too');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '5 seconds');
+select is(tests.gain(60), 8, '5 s after the last report is fine: 5 s + the 3 s grace');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
+select is(tests.gain(60), 60, 'a first report is never too soon');
+select throws_ok($$select tests.gain(60)$$, 'P0001', 'too_soon', 'a second report straight after it is');
+
+-- ---------------------------------------------------------------- first report
+select tests.login_as('cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+select is(tests.gain(60), 0, 'a brand-new account''s first report gets only the seconds since it was made');
+select tests.set_state('cccccccc-cccc-4ccc-8ccc-cccccccccccc', null);
+select tests.set_joined('cccccccc-cccc-4ccc-8ccc-cccccccccccc', '20.7 seconds');
+select is(tests.gain(60), 20, 'a 20 s old account''s first report gets 20');
+select tests.login_as('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+
+-- ---------------------------------------------------------------- streak factors
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 540);
 select is(tests.gain(60), 60, 'streak 540 -> 600: factor 1.0');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 600, 'streak_seconds is now 600');
@@ -51,23 +115,90 @@ select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 114
 select is(tests.gain(60), 30, 'streak 1140 -> 1200: factor 0.5');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1200);
 select is(tests.gain(60), 15, 'streak 1200 -> 1260: factor 0.25');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '89 seconds', 5000);
-select is(tests.gain(60), 15, 'a gap under 90 s keeps the streak going');
-select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 5060, 'streak_seconds grew to 5060');
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '90 seconds', 5000);
-select is(tests.gain(60), 60, 'a gap of 90 s resets the streak: factor 1.0 again');
-select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 60, 'streak_seconds restarted at 60');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 590);
+select is(tests.gain(60), 35, 'a report crossing 600 is split: 10 s at 1.0 + 50 s at 0.5');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1180);
+select is(tests.gain(60), 20, 'a report crossing 1200 is split: 20 s at 0.5 + 40 s at 0.25');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 560);
+select is(tests.gain(60), 50, 'crossing at 620: 40 s at 1.0 + 20 s at 0.5');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 610);
 select is(tests.gain(25), 12, 'factor applies to the credited seconds, rounded down (25 x 0.5)');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).xp_fraction, 0.5::numeric, 'the half XP left over is kept for the next report');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 635, 0, (clock_timestamp() at time zone 'utc')::date, 0.5);
 select is(tests.gain(25), 13, 'a carried half makes the next report whole (25 x 0.5 + 0.5)');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 1210, 0, (clock_timestamp() at time zone 'utc')::date, 0.75);
+select is(tests.gain(5), 2, 'fractions carry past 1200 too (5 x 0.25 + 0.75)');
 
--- ---------------------------------------------------------------- reporting often
-select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '900 milliseconds');
-select is(tests.gain(60), 0, 'under a second since the last report credits nothing, however often it comes');
+-- ---------------------------------------------------------------- breaks
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '89 seconds', 5000);
+select is(tests.gain(60), 15, 'a gap under 90 s keeps the streak going');
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 5060, 'streak_seconds grew to 5060');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '90.5 seconds', 5000);
+select is(tests.gain(60), 15, 'claiming 60 s after a 90.5 s gap is no break: only 30.5 s without petting');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '149 seconds', 5000);
+select is(tests.gain(60), 15, 'nor is 149 s with 60 claimed (89 s without petting)');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '150 seconds', 5000);
+select is(tests.gain(60), 60, '90 s without petting resets the streak: factor 1.0 again');
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 60, 'streak_seconds restarted at 60');
+select ok(
+  extract(epoch from clock_timestamp() - (tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_started_at)
+    between 60 and 61,
+  'the new streak started 60 s before the report');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '95 seconds', 5000);
+select is(tests.gain(0), 0, 'an empty report after 95 s idle...');
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 0, '...ends the streak too');
+
+-- ---------------------------------------------------------------- clock budget
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
+select is(tests.gain(60), 33, '30 s into a streak: at most 30 s + the 3 s grace');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '10 seconds');
-select is(tests.gain(60), 11, '10 s since the last report: floor(10 x 1.1) = 11, at most 10% over');
+select is(tests.gain(60), 13, '10 s since the last report, streak empty: 10 + 3 = 13');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '54.6 seconds', 300, 0,
+  (clock_timestamp() at time zone 'utc')::date, 0, '300 seconds');
+select is(tests.gain(60), 3, 'a streak already holding all its time gets just the grace');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '20 seconds', 100, 0,
+  (clock_timestamp() at time zone 'utc')::date, 0, '400 seconds');
+select is(tests.gain(60), 60, 'time the streak didn''t use is still there (60 of the 303 left)');
+
+-- ---------------------------------------------------------------- the cheat review's exploits
+-- 1. Timing breaks: 60 s every 54.6 s until the streak reaches 600, then
+--    claim 60 after 90.5 s. The streak no longer resets, so the half rate holds.
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
+select tests.gain_every(11, 60, 54.6);
+select tests.wait('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 90.5);
+select is(tests.gain(60), 30, 'exploit 1: claiming 60 s after a 90.5 s pause pays half, not full');
+select ok((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds > 600, 'exploit 1: the streak carried on');
+-- the simplest version: 60 s every 90.5 s
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
+select is(tests.gain_every(12, 60, 90.5), 660,
+  'exploit 1b: 60 s every 90.5 s builds a streak like anyone else (600 at 1.0, then half)');
+select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 720, 'exploit 1b: streak 720, never reset');
+-- the honest way to reset: really stop for 90 s
+select tests.wait('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 150);
+select is(tests.gain(60), 60, 'a real 90 s rest (150 s gap, 60 claimed) still resets');
+
+-- 2. Clock slack: 60 s every 54.6 s used to earn 1.1x real time.
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
+-- (offset 0 keeps the volatile call from being run twice by `between`)
+select ok(g between 550 and 60 + 491 + 3,
+  'exploit 2: 60 s every 54.6 s earns real time (60 + 491.4 s, + 3 s grace), not 1.1x (600)')
+  from (select tests.gain_every(10, 60, 54.6) as g offset 0) as t;
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
+select ok(tests.gain_every(10, 22, 20.1) <= 22 + 180 + 3,
+  'exploit 2: 22 s every 20.1 s earns real time too, not 1.1x');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', null);
+select ok(tests.gain_every(60, 60, 5) <= 60 + 295 + 3,
+  'reporting every 5 s (the closest allowed) can''t beat real time either');
+
+-- 7. Reports that credit nothing leave no audit row.
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '30 seconds');
+select set_config('tests.audit_before', tests.audit_rows()::text, true);
+select is(tests.gain(0), 0, 'a report of 0 s...');
+select is(tests.audit_rows(), current_setting('tests.audit_before')::int, '...writes no audit row');
+select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '54.6 seconds', 300, 0,
+  (clock_timestamp() at time zone 'utc')::date, 0, '297 seconds');
+select is(tests.gain(60), 0, 'nor does a report the clock budget credits nothing');
+select is(tests.audit_rows(), current_setting('tests.audit_before')::int, '...no audit row');
 
 -- ---------------------------------------------------------------- daily cap
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 0, 3590);
@@ -200,9 +331,14 @@ select throws_ok(
 
 select tests.logout();
 select is(
-  (select count(*)::int from public.petting_reports where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-  26,
-  'every successful report with pets wrote an audit row'
+  (select count(*)::int from public.petting_reports
+    where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' and seconds_credited = 0),
+  0,
+  'no audit row anywhere above is for a report that credited nothing'
+);
+select ok(
+  (select count(*)::int from public.petting_reports where user_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') > 0,
+  'reports that credited something did leave rows'
 );
 
 select * from finish();
