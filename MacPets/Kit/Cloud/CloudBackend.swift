@@ -25,7 +25,8 @@ public protocol CloudBackend: AnyObject {
     func profile() async throws -> Profile
     /// `claim_username(name)`: claims a username, or renames to it.
     func claimUsername(_ name: String) async throws -> Profile
-    /// `delete_account()`, then forgets the session.
+    /// The `delete-account` Edge Function (pictures, then the account),
+    /// then forgets the session.
     func deleteAccount() async throws
 
     // MARK: Pets

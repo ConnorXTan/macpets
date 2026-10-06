@@ -92,13 +92,34 @@ final class PetSyncTests: XCTestCase {
         XCTAssertEqual(backend.calls, [.pets])
     }
 
-    func testPicturesGoUpBeforeRows() async throws {
+    func testRowsGoInBeforePictures() async throws {
         let biscuit = try addLocalPet("Biscuit")
         await sync.start(owner: owner)
         XCTAssertEqual(Array(backend.calls.dropFirst()),
-                       [.upload(path(biscuit.id)), .insert(PetRow(id: biscuit.id, ownerID: owner, name: "Biscuit",
-                                                                   species: .cat, isCutout: true,
-                                                                   imagePath: path(biscuit.id)))])
+                       [.insert(PetRow(id: biscuit.id, ownerID: owner, name: "Biscuit", species: .cat,
+                                       isCutout: true, imagePath: path(biscuit.id))),
+                        .upload(path(biscuit.id))],
+                       "the bucket only takes a picture for a pet row that's already there")
+    }
+
+    func testAFailedUploadRetriesWithTheRowAlreadyThere() async throws {
+        let biscuit = try addLocalPet("Biscuit")
+        backend.failing[.upload] = .offline
+        await sync.start(owner: owner)
+        XCTAssertNotNil(backend.serverPets.first { $0.id == biscuit.id }, "the row went in")
+        XCTAssertEqual(sync.pending, [biscuit.id: .create], "the picture is still owed")
+
+        backend.failing = [:]
+        backend.calls = []
+        await sync.flush()
+        XCTAssertEqual(backend.calls,
+                       [.insert(PetRow(id: biscuit.id, ownerID: owner, name: "Biscuit", species: .cat,
+                                       isCutout: true, imagePath: path(biscuit.id))),
+                        .upload(path(biscuit.id))],
+                       "the retry inserts again (an update on the server) and uploads")
+        XCTAssertEqual(Set(backend.uploads.keys), [path(biscuit.id)])
+        XCTAssertTrue(sync.pending.isEmpty)
+        XCTAssertEqual(backend.serverPets.filter { $0.id == biscuit.id }.count, 1)
     }
 
     func testOfflineFirstSignInUploadsLater() async throws {
@@ -180,6 +201,18 @@ final class PetSyncTests: XCTestCase {
         let long = try addLocalPet(String(repeating: "a", count: 60))
         await sync.start(owner: owner)
         XCTAssertEqual(backend.serverPets.first { $0.id == long.id }?.name.count, 40)
+    }
+
+    func testNamesAreCleanedTheWayTheServerWants() {
+        XCTAssertEqual(PetSync.serverName("\u{202E}evil"), "evil", "bidi overrides go")
+        XCTAssertEqual(PetSync.serverName("Bis\u{200B}cuit\u{2066}"), "Biscuit", "zero-width and isolates go")
+        XCTAssertEqual(PetSync.serverName("Two\nlines\t"), "Twolines", "control characters go")
+        XCTAssertEqual(PetSync.serverName("  Louie  "), "Louie", "no spaces at the ends")
+        XCTAssertEqual(PetSync.serverName("Luna \u{1F408}\u{200D}\u{2B1B}"), "Luna \u{1F408}\u{200D}\u{2B1B}",
+                       "emoji joined with ZWJ stay")
+        XCTAssertEqual(PetSync.serverName("\u{200B} \u{FEFF}"), "Pet", "a name with nothing left gets a stand-in")
+        XCTAssertEqual(PetSync.serverName(String(repeating: "a", count: 39) + " b"), String(repeating: "a", count: 39),
+                       "cut to 40, then trimmed again")
     }
 
     func testReportedXPUpdatesLevels() async throws {
