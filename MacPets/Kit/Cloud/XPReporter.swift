@@ -39,6 +39,9 @@ public final class XPReporter: ObservableObject {
     @Published public private(set) var latest: [PettingResult] = []
     /// XP earned by each pet on screen that the server hasn't confirmed yet.
     @Published public private(set) var liveXP: Double = 0
+    /// Five minutes of petting without a break: XP comes at half until the
+    /// hand lifts for `streakGap` (the server's rule, mirrored for the UI).
+    @Published public private(set) var halved = false
     /// Called with each report's results.
     public var onReport: (([PettingResult]) -> Void)?
     /// Called for each whole point of live XP, as it's earned.
@@ -100,6 +103,9 @@ public final class XPReporter: ObservableObject {
                 idle += gap
             }
         }
+
+        let afk = streakSoFar + pettedSeconds > Self.fullUntil
+        if afk != halved { halved = afk }
 
         guard pettedSeconds >= 1 else { return }
         // Long petting goes out every `interval`; the rest once the hand
@@ -214,5 +220,6 @@ public final class XPReporter: ObservableObject {
         guessedInFlight = 0
         guessing = true
         liveXP = 0
+        halved = false
     }
 }

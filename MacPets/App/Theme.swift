@@ -17,6 +17,9 @@ enum Theme {
     static let mint = dynamic(light: 0x2F8F68, dark: 0x6FD1A6)
     static let honey = dynamic(light: 0xB7791F, dark: 0xF2BE5C)
     static let alarm = dynamic(light: 0xB8412F, dark: 0xF28B77)
+    /// Amber for a heads-up that isn't an error; deep enough to read as text
+    /// on paper, where `honey` is too light.
+    static let caution = dynamic(light: 0x8A5A08, dark: 0xF2BE5C)
 
     static let nsPaper = nsDynamic(light: 0xFBF3EA, dark: 0x221B19)
 

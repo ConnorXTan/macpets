@@ -133,6 +133,19 @@ final class XPReporterTests: XCTestCase {
         XCTAssertEqual(gained, 310, "300, then 0.5 s at half, then 10 s at full")
     }
 
+    func testHalvedShowsAfterFiveMinutesAndClearsOnALift() async {
+        await run(299, petted: true)
+        XCTAssertFalse(reporter.halved)
+        await run(2, petted: true)
+        XCTAssertTrue(reporter.halved, "five minutes without a break")
+        await run(2, petted: false)
+        XCTAssertTrue(reporter.halved, "a 2 s pause isn't a lift")
+        await run(1.1, petted: false)
+        XCTAssertFalse(reporter.halved, "3 s off the notch resets it")
+        await run(10, petted: true)
+        XCTAssertFalse(reporter.halved)
+    }
+
     func testAPauseUnderThreeSecondsKeepsTheHalfRate() async {
         await run(305, petted: true)
         await run(2, petted: false) // under the 10 s gap: nothing sent yet

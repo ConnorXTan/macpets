@@ -15,6 +15,7 @@ struct MenuView: View {
     @ObservedObject var sensor: LightSensor
     @ObservedObject var account: Account
     @ObservedObject var sync: PetSync
+    @ObservedObject var xp: XPReporter
     @AppStorage(Preferences.showPetKey) private var showPet = true
     @AppStorage(Preferences.purrKey) private var purr = false
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
@@ -39,6 +40,10 @@ struct MenuView: View {
         VStack(spacing: 0) {
             header
             VStack(alignment: .leading, spacing: 14) {
+                if xp.halved {
+                    AFKNotice()
+                        .transition(.opacity)
+                }
                 petPicker
                 VStack(alignment: .leading, spacing: 10) {
                     SwitchRow(symbol: "eye.fill", title: "Show \(model.sprite.name)", isOn: $showPet)
@@ -190,6 +195,31 @@ struct MenuView: View {
         }
         .padding(.vertical, 22)
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Petted five minutes without a break: XP comes at half until the hand
+/// lifts. Amber, not alarm red: nothing's wrong, it's just a heads-up.
+private struct AFKNotice: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "moon.zzz.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .padding(.top, 1)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("AFK detected, XP gains halved")
+                    .font(Theme.rounded(12, .bold))
+                Text("Lift your hand for 3 seconds to reset.")
+                    .font(Theme.rounded(11, .medium))
+                    .foregroundStyle(Theme.inkSoft)
+            }
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(Theme.caution)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .background(Theme.honey.opacity(0.16), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -14,7 +14,7 @@ struct MacPetsApp: App {
     var body: some Scene {
         MenuBarExtra("Mac Pets", systemImage: "pawprint.fill") {
             MenuView(model: delegate.model, store: delegate.model.store, sensor: delegate.model.sensor,
-                     account: delegate.cloud.account, sync: delegate.cloud.sync)
+                     account: delegate.cloud.account, sync: delegate.cloud.sync, xp: delegate.cloud.xp)
         }
         .menuBarExtraStyle(.window)
         Settings {

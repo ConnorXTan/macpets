@@ -261,7 +261,12 @@ enum DemoRenderer {
         }
         UserDefaults.standard.removeVolatileDomain(forName: UserDefaults.argumentDomain)
         // The menu bar panel, sized to fit.
-        let panel = MenuView(model: model, store: store, sensor: model.sensor, account: account, sync: sync)
+        // Five minutes and a second of petting, so the AFK notice shows.
+        let onScreen = UUID()
+        let xp = XPReporter(backend: offline) { [onScreen] }
+        let start = Date()
+        for tick in 0...3010 { xp.tick(petted: true, now: start + Double(tick) / 10) }
+        let panel = MenuView(model: model, store: store, sensor: model.sensor, account: account, sync: sync, xp: xp)
         renderOffscreen(panel, size: NSHostingView(rootView: panel).fittingSize,
                         to: stills.appendingPathComponent("menu-panel.png"))
     }
