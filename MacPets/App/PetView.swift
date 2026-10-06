@@ -7,10 +7,8 @@ struct PetView: View {
     @ObservedObject var model: PetModel
     let petHeight: Double
     /// A portrait of the pet (in Settings or the menu bar panel) rather than
-    /// the pet under the notch: no "+1"s, a gentler frame rate, and still
-    /// while its window is in the background.
+    /// the pet under the notch: no "+1"s.
     var isPreview = false
-    @Environment(\.controlActiveState) private var windowState
     @AppStorage(Preferences.stillKey) private var still = false
 
     /// What a frame is drawn from, other than the clock and the particles.
@@ -41,12 +39,9 @@ struct PetView: View {
     static let paintedHandHeight = Int(2 * 0.8 * 160.0)
 
     var body: some View {
-        // 30 frames a second: the pet's motion is slow (breathing, bounces,
-        // drifting hearts), so it looks the same as the display's 120 Hz at
-        // a fraction of the CPU. A portrait gets 20, and none while its
-        // window is in the background.
-        TimelineView(.animation(minimumInterval: isPreview ? 1.0 / 20 : 1.0 / 30,
-                                paused: isPreview && windowState == .inactive)) { timeline in
+        // 60 frames a second, everywhere: smooth, at half the cost of a
+        // 120 Hz display's full rate.
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
             Canvas { ctx, size in
                 let state = State(sprite: model.sprite, activity: model.activity,
                                   activitySince: model.activitySince, gloom: model.gloom,
