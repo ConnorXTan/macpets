@@ -17,6 +17,12 @@ This is the contract the build agents work against; change it here first.
   asleep, screensaver: `Presence`).
 - **Friends see each other's pets**: the cut-out picture, name, species, level
   and XP. Pictures are readable by friends only, never public.
+- **Strangers see a username and a number.** On the global boards a player
+  who isn't your friend shows only their username and their weekly XP (or
+  their best pet's level and XP), never a pet's name or picture.
+- Two boards, each global and among friends: **this week's XP** (the main
+  one, resets Monday 00:00 UTC) and **top pet** (each player's best pet by
+  all-time XP).
 - Login is email + 6-digit code (no magic links, no deep-link setup). Never a
   password: a token hook refuses any token from a password sign-in.
 - Usernames are unique, case-insensitive, 3–20 chars of `a-z 0-9 _`.
@@ -58,7 +64,8 @@ worst a modified app can do is pet nonstop.
 | --- | --- |
 | `profiles` | `id` (= `auth.users.id`), `username` (citext, unique), `pet_slots` (default 1), `created_at` |
 | `pets` | `id`, `owner_id`, `name`, `species`, `image_path`, `xp`, `active`, `created_at` |
-| `friendships` | `requester`, `addressee`, `status` (pending / accepted / blocked) |
+| `friendships` | `requester`, `addressee`, `status` (pending / accepted / declined) |
+| `blocks` | `blocker`, `blocked` |
 | `coin_ledger` | `id`, `user_id`, `delta`, `reason`, `ref` (unique payment event ID), `created_at` |
 | `store_items` | `id`, `kind` (treat / slot / effect), `price_coins`, `effect` jsonb |
 | `active_effects` | `user_id`, `pet_id`, `item_id`, `multiplier`, `expires_at` |
@@ -74,8 +81,10 @@ allow the owner and accepted friends to read, only the owner to write.
 
 - `report_petting(pet_ids, seconds)` → XP gained per pet
 - `claim_username(name)`
-- `send_friend_request(username)`, `respond_friend_request(id, accept)`, `remove_friend(id)`, `block_user(id)`
-- `leaderboard(scope: global|friends, kind: weekly_xp|top_pet_level, limit)`
+- `send_friend_request(username)`, `respond_friend_request(requester, accept)`,
+  `remove_friend(other)`, `block_user(other)`, `unblock_user(other)`,
+  `friends()`, `friend_pets(friend)`
+- `leaderboard(scope: global|friends, kind: weekly_xp|top_pet_level, max_rows)`
 - `buy_item(item_id, pet_id)` → spends coins, adds the effect or slot
 
 Edge Functions: `delete-account` (removes the caller's pictures through the
@@ -226,3 +235,111 @@ level curve) are first guesses; they live in one place so they can be tuned.
   builds read `SupabaseURL` / `SupabaseKey` from Info.plist, which `make app`
   fills in: the local stack by default, the cloud project with
   `make -B app SUPABASE_URL=… SUPABASE_KEY=…`.
+
+## Phase 2 contract
+
+Friends and the two boards. Same rules as phase 1: clients get no direct
+access to the new tables, every read and write is a `security definer`
+function granted to `authenticated` only, and errors are the exception
+message.
+
+### Tables
+
+- `friendships`: `requester uuid`, `addressee uuid` (both `references
+  profiles on delete cascade`), `status text` (`pending` / `accepted` /
+  `declined`), `created_at`, `accepted_at` (null until accepted). Primary key
+  `(requester, addressee)`, `requester <> addressee`, and one row per pair
+  either way round (unique on `least(..), greatest(..)`).
+  - `declined` is private to the addressee: the requester keeps seeing their
+    request as waiting, so a decline is never announced and can't be re-sent
+    over and over.
+- `blocks`: `blocker uuid`, `blocked uuid` (both `references profiles on
+  delete cascade`), `created_at`. Primary key `(blocker, blocked)`, no
+  self-blocks. Separate from `friendships` so two people can block each
+  other and an unblock brings nothing back.
+
+Clients have no grants on either; RLS on, no policies.
+
+Limits: 200 friends per account (`too_many_friends`, checked for both people
+when a friendship would start) and 50 waiting requests sent
+(`too_many_requests`; declined ones count, since the sender still sees them
+as waiting).
+
+### Functions
+
+- `send_friend_request(username text) returns text`: `'pending'` or
+  `'accepted'`.
+  - The caller needs a username themselves (`username_needed`). The name is
+    matched case-insensitively; none → `user_not_found`; their own →
+    `cant_friend_yourself`; already friends → `already_friends`.
+  - If the other person already asked the caller (`pending` or `declined`),
+    this accepts it: `'accepted'`.
+  - If the caller already asked them, nothing changes: `'pending'`.
+  - If the caller had blocked them, the block is lifted (asking to be friends
+    says so).
+  - If they have blocked the caller, the request is stored as `declined`
+    and the answer is still `'pending'`: the caller can't tell.
+- `respond_friend_request(requester uuid, accept boolean) returns void`:
+  the caller is the addressee of a `pending` request from `requester`
+  (else `no_request`). Accept → `accepted` (limits checked); decline →
+  `declined`.
+- `remove_friend(other uuid) returns void`: ends a friendship, or takes back
+  a request the caller sent (`pending` or `declined`). A request the caller
+  received is left alone (that's `respond_friend_request`). Nothing to remove
+  is fine.
+- `block_user(other uuid) returns void`: adds the block, ends any friendship,
+  takes back the caller's request to them, and declines theirs. Blocking
+  someone already blocked is fine; yourself → `cant_friend_yourself`.
+- `unblock_user(other uuid) returns void`: removes the block. Nothing else
+  comes back.
+- `friends() returns table(user_id uuid, username text, status text, since timestamptz)`:
+  everyone in the caller's lists, `status` one of
+  - `friend` (since `accepted_at`),
+  - `incoming` (a `pending` request to the caller from someone they haven't
+    blocked),
+  - `outgoing` (the caller's request, `pending` or `declined`),
+  - `blocked` (people the caller blocked, since the block).
+  Ordered by status in that order, then username.
+- `friend_pets(friend uuid) returns table(id uuid, kind text, name text,
+  species text, is_cutout boolean, image_path text, xp bigint, level int)`:
+  an accepted friend's pets (else `not_friends`), most XP first.
+- `leaderboard(scope text, kind text, max_rows int default 50)
+  returns table(rank int, user_id uuid, username text, is_me boolean,
+  xp bigint, level int, pet_id uuid, pet_name text)`:
+  - `scope`: `friends` (the caller and their friends, all of them, even at
+    0 XP) or `global` (everyone with a username and more than 0 on that
+    board). `kind`: `weekly_xp` (this UTC week's `xp_weekly`, the week
+    starting Monday) or `top_pet_level` (each player's pet with the most XP,
+    oldest first on a tie). Anything else → `leaderboard_invalid`.
+  - `rank` is `rank()` over the board's XP, highest first (ties share a rank);
+    rows come by rank, then username. The top `max_rows` (clamped to 1–100)
+    are returned, plus the caller's own row if it isn't among them; on the
+    global board the caller's row has `rank` null when they have nothing
+    there.
+  - `xp`: the week's XP, or the top pet's XP. `level`: the top pet's level
+    (null on `weekly_xp`).
+  - `user_id`, `pet_id` and `pet_name` are filled only for the caller and
+    their friends; strangers show `username`, `xp`, `level` and `rank` only.
+
+Storage: accepted friends can read the picture of each other's photo pets,
+i.e. an object that is some pet's `image_path` whose owner is a friend.
+Nothing else in the bucket opens up.
+
+Helpers that policies call but clients shouldn't (a friend check) live in a
+`private` schema, which the API doesn't expose.
+
+### Client
+
+- `CloudBackend` gains one method per function above, plus
+  `downloadPicture(at:)`. Server error codes map to new `CloudError` cases.
+- A `Friends` model (PetKit) keeps the lists, the boards and friends' pets,
+  and refreshes when the Friends tab opens and on the app's retry heartbeat
+  (for the count of requests waiting).
+- A friend's picture is shown only if it is a real PNG: the right signature,
+  2 MB at most, one image, sensible dimensions; decoded with ImageIO told to
+  expect PNG and refuse anything else. Anything that fails shows the
+  species' placeholder.
+- UI: one **Friends** tab in Settings (Pet | Petting | Friends | Account):
+  the board (this week / top pet, friends / everyone), requests, adding a
+  friend by username, friends and their pets, blocked people. The tab's pill
+  shows how many requests are waiting.
