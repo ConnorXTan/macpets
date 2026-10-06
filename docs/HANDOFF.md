@@ -30,7 +30,7 @@ cd /Users/connortan/Documents/GitHub/macpets
 export PATH="$PATH:$HOME/.docker/bin" DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"  # non-login shells
 supabase start                     # local stack (Docker Desktop must be running)
 make app && pkill -x MacPets; open build/MacPets.app
-swift test                         # 188 tests (3 end-to-end ones skip without the flag below)
+swift test                         # 189 tests (3 end-to-end ones skip without the flag below)
 MACPETS_INTEGRATION=1 swift test --filter CloudIntegrationTests   # end to end vs local stack (3 tests)
 supabase test db && supabase db lint                              # 459 pgTAP checks
 MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab (Friends with made-up friends), friends-full, the menu panel, xp bursts
@@ -66,6 +66,11 @@ codes land here; no real email is sent locally).
   or pictures, no user ids. Friends see each other's pets and pictures.
 - **Friends live in one Settings tab** (Pet | Petting | Friends | Account),
   not a separate window, and nothing about them in the menu panel for now.
+- **Pets are cats or dogs.** An imported photo must have one Vision
+  recognises (`PetCutout.make` throws `notACatOrDog`, checked before the
+  cut-out); otherwise an alert asks for another photo. No confidence floor
+  of our own (Louie's cut-out reads as a cat at only 0.59). Pets imported
+  before this (species unknown) stay.
 - **No daily XP cap.** Taping the sensor and AFK petting are fine.
 - **Five-minute pets:** full XP for 5 minutes of continuous petting, then
   half until the hand lifts for 3 s; the next petting starts a fresh 5 minutes.
