@@ -21,6 +21,7 @@ final class Cloud {
     private var window: NotchWindow?
     private var watching: AnyCancellable?
     private var heartbeat: Timer?
+    private var live: AnyCancellable?
 
     init(model: PetModel) {
         let config = CloudConfig.current()
@@ -31,6 +32,7 @@ final class Cloud {
         }
         xp.isEnabled = false
         xp.onReport = { [weak sync] in sync?.apply($0) }
+        xp.onGain = { [weak model] in model?.earned($0) }
         model.sync = sync
         model.xp = xp
         self.model = model
@@ -38,6 +40,7 @@ final class Cloud {
         self.xp = xp
         account = Account(backend: backend)
         if config == nil { account.error = CloudError.notConfigured.message }
+        live = xp.$liveXP.sink { [weak sync] in sync?.liveXP = $0 }
     }
 
     /// Picks up a saved session (or not) and follows the account from then on.

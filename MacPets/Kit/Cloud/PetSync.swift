@@ -78,10 +78,14 @@ public final class PetSync: ObservableObject {
         pet(serverID(forActivePet: active)).map { [$0.id] } ?? []
     }
 
+    /// XP the pet on screen has earned that the server hasn't confirmed
+    /// yet (`XPReporter.liveXP`), so its level climbs as it's petted.
+    @Published public var liveXP: Double = 0
+
     /// The level of the local pet `active` (nil for Mochi), if the server
-    /// has it.
+    /// has it, counting the XP not yet confirmed.
     public func level(forActivePet active: UUID?) -> Level? {
-        pet(serverID(forActivePet: active))?.level
+        pet(serverID(forActivePet: active)).map { Level(xp: $0.xp + Int64(liveXP)) }
     }
 
     /// Where a pet's picture lives in the `pets` bucket. Lowercase, the way

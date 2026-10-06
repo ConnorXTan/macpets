@@ -39,6 +39,8 @@ final class MockBackend: CloudBackend {
     var uploads: [String: Data] = [:]
     /// XP each pet has on the server, raised by reports.
     var xp: [UUID: Int64] = [:]
+    /// The day's XP cap is reached: reports earn nothing.
+    var capped = false
 
     private func check(_ call: Failable) throws {
         if let error = failing[call] { throw error }
@@ -128,9 +130,10 @@ final class MockBackend: CloudBackend {
         calls.append(.report(petIDs, seconds))
         try check(.report)
         return petIDs.map { id in
-            xp[id, default: 0] += Int64(seconds)
+            let gained = capped ? 0 : seconds
+            xp[id, default: 0] += Int64(gained)
             let total = xp[id, default: 0]
-            return PettingResult(petID: id, xpGained: seconds, xp: total, level: Level.number(forXP: total))
+            return PettingResult(petID: id, xpGained: gained, xp: total, level: Level.number(forXP: total))
         }
     }
 
