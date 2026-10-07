@@ -41,11 +41,17 @@ public final class Friends: ObservableObject {
 
     /// Rows asked of a board: the top 50, plus your own.
     static let boardRows = 50
-    /// How long a picture (or a refusal of one) is kept before it's
-    /// fetched again, in case the friend changed it.
+    /// How long a picture with no version (or a refusal of one) is kept
+    /// before it's fetched again, in case the friend changed it. Versioned
+    /// pictures are kept until the version changes.
     static let pictureLifetime: TimeInterval = 15 * 60
 
     private let backend: CloudBackend
+    /// Friends' pictures on disk, under `account`.
+    private let cache: FriendPictureCache?
+    private var account: UUID?
+    /// The version of each picture showing (or refused), by `image_path`.
+    private var versions: [String: String] = [:]
     /// Bumped on signing in and out, so a read that set off for one account
     /// doesn't land in the next.
     private var generation = 0
@@ -54,8 +60,9 @@ public final class Friends: ObservableObject {
     private var fetchedAt: [String: Date] = [:]
     private var fetching: Set<String> = []
 
-    public init(backend: CloudBackend) {
+    public init(backend: CloudBackend, cache: FriendPictureCache? = nil) {
         self.backend = backend
+        self.cache = cache
     }
 
     public var friends: [FriendEntry] { people.filter { $0.status == .friend } }
@@ -69,15 +76,20 @@ public final class Friends: ObservableObject {
 
     // MARK: Signing in and out
 
-    /// Signed in: reads are allowed from now on.
-    public func start() {
+    /// Signed in as `account`: reads are allowed from now on, and friends'
+    /// pictures are kept on disk under it.
+    public func start(account: UUID? = nil) {
         guard !signedIn else { return }
         signedIn = true
+        self.account = account
         generation += 1
     }
 
-    /// Signed out: forgets everything, so the next account starts clean.
+    /// Signed out: forgets everything, and deletes the pictures kept on
+    /// disk, so the next account starts clean.
     public func stop() {
+        if let cache, let account { cache.remove(account: account) }
+        account = nil
         signedIn = false
         generation += 1
         people = []
@@ -85,6 +97,7 @@ public final class Friends: ObservableObject {
         pets = [:]
         pictures = [:]
         fetchedAt = [:]
+        versions = [:]
         fetching = []
         error = nil
         notice = nil
@@ -110,6 +123,10 @@ public final class Friends: ObservableObject {
             let ours = { (path: String) in folders.contains(String(path.prefix { $0 != "/" }).lowercased()) }
             pictures = pictures.filter { ours($0.key) }
             fetchedAt = fetchedAt.filter { ours($0.key) }
+            versions = versions.filter { ours($0.key) }
+            if let cache, let account {
+                await Task.detached(priority: .utility) { cache.keep(friends: friendIDs, account: account) }.value
+            }
         } catch {
             guard started == generation else { return }
             if !loaded { self.error = CloudError.from(error).message }
@@ -138,6 +155,11 @@ public final class Friends: ObservableObject {
             let list = try await backend.friendPets(friend)
             guard started == generation else { return }
             pets[friend] = list
+            if let cache, let account {
+                let paths = list.compactMap(\.imagePath)
+                await Task.detached(priority: .utility) { cache.keep(paths: paths, friend: friend, account: account) }.value
+                guard started == generation else { return }
+            }
             await withTaskGroup(of: Void.self) { group in
                 for pet in list {
                     group.addTask { await self.loadPicture(for: pet) }
@@ -153,21 +175,51 @@ public final class Friends: ObservableObject {
         }
     }
 
-    /// Fetches a photo pet's picture into `pictures` if it's a real PNG.
-    /// One that isn't is remembered as refused, and not asked for again for
-    /// a while either.
+    /// Puts a photo pet's picture in `pictures` if it's a real PNG: the copy
+    /// on disk when it's this version, else downloaded (and kept on disk). One
+    /// that isn't a real PNG is remembered as refused, and not asked for
+    /// again until its version changes (or for a while, with no version).
     public func loadPicture(for pet: ServerPet) async {
         guard signedIn, pet.kind == .photo, let path = pet.imagePath, !fetching.contains(path) else { return }
-        if let last = fetchedAt[path], Date().timeIntervalSince(last) < Self.pictureLifetime { return }
+        let version = pet.imageVersion
+        if let version {
+            if versions[path] == version { return }
+        } else if let last = fetchedAt[path], Date().timeIntervalSince(last) < Self.pictureLifetime {
+            return
+        }
         let started = generation
         fetching.insert(path)
         defer { if started == generation { fetching.remove(path) } }
+
+        // Where this version would be on disk, when it's kept there.
+        let keeper: (cache: FriendPictureCache, account: UUID, version: String)? = {
+            guard let cache, let account, let version else { return nil }
+            return (cache, account, version)
+        }()
+        if let keeper {
+            let kept = await Task.detached(priority: .utility) {
+                keeper.cache.image(account: keeper.account, path: path, version: keeper.version)
+            }.value
+            guard started == generation else { return }
+            if let kept {
+                pictures[path] = kept
+                versions[path] = version
+                return
+            }
+        }
+
         guard let data = try? await backend.downloadPicture(at: path), started == generation else { return }
         // Checked and decoded off the main thread: a big picture takes a while.
         let image = await Task.detached(priority: .utility) { FriendPicture.image(from: data) }.value
         guard started == generation else { return }
         fetchedAt[path] = Date()
         pictures[path] = image
+        versions[path] = version
+        if let keeper, let image {
+            await Task.detached(priority: .utility) {
+                keeper.cache.store(image, account: keeper.account, path: path, version: keeper.version)
+            }.value
+        }
     }
 
     // MARK: Changing

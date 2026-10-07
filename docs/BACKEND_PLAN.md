@@ -315,8 +315,12 @@ as waiting).
   - `blocked` (people the caller blocked, since the block).
   Ordered by status in that order, then username.
 - `friend_pets(friend uuid) returns table(id uuid, kind text, name text,
-  species text, is_cutout boolean, image_path text, xp bigint, level int)`:
-  an accepted friend's pets (else `not_friends`), most XP first.
+  species text, is_cutout boolean, image_path text, xp bigint, level int,
+  image_version text)`: an accepted friend's pets (else `not_friends`), most
+  XP first. `image_version` (2026-10-07) is the stored picture's ETag (null
+  with no picture): the path never changes, so the app keeps friends'
+  pictures on disk by version (`FriendPictureCache`) and downloads one only
+  when it changed.
 - `leaderboard(scope text, kind text, max_rows int default 50)
   returns table(rank int, user_id uuid, username text, is_me boolean,
   xp bigint, level int, pet_id uuid, pet_name text)`:

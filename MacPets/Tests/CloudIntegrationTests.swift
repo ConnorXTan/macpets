@@ -223,6 +223,15 @@ final class CloudIntegrationTests: XCTestCase {
         XCTAssertEqual(Set(pets.map(\.kind)), [.default, .photo])
         let picture = try await ben.backend.downloadPicture(at: path)
         XCTAssertNotNil(FriendPicture.image(from: picture))
+        // Each picture comes with its version, so the app can keep it on
+        // disk; a new picture at the same path is a new version.
+        let version = try XCTUnwrap(pets.first { $0.kind == .photo }?.imageVersion)
+        XCTAssertFalse(version.isEmpty)
+        XCTAssertNil(pets.first { $0.kind == .default }?.imageVersion, "Mochi is drawn, with no picture")
+        let newPicture = try XCTUnwrap(DefaultPet.image(size: 80).flatMap(LibraryFolder.pngData))
+        try await ann.backend.uploadPicture(newPicture, to: path)
+        let changed = try await ben.backend.friendPets(ann.id).first { $0.kind == .photo }?.imageVersion
+        XCTAssertNotEqual(changed, version)
         // Only a signed-in download: a signed URL would work for anyone and
         // outlive the friendship.
         await assertFails { _ = try await ben.backend.client.storage.from("pets").createSignedURL(path: path, expiresIn: 3600) }

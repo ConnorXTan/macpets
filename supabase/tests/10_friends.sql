@@ -369,10 +369,10 @@ select results_eq(
   $$select * from public.friend_pets('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')$$,
   format($$values
     ('b0000000-0000-4000-8000-000000000001'::uuid, 'photo', 'Rex', 'dog', false,
-     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/b0000000-0000-4000-8000-000000000001.png', 500::bigint, 3),
-    ('b0000000-0000-4000-8000-000000000002'::uuid, 'photo', 'Ace', 'cat', true, null, 500::bigint, 3),
-    ('%s'::uuid, 'default', 'Mochi', 'cat', true, null, 100::bigint, 2),
-    ('b0000000-0000-4000-8000-000000000003'::uuid, 'photo', 'Zoe', 'unknown', true, null, 10::bigint, 1)$$,
+     'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/b0000000-0000-4000-8000-000000000001.png', 500::bigint, 3, null::text),
+    ('b0000000-0000-4000-8000-000000000002'::uuid, 'photo', 'Ace', 'cat', true, null, 500::bigint, 3, null),
+    ('%s'::uuid, 'default', 'Mochi', 'cat', true, null, 100::bigint, 2, null),
+    ('b0000000-0000-4000-8000-000000000003'::uuid, 'photo', 'Zoe', 'unknown', true, null, 10::bigint, 1, null)$$,
     tests.mochi('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')),
   'a friend''s pets, most XP first (oldest first on a tie), with level');
 select tests.login_as('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');

@@ -41,7 +41,7 @@ final class Cloud {
         self.sync = sync
         self.xp = xp
         account = Account(backend: backend)
-        friends = Friends(backend: backend)
+        friends = Friends(backend: backend, cache: .standard)
         if config == nil { account.error = CloudError.notConfigured.message }
         live = xp.$liveXP.sink { [weak sync] in sync?.liveXP = $0 }
     }
@@ -68,7 +68,7 @@ final class Cloud {
             model.start()
             window?.show()
             xp.isEnabled = true
-            friends.start()
+            friends.start(account: owner)
             Task { await sync.start(owner: owner) }
             Task { await friends.refresh() }
         } else {

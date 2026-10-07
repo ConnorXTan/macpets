@@ -132,11 +132,15 @@ public struct ServerPet: Codable, Equatable, Identifiable {
     /// `<owner_id>/<pet_id>.png` in the `pets` bucket; nil for the default pet.
     public var imagePath: String?
     public var xp: Int64
+    /// Which picture is at `imagePath` (it's overwritten when the picture
+    /// changes): only `friend_pets` says, so friends' pictures can be kept
+    /// on disk. Nil when there's no picture yet.
+    public var imageVersion: String?
 
     public var level: Level { Level(xp: xp) }
 
     public init(id: UUID, kind: Kind, name: String, species: Species = .unknown, isCutout: Bool = true,
-                imagePath: String? = nil, xp: Int64 = 0) {
+                imagePath: String? = nil, xp: Int64 = 0, imageVersion: String? = nil) {
         self.id = id
         self.kind = kind
         self.name = name
@@ -144,12 +148,14 @@ public struct ServerPet: Codable, Equatable, Identifiable {
         self.isCutout = isCutout
         self.imagePath = imagePath
         self.xp = xp
+        self.imageVersion = imageVersion
     }
 
     enum CodingKeys: String, CodingKey {
         case id, kind, name, species, xp
         case isCutout = "is_cutout"
         case imagePath = "image_path"
+        case imageVersion = "image_version"
     }
 
     /// The columns `CodingKeys` reads, for a select.

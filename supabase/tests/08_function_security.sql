@@ -18,7 +18,7 @@ select results_eq(
     ('block_user', 'other uuid', 'void'),
     ('claim_username', 'name text', 'profiles'),
     ('friend_pets', 'friend uuid',
-     'TABLE(id uuid, kind text, name text, species text, is_cutout boolean, image_path text, xp bigint, level integer)'),
+     'TABLE(id uuid, kind text, name text, species text, is_cutout boolean, image_path text, xp bigint, level integer, image_version text)'),
     ('friends', '', 'TABLE(user_id uuid, username text, status text, since timestamp with time zone)'),
     ('leaderboard', 'scope text, kind text, max_rows integer',
      'TABLE(rank integer, user_id uuid, username text, is_me boolean, xp bigint, level integer, pet_id uuid, pet_name text)'),

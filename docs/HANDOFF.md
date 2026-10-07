@@ -86,6 +86,13 @@ codes land here; no real email is sent locally).
   Flagged locally: `testingaccount`, `testfriend`. In the cloud nobody is
   flagged; `connortan` (renamed from `connortesting` 2026-10-07) is the
   owner's real account and stays ranked.
+- **Friends' pictures are kept on disk** (2026-10-07) in
+  `~/Library/Caches/<bundle id>/FriendPictures/<account>/<friend>/`, by the
+  version `friend_pets` gives (`FriendPictureCache`), so the same picture
+  isn't downloaded every day (egress is the free plan's first limit). A
+  friend's folder goes when they stop being a friend (on the next list
+  refresh), the account's on sign-out; only pictures that passed
+  `FriendPicture` are kept, and they're read back through it.
 - **Updates (Sparkle 2.10)** (2026-10-07): `MacPets/App/Updates.swift`. Only
   `make release` builds update: it sets `SUFeedURL` to
   https://macpets-site.vercel.app/appcast.xml (dev and cloud builds have no
