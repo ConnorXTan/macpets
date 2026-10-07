@@ -119,6 +119,8 @@ final class PetModel: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        // The room may be nothing like it was when the lid closed.
+        presence.onWake = { [weak self] in self?.sensor.recalibrate() }
         presence.start()
     }
 

@@ -60,4 +60,40 @@ final class RoomThresholdTests: XCTestCase {
     func testDroppedReadsAreIgnored() {
         XCTAssertEqual(edges(room(300) + [0, -1, 0, -1, 0]), [.cover], "a dropped read neither counts nor resets")
     }
+
+    // MARK: Recalibrating after a sleep
+
+    func testWakingIntoADarkerRoomIsntAPetWithoutRecalibrating() {
+        var threshold = RoomThreshold()
+        _ = edges(room(500, 30), into: &threshold)
+        // Lid closed by day, opened in the evening: 60 lux is under 20% of
+        // the 500 the sensor remembers, so it reads as a hand.
+        XCTAssertEqual(edges(room(60), into: &threshold), [.cover], "the stale room makes a pet out of nothing")
+    }
+
+    func testRecalibratingLearnsTheRoomAgain() {
+        var threshold = RoomThreshold()
+        _ = edges(room(500, 30), into: &threshold)
+        XCTAssertNil(threshold.recalibrate(), "no hand on, nothing to release")
+        XCTAssertNil(threshold.baseline)
+        XCTAssertEqual(edges(room(60, 30), into: &threshold), [], "the evening room is just the room")
+        XCTAssertEqual(threshold.baseline ?? 0, 60, accuracy: 0.5)
+        XCTAssertEqual(edges(room(5) + room(60), into: &threshold), [.cover, .uncover],
+                       "and a hand in it is a pet again")
+    }
+
+    func testRecalibratingWithAHandOnLetsGo() {
+        var threshold = RoomThreshold()
+        XCTAssertEqual(edges(room(300, 20) + room(10), into: &threshold), [.cover])
+        XCTAssertEqual(threshold.recalibrate(), .uncover, "whoever heard the cover hears it go")
+        XCTAssertFalse(threshold.covered)
+    }
+
+    func testAFirstDarkReadingAfterWakingCatchesUpFast() {
+        // The sensor can read near nothing for a moment as the Mac wakes.
+        var threshold = RoomThreshold()
+        XCTAssertNil(threshold.recalibrate())
+        XCTAssertEqual(edges([0] + room(200, 20), into: &threshold), [])
+        XCTAssertGreaterThan(threshold.baseline ?? 0, 190, "back to the real room within two seconds")
+    }
 }

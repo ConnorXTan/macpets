@@ -7,6 +7,9 @@ import Foundation
 /// teaches it that dark is normal. `debounce` readings in a row either side
 /// make a change, so one odd reading can't.
 ///
+/// `recalibrate` forgets the room, to learn it again from the next
+/// readings: after the Mac wakes, the room may be nothing like it was.
+///
 /// A room under `darkestRoom` lux can't be told from a covered sensor (a
 /// share of nothing is nothing), so it isn't petted at all. The light going
 /// off looks like a hand and counts as petting until it comes back on; that's
@@ -30,6 +33,16 @@ public struct RoomThreshold {
 
     /// Too dark to feel a hand: no room light to take a share of.
     public var tooDark: Bool { !covered && (baseline ?? 0) < Self.darkestRoom }
+
+    /// Forgets the room; the next reading starts it again. Returns
+    /// `.uncover` if a hand was on, so whoever heard the cover hears it go.
+    public mutating func recalibrate() -> SensorEngine.Event? {
+        let wasCovered = covered
+        baseline = nil
+        covered = false
+        streak = 0
+        return wasCovered ? .uncover : nil
+    }
 
     /// The next reading; returns the edge it completes, if any. Negative
     /// readings (dropped reads) are ignored.

@@ -49,6 +49,7 @@ public final class LightSensor: ObservableObject {
 
     private struct Flags {
         var stop = false
+        var recalibrate = false
     }
 
     /// The live sensor, opened by `start()`.
@@ -115,6 +116,14 @@ public final class LightSensor: ObservableObject {
         lastEvent = nil
     }
 
+    /// Forgets the room's light and learns it again from the next readings,
+    /// for when the room may have changed behind the app's back (the Mac
+    /// slept). Light: it takes a fraction of a second, nothing restarts.
+    public func recalibrate() {
+        guard thread != nil else { return }
+        flags.withLock { $0.recalibrate = true }
+    }
+
     /// A sensor that stops has no hand on it, so whoever heard the cover
     /// edge must hear the matching release, or the pet stays petted.
     private func release() {
@@ -131,6 +140,15 @@ public final class LightSensor: ObservableObject {
         var lastPublishTime = Date.distantPast
 
         while !flags.withLock({ $0.stop }) {
+            let recalibrate = flags.withLock { flags in
+                defer { flags.recalibrate = false }
+                return flags.recalibrate
+            }
+            if recalibrate {
+                let event = threshold.recalibrate()
+                publish(status: .armed, lux: nil, room: nil, event: event, generation: generation)
+                lastPublishedLux = -1
+            }
             guard let sample = engine.step() else {
                 // Stream ended (a replay ran out, or the read failed).
                 publish(status: .off, lux: nil, room: nil, event: nil, generation: generation)
