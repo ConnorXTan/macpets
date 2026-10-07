@@ -59,7 +59,7 @@ TEST_BIN := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
 TRACES := idle tap double_tap hold walk_past drift dark office_session
 TRACE_FILES := $(patsubst %,tests/traces/%.lstrace,$(TRACES))
 
-.PHONY: all test demo traces ci clean install uninstall help app run cloud-app release swift swift-test icon demo-frames
+.PHONY: all test demo traces ci clean install uninstall help app run cloud-app release publish swift swift-test icon demo-frames
 
 all: $(BUILD)/lightswitch
 
@@ -232,6 +232,11 @@ release:
 	spctl --assess --type execute --verbose $(RELEASE_DIR)/MacPets.app
 	$(MAKE) -B app
 	@echo "notarized $(RELEASE_DIR)/MacPets.zip"
+
+# Puts the notarized zip on the website (Vercel Blob in the macpets-site
+# repo) and points the download button at it. Run after `make release`.
+publish:
+	tools/publish.sh
 
 # Transparent PNG frames of the real pet animation (and a few stills) for the
 # Remotion video in demo/. The "mine" clip reads your pet library, read-only.
