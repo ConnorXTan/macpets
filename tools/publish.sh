@@ -1,9 +1,12 @@
 #!/bin/zsh
 # Publishes the notarized build from `make release` to the website: the zip
 # goes to the site's Vercel Blob store under releases/, then releases/latest.json
-# (version, size, sha256, date) is replaced so the download button points at
-# it. Uses the Vercel CLI as linked in the site repo (SITE_DIR, default
-# ../macpets-site), whose BLOB_READ_WRITE_TOKEN is in its .env.local.
+# (version, size, sha256, date, EdDSA signature) is replaced so the download
+# button points at it and the site's /appcast.xml offers it as an update.
+# The zip is signed with the Sparkle key in the login Keychain (account
+# "macpets", made by Sparkle's generate_keys). Uses the Vercel CLI as linked
+# in the site repo (SITE_DIR, default ../macpets-site), whose
+# BLOB_READ_WRITE_TOKEN is in its .env.local.
 set -euo pipefail
 
 app=build/release/MacPets.app
@@ -13,6 +16,16 @@ site=${SITE_DIR:-$PWD/../macpets-site}
 [[ -f $zip ]] || { echo "no $zip: run make release first"; exit 1; }
 spctl --assess --type execute "$app" 2>/dev/null || { echo "$app isn't notarized: run make release"; exit 1; }
 [[ $(plutil -extract SupabaseURL raw "$app/Contents/Info.plist") == https://* ]] || { echo "$app points at a local server"; exit 1; }
+plutil -extract SUFeedURL raw "$app/Contents/Info.plist" >/dev/null 2>&1 || { echo "$app has no update feed: run make release"; exit 1; }
+
+# Signed for Sparkle, and checked against the public key the app carries,
+# so an update can't go out that the installed apps would refuse.
+sparkle=.build/artifacts/sparkle/Sparkle/bin
+signature=$($sparkle/sign_update --account macpets -p "$zip")
+[[ -n $signature ]] || { echo "couldn't sign $zip: is the Sparkle key in the Keychain?"; exit 1; }
+[[ $(plutil -extract SUPublicEDKey raw "$app/Contents/Info.plist") == "$($sparkle/generate_keys --account macpets -p)" ]] \
+  || { echo "the Keychain's Sparkle key isn't the one in Info.plist"; exit 1; }
+$sparkle/sign_update --account macpets --verify "$zip" "$signature" >/dev/null || { echo "signature didn't verify"; exit 1; }
 
 version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
 build=$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")
@@ -34,6 +47,7 @@ cat > "$feed" <<JSON
   "url": "$url",
   "bytes": $(stat -f %z "$zip"),
   "sha256": "$(shasum -a 256 "$zip" | cut -d' ' -f1)",
+  "edSignature": "$signature",
   "date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "minimumSystem": "$minimum"
 }

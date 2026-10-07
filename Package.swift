@@ -23,6 +23,9 @@ let package = Package(
     dependencies: [
         // Accounts, synced pets and server-side XP (PetKit's Cloud folder).
         .package(url: "https://github.com/supabase/supabase-swift", from: "2.55.0"),
+        // Updates: checks the site's appcast, verifies the EdDSA signature,
+        // installs (the app shell only; see Updates.swift).
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
     ],
     targets: [
         // The C engine. Only the pieces the app needs are compiled; main.c,
@@ -60,7 +63,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "MacPets",
-            dependencies: ["PetKit"],
+            dependencies: ["PetKit", .product(name: "Sparkle", package: "Sparkle")],
             path: "MacPets/App"
         ),
         .testTarget(

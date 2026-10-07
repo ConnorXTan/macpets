@@ -86,6 +86,19 @@ codes land here; no real email is sent locally).
   Flagged locally: `testingaccount`, `testfriend`. In the cloud nobody is
   flagged; `connortan` (renamed from `connortesting` 2026-10-07) is the
   owner's real account and stays ranked.
+- **Updates (Sparkle 2.10)** (2026-10-07): `MacPets/App/Updates.swift`. Only
+  `make release` builds update: it sets `SUFeedURL` to
+  https://macpets-site.vercel.app/appcast.xml (dev and cloud builds have no
+  feed, so they never replace themselves). The site builds the appcast from
+  `releases/latest.json` plus the changelog entry; `make publish` signs the
+  zip with the EdDSA key in the login Keychain (account `macpets`; public
+  half is `SUPublicEDKey` in Info.plist) and refuses if the two don't match.
+  **Back the key up**: `.build/artifacts/sparkle/Sparkle/bin/generate_keys
+  --account macpets -x <file>`, keep the file somewhere safe (a password
+  manager), then delete it. Lose it and installed copies can't be updated.
+  `tools/sign-app.sh` signs Sparkle's helpers before the app (no --deep).
+  Keychain signing (codesign, sign_update) fails with -25320 while the Mac
+  sleeps (dark wake).
 - **Username rules** (2026-10-07, like Roblox's): format, word list,
   reports and review are in `20261008130000_username_rules.sql` (see
   BACKEND_PLAN). To review: `scripts/usernames.sh reports`, then `remove

@@ -16,6 +16,7 @@ struct MenuView: View {
     @ObservedObject var account: Account
     @ObservedObject var sync: PetSync
     @ObservedObject var xp: XPReporter
+    @ObservedObject var updates: Updates = .off
     @AppStorage(Preferences.showPetKey) private var showPet = true
     @AppStorage(Preferences.purrKey) private var purr = false
     @AppStorage(Preferences.petPositionKey) private var petPosition = ""
@@ -166,6 +167,23 @@ struct MenuView: View {
             .buttonStyle(SoftButtonStyle())
             .keyboardShortcut(",")
             Spacer()
+            if updates.isEnabled {
+                Button {
+                    MenuPanel.close(panel.window)
+                    updates.check()
+                } label: {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.inkSoft)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!updates.canCheck)
+                .help("Check for Updates…")
+                .accessibilityLabel("Check for Updates")
+                .padding(.trailing, 6)
+            }
             Button("Quit") { NSApp.terminate(nil) }
                 .buttonStyle(.plain)
                 .font(Theme.rounded(13, .semibold))

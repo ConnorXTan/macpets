@@ -10,6 +10,7 @@ struct SettingsView: View {
     let account: Account
     let sync: PetSync
     let friends: Friends
+    var updates: Updates = .off
     /// Development aid: the friend whose pets show when Friends opens.
     var openFriend: UUID?
     @AppStorage("settingsTab") private var tab = Tab.pet
@@ -46,7 +47,7 @@ struct SettingsView: View {
                     case .pet: PetRoom(model: model, store: model.store, sync: sync)
                     case .petting: PettingRoom(model: model, sensor: model.sensor, hands: model.hands)
                     case .friends: FriendsRoom(friends: friends, account: account, open: openFriend)
-                    case .account: AccountRoom(account: account)
+                    case .account: AccountRoom(account: account, updates: updates)
                     }
                 }
                 .padding(.horizontal, 2)
@@ -584,6 +585,7 @@ private struct AdoptTile: View {
 /// You: your name on the server, and the way out.
 private struct AccountRoom: View {
     @ObservedObject var account: Account
+    @ObservedObject var updates: Updates
     @State private var renaming = false
     @State private var newName = ""
     @State private var confirmingDelete = false
@@ -603,6 +605,27 @@ private struct AccountRoom: View {
                 Divider().overlay(Theme.line)
                 RoomRow(symbol: "envelope.fill", title: account.email ?? "Email not known yet",
                         caption: "Where your sign-in codes go.") { EmptyView() }
+            }
+
+            Card(title: "Updates") {
+                if updates.isEnabled {
+                    RoomRow(symbol: "arrow.down.circle.fill", title: "Mac Pets \(updates.version)",
+                            caption: "New versions show what's changed before they install.") {
+                        Button("Check Now") { updates.check() }
+                            .buttonStyle(SoftButtonStyle())
+                            .disabled(!updates.canCheck)
+                    }
+                    Divider().overlay(Theme.line)
+                    RoomRow(symbol: "clock.fill", title: "Check every day",
+                            caption: "Looks once a day while Mac Pets is open.") {
+                        Toggle("", isOn: Binding(get: { updates.checksAutomatically },
+                                                 set: { updates.checksAutomatically = $0 }))
+                            .labelsHidden().toggleStyle(.switch)
+                    }
+                } else {
+                    RoomRow(symbol: "hammer.fill", title: "Mac Pets \(updates.version), development build",
+                            caption: "Builds from the website update themselves; this one doesn't.") { EmptyView() }
+                }
             }
 
             HStack {
@@ -629,7 +652,7 @@ private struct AccountRoom: View {
             Button("Change") { Task { await account.claim(username: newName) } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("3 to 20 letters, numbers or underscores.")
+            Text("3 to 20 letters or numbers, and one underscore if you like.")
         }
         .alert("Delete your account?", isPresented: $confirmingDelete) {
             Button("Delete Account", role: .destructive) { Task { await account.deleteAccount() } }

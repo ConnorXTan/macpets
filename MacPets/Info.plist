@@ -39,6 +39,12 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT licensed.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUPublicEDKey</key>
+	<string>dIeN0AnsibtwKrfMIO2HwqRyM8bKu75iAaPFef/7UmM=</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 	<key>SupabaseKey</key>
 	<string>REPLACE_ME_SUPABASE_PUBLISHABLE_KEY</string>
 	<key>SupabaseURL</key>

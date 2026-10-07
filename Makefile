@@ -149,6 +149,9 @@ APP        := $(BUILD)/MacPets.app
 #   make -B app SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_...
 SUPABASE_URL ?= http://127.0.0.1:54321
 SUPABASE_KEY ?= sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+# Where the app looks for updates (Sparkle's appcast). Empty, so a build
+# never updates itself, except `make release`, which sets it.
+UPDATE_FEED  ?=
 # Who signs the bundle. A real certificate keeps the app's identity the same
 # from build to build, so the Keychain (the saved sign-in) and the camera
 # permission don't ask again after every rebuild; without one it's signed
@@ -177,12 +180,15 @@ $(APP): $(SWIFT_SRC) $(ICNS)
 	rm -rf $(APP)
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
 	cp $(SWIFT_REL) $(APP)/Contents/MacOS/MacPets
+	ditto .build/release/Sparkle.framework $(APP)/Contents/Frameworks/Sparkle.framework
+	install_name_tool -add_rpath @executable_path/../Frameworks $(APP)/Contents/MacOS/MacPets
 	cp MacPets/Info.plist $(APP)/Contents/Info.plist
 	plutil -replace SupabaseURL -string '$(SUPABASE_URL)' $(APP)/Contents/Info.plist
 	plutil -replace SupabaseKey -string '$(SUPABASE_KEY)' $(APP)/Contents/Info.plist
+	$(if $(UPDATE_FEED),plutil -replace SUFeedURL -string '$(UPDATE_FEED)' $(APP)/Contents/Info.plist)
 	cp $(ICNS) $(APP)/Contents/Resources/MacPets.icns
 	cp -R MacPets/Resources/Sounds $(APP)/Contents/Resources/Sounds
-	codesign --force --sign "$(SIGN_IDENTITY)" $(APP)
+	tools/sign-app.sh "$(SIGN_IDENTITY)" $(APP)
 	@echo "built $(APP)"
 
 run: app
@@ -213,14 +219,15 @@ cloud-app:
 #   xcrun notarytool store-credentials macpets-notary --apple-id <you> --team-id <team>
 RELEASE_IDENTITY ?= $(shell security find-identity -v -p codesigning 2>/dev/null | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
 NOTARY_PROFILE   ?= macpets-notary
+# The appcast releases check, served by the site from releases/latest.json.
+RELEASE_FEED     ?= https://macpets-site.vercel.app/appcast.xml
 ENTITLEMENTS     := MacPets/MacPets.entitlements
 RELEASE_DIR      := $(BUILD)/release
 
 release:
 	@test -n "$(RELEASE_IDENTITY)" || { echo "no Developer ID Application certificate in the keychain"; exit 1; }
-	$(MAKE) -B app SUPABASE_URL=$(CLOUD_URL) SUPABASE_KEY=$(CLOUD_KEY)
-	codesign --force --options runtime --timestamp --entitlements $(ENTITLEMENTS) \
-		--sign "$(RELEASE_IDENTITY)" $(APP)
+	$(MAKE) -B app SUPABASE_URL=$(CLOUD_URL) SUPABASE_KEY=$(CLOUD_KEY) UPDATE_FEED=$(RELEASE_FEED)
+	tools/sign-app.sh "$(RELEASE_IDENTITY)" $(APP) $(ENTITLEMENTS)
 	rm -rf $(RELEASE_DIR)
 	mkdir -p $(RELEASE_DIR)
 	ditto $(APP) $(RELEASE_DIR)/MacPets.app

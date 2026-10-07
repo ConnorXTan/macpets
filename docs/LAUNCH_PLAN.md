@@ -88,6 +88,10 @@ Supabase Pro → store live.**
 
 ## Track C: auto-updates (Sparkle)
 
+**Status 2026-10-07: C1–C4 built** (pulled ahead of the friend test, so
+testers get fixes automatically). Waiting on an end-to-end update test and
+the 0.3 release; 0.1 and 0.2 users download 0.3 by hand once.
+
 Last, as decided. Sparkle (sparkle-project/Sparkle, MIT-style, ~9.8k stars;
 boringNotch, cmux, AppCleaner and LinearMouse use it):
 
