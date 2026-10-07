@@ -47,7 +47,7 @@ select results_eq(
   $$select p.proname::text collate "default" from pg_proc p
      where p.pronamespace = 'public'::regnamespace and p.prosecdef order by 1$$,
   $$values ('block_user'), ('claim_username'), ('friend_pets'), ('friends'),
-           ('handle_new_user'), ('leaderboard'), ('remove_friend'), ('report_petting'),
+           ('handle_new_user'), ('leaderboard'), ('public_board'), ('remove_friend'), ('report_petting'),
            ('respond_friend_request'), ('send_friend_request'), ('unblock_user')$$,
   'exactly these functions are security definer'
 );
