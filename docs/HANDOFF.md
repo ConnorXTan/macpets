@@ -84,12 +84,13 @@ codes land here; no real email is sent locally).
   still see it, and it sees its own row unranked. Set it by SQL:
   `update public.profiles set is_tester = true where username = '…'`.
   Flagged locally: `testingaccount`, `testfriend`. In the cloud nobody is
-  flagged; `connortesting` is the owner's real account and stays ranked.
+  flagged; `connortan` (renamed from `connortesting` 2026-10-08) is the
+  owner's real account and stays ranked.
 - **A new account starts with Mochi only.** Pets on a Mac belong to the
   account(s) that made them (`Pet.owners` in pet.json, `PetStore.owner`);
   another account signing in there doesn't see or upload them. Pets from
   before this were claimed by the first account to sign in (Louie →
-  `connortesting` on the cloud; `testingaccount` adopts him locally because
+  `connortan` on the cloud; `testingaccount` adopts him locally because
   its server already has him).
 - **No daily XP cap.** Taping the sensor and AFK petting are fine.
 - **Five-minute pets:** full XP for 5 minutes of continuous petting, then
@@ -151,7 +152,7 @@ codes land here; no real email is sent locally).
 1. **Cloud testing with friends.** `make cloud-app` builds
    `build/cloud/MacPets.app` (+ `MacPets.zip` to share) and then rebuilds
    `build/MacPets.app` for the local stack. The owner currently runs the
-   cloud build, signed in as `connortesting`. It isn't
+   cloud build, signed in as `connortan`. It isn't
    notarized: testers use System Settings → Privacy & Security → Open
    Anyway the first time. Both builds share the bundle id and the Keychain
    session, so switching between them means signing in again. Still to do in
