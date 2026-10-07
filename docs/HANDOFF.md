@@ -158,6 +158,21 @@ codes land here; no real email is sent locally).
    record (Paddle / Lemon Squeezy; check they allow in-app currency), legal
    pages, Supabase Pro right before taking money.
 
+## The website
+
+`/Users/connortan/Documents/GitHub/macpets-site` (private repo
+`ConnorXTan/macpets-site`, Next.js 16 on Vercel, live at
+https://macpets-site.vercel.app; a push to `main` deploys). Shipping a new
+version of the app: bump `CFBundleShortVersionString`/`CFBundleVersion` in
+`MacPets/Info.plist`, `make release` (notarizes), `make publish` (uploads
+the zip to the site's Blob store and replaces `releases/latest.json`, which
+the download button reads within a minute), and add an entry to
+`src/content/changelog.ts` in the site. Vercel env: `SUPABASE_URL`,
+`SUPABASE_SECRET_KEY` (the `macpets_site` secret key, used only for
+`public_board`), `RELEASE_FEED_URL`, `BLOB_READ_WRITE_TOKEN`. The legal pages
+are drafts the owner should review (no governing-law clause yet; the contact
+is connorxtan@gmail.com). See `docs/LAUNCH_PLAN.md` for what's next.
+
 ## Owner to-dos (waiting on them)
 
 - Before sharing widely: a dedicated sender (a domain + Resend) instead of

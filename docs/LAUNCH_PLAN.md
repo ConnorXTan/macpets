@@ -17,6 +17,12 @@ Decided (2026-10-06):
 
 ## Track A: the website (`macpets-site`)
 
+**Status 2026-10-07: A1–A6 done.** Live at https://macpets-site.vercel.app
+(private repo `ConnorXTan/macpets-site`, pushes to `main` deploy). The
+download is the notarized 0.1 (1) in Vercel Blob (`make release && make
+publish`). The board reads the cloud through `public_board` with the site's
+own secret key (`macpets_site`, revocable on its own). A7 waits on a domain.
+
 | Step | What | Needs |
 | --- | --- | --- |
 | A1 | Repo + Vercel project, deploys from `main`, a preview per branch | nothing |
