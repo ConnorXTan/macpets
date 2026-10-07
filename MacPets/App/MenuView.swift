@@ -58,7 +58,7 @@ struct MenuView: View {
                             Text("Wandered off")
                                 .font(Theme.rounded(13, .medium)).foregroundStyle(Theme.ink)
                             Spacer()
-                            Button("Bring back") { petPosition = "" }
+                            Button("Recenter") { petPosition = "" }
                                 .buttonStyle(SoftButtonStyle())
                                 .controlSize(.small)
                         }
@@ -400,7 +400,7 @@ enum SensorStatusText {
     static func short(_ status: LightSensor.Status) -> String {
         switch status {
         case .off: return "Hand petting off"
-        case .armed: return "Cover the notch to pet"
+        case .armed: return "Cover the sensor to pet"
         case .covered: return "Being petted"
         case .tooDark: return "Too dark to feel your hand"
         case .unavailable: return "No light sensor"

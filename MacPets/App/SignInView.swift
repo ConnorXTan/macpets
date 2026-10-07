@@ -140,7 +140,7 @@ struct SignInView: View {
     }
 
     private var doneStep: some View {
-        Heading(title: "You're in", caption: "Your pet is back under the notch.")
+        Heading(title: "You're in", caption: "Your pet is back on your screen.")
     }
 
     // MARK: Actions

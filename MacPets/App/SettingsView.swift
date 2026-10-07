@@ -255,7 +255,7 @@ private struct PetRoom: View {
                         caption: petPosition.isEmpty
                             ? "Drag \(model.sprite.name) anywhere on screen."
                             : "\(model.sprite.name) has wandered off.") {
-                    Button("Back to the notch") { petPosition = "" }
+                    Button("Recenter") { petPosition = "" }
                         .buttonStyle(SoftButtonStyle())
                         .disabled(petPosition.isEmpty)
                 }
@@ -312,7 +312,7 @@ private struct PettingRoom: View {
     var body: some View {
         VStack(spacing: 14) {
             Card(title: "Ways to pet") {
-                RoomRow(symbol: "hand.raised.fill", title: "Cover the notch",
+                RoomRow(symbol: "hand.raised.fill", title: "Cover the sensor",
                         caption: "The light sensor sits beside the camera.") {
                     Toggle("", isOn: $handPetting).labelsHidden().toggleStyle(.switch)
                 }
@@ -360,7 +360,7 @@ private struct PettingRoom: View {
         }
     }
 
-    /// Under "Cover the notch": what the sensor sees right now, against the
+    /// Under "Cover the sensor": what the sensor sees right now, against the
     /// line a pet happens under.
     private var sensorDetail: some View {
         VStack(alignment: .leading, spacing: 4) {
