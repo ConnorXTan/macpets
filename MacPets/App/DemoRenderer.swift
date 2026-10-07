@@ -400,6 +400,7 @@ enum DemoRenderer {
         func removeFriend(_ other: UUID) async throws { throw CloudError.offline }
         func block(_ other: UUID) async throws { throw CloudError.offline }
         func unblock(_ other: UUID) async throws { throw CloudError.offline }
+        func reportUsername(_ username: String) async throws { throw CloudError.offline }
     }
 
     // MARK: Files

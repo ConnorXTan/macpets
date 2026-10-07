@@ -19,18 +19,21 @@ struct FriendsRoom: View {
     enum Confirmation {
         case remove(FriendEntry)
         case block(FriendEntry)
+        /// A username, to report.
+        case report(String)
 
         var title: String {
             switch self {
             case .remove(let person): return "Remove \(person.handle) as a friend?"
             case .block(let person): return "Block \(person.handle)?"
+            case .report(let name): return "Report @\(name)'s username?"
             }
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            BoardCard(friends: friends, board: $board, scope: $scope)
+            BoardCard(friends: friends, board: $board, scope: $scope) { confirming = .report($0) }
             addCard
             if !friends.incoming.isEmpty || !friends.outgoing.isEmpty {
                 requestsCard
@@ -50,6 +53,8 @@ struct FriendsRoom: View {
                 Button("Remove", role: .destructive) { Task { await friends.remove(person.userID) } }
             case .block(let person):
                 Button("Block", role: .destructive) { Task { await friends.block(person.userID) } }
+            case .report(let name):
+                Button("Report") { Task { await friends.report(username: name) } }
             }
             Button("Cancel", role: .cancel) {}
         } message: { confirmation in
@@ -58,6 +63,9 @@ struct FriendsRoom: View {
                 Text("You'll stop seeing each other's pets. They aren't told.")
             case .block:
                 Text("They stop seeing your pets, and their requests won't reach you. They aren't told.")
+            case .report:
+                Text("For names that are rude, hateful or passing for the Mac Pets team. "
+                     + "We'll look at it, and they aren't told who reported it.")
             }
         }
     }
@@ -121,6 +129,11 @@ struct FriendsRoom: View {
                     }
                     .disabled(friends.working)
                 }
+                .contextMenu {
+                    if let name = person.username {
+                        Button("Report Username…") { confirming = .report(name) }
+                    }
+                }
             }
             if !friends.incoming.isEmpty && !friends.outgoing.isEmpty {
                 Divider().overlay(Theme.line)
@@ -176,6 +189,10 @@ struct FriendsRoom: View {
                     Menu {
                         Button("Remove Friend…") { confirming = .remove(person) }
                         Button("Block…") { confirming = .block(person) }
+                        if let name = person.username {
+                            Divider()
+                            Button("Report Username…") { confirming = .report(name) }
+                        }
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.system(size: 13, weight: .semibold))
@@ -205,6 +222,10 @@ struct FriendsRoom: View {
             .contextMenu {
                 Button("Remove Friend…") { confirming = .remove(person) }
                 Button("Block…") { confirming = .block(person) }
+                if let name = person.username {
+                    Divider()
+                    Button("Report Username…") { confirming = .report(name) }
+                }
             }
             if isOpen {
                 FriendPets(friends: friends, friend: person)
@@ -259,6 +280,8 @@ private struct BoardCard: View {
     @ObservedObject var friends: Friends
     @Binding var board: Board
     @Binding var scope: BoardScope
+    /// Asks to report a username on the board.
+    var report: (String) -> Void
     @State private var showAll = false
 
     /// Rows shown before "Show all".
@@ -298,6 +321,11 @@ private struct BoardCard: View {
                         .padding(.vertical, 2)
                 }
                 BoardRowView(row: row, board: board)
+                    .contextMenu {
+                        if !row.isMe, let name = row.username {
+                            Button("Report Username…") { report(name) }
+                        }
+                    }
             }
             if rows.count > Self.shortened(rows).count {
                 Button(showAll ? "Show fewer" : "Show all \(rows.count)") {
@@ -357,7 +385,7 @@ private struct BoardRowView: View {
             Avatar(name: row.username)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
-                    Text(row.username ?? "you")
+                    Text(row.username ?? (row.isMe ? "you" : "someone"))
                         .font(Theme.rounded(13, .semibold))
                         .foregroundStyle(Theme.ink)
                         .lineLimit(1)

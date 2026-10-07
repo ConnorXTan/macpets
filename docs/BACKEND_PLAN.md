@@ -195,10 +195,24 @@ app inserts the row, then uploads). Phase 2 adds friends' read.
   `floor(sqrt(xp / 100.0)) + 1`. Level L starts at `100 × (L−1)²` XP. The Swift
   client mirrors this exactly.
 - `claim_username(name text) returns profiles`: lowercases, then requires
-  `^[a-z0-9_]{3,20}$` (`username_invalid`), not reserved (`username_reserved`:
-  admin, support, macpets, notchpet, mochi, …, and anything containing admin,
-  support, official, staff, moderator, macpet, mac_pet, notchpet or notch_pet),
-  not taken (`username_taken`). Can be called again to rename.
+  Roblox's format (2026-10-08): 3 to 20 of `a-z 0-9` with at most one
+  underscore, never first or last (`username_invalid`); passes
+  `private.username_problem` (`username_reserved` for the team and app names,
+  `username_inappropriate` for the word list, `username_private` for seven
+  digits in a row); not taken (`username_taken`, case-insensitive). Can be
+  called again to rename; keeping your current name skips the word list.
+- `report_username(username text) returns void` (2026-10-08): flags someone's
+  name for review (`user_not_found`, `cant_report_yourself`,
+  `too_many_reports` past 20 a day; repeats count once). Three different
+  reporters set `profiles.username_held`, which keeps the name off the
+  global boards until the owner runs `private.moderate_username(name,
+  'remove' | 'keep')`. 'remove' nulls the username, sets
+  `profiles.username_removed` (the app asks for a new name and says why),
+  and blocks that name for everyone. The word list
+  (`private.username_terms`, with `private.username_allowed` for innocent
+  words like grape and scunthorpe) is read with underscores dropped, numbers
+  read as letters, and letters allowed to repeat. `scripts/usernames.sh`
+  wraps the review.
 - `report_petting(pet_ids uuid[], seconds int)
   returns table(pet_id uuid, xp_gained int, xp bigint, level int)`:
   - every id must be the caller's pet (`not_your_pet`) and

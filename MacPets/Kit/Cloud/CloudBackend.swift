@@ -65,6 +65,8 @@ public protocol CloudBackend: AnyObject {
     func friendPets(_ friend: UUID) async throws -> [ServerPet]
     /// `leaderboard(scope, kind, max_rows)`.
     func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow]
+    /// `report_username(username)`: flags someone's username for review.
+    func reportUsername(_ username: String) async throws
     /// A picture from the `pets` bucket: yours, or a friend's pet's.
     func downloadPicture(at path: String) async throws -> Data
 }
@@ -86,16 +88,29 @@ public struct Profile: Codable, Equatable {
     /// Nil until one is claimed.
     public var username: String?
     public var petSlots: Int
+    /// The owner removed the last username for breaking the rules; claiming
+    /// a new one clears it.
+    public var usernameRemoved: Bool
 
-    public init(id: UUID, username: String?, petSlots: Int = 1) {
+    public init(id: UUID, username: String?, petSlots: Int = 1, usernameRemoved: Bool = false) {
         self.id = id
         self.username = username
         self.petSlots = petSlots
+        self.usernameRemoved = usernameRemoved
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        username = try c.decodeIfPresent(String.self, forKey: .username)
+        petSlots = try c.decode(Int.self, forKey: .petSlots)
+        usernameRemoved = try c.decodeIfPresent(Bool.self, forKey: .usernameRemoved) ?? false
     }
 
     enum CodingKeys: String, CodingKey {
         case id, username
         case petSlots = "pet_slots"
+        case usernameRemoved = "username_removed"
     }
 }
 
@@ -354,5 +369,6 @@ public final class UnconfiguredBackend: CloudBackend {
     public func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow] {
         throw CloudError.notConfigured
     }
+    public func reportUsername(_ username: String) async throws { throw CloudError.notConfigured }
     public func downloadPicture(at path: String) async throws -> Data { throw CloudError.notConfigured }
 }

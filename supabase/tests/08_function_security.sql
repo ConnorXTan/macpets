@@ -11,7 +11,8 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace
        and p.proname in ('level_for_xp', 'claim_username', 'report_petting', 'delete_account',
                          'send_friend_request', 'respond_friend_request', 'remove_friend',
-                         'block_user', 'unblock_user', 'friends', 'friend_pets', 'leaderboard')
+                         'block_user', 'unblock_user', 'friends', 'friend_pets', 'leaderboard',
+                         'report_username')
      order by 1$$,
   $$values
     ('block_user', 'other uuid', 'void'),
@@ -25,6 +26,7 @@ select results_eq(
     ('remove_friend', 'other uuid', 'void'),
     ('report_petting', 'pet_ids uuid[], seconds integer',
      'TABLE(pet_id uuid, xp_gained integer, xp bigint, level integer)'),
+    ('report_username', 'username text', 'void'),
     ('respond_friend_request', 'requester uuid, accept boolean', 'void'),
     ('send_friend_request', 'username text', 'text'),
     ('unblock_user', 'other uuid', 'void')$$,
@@ -48,7 +50,7 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace and p.prosecdef order by 1$$,
   $$values ('block_user'), ('claim_username'), ('friend_pets'), ('friends'),
            ('handle_new_user'), ('leaderboard'), ('public_board'), ('remove_friend'), ('report_petting'),
-           ('respond_friend_request'), ('send_friend_request'), ('unblock_user')$$,
+           ('report_username'), ('respond_friend_request'), ('send_friend_request'), ('unblock_user')$$,
   'exactly these functions are security definer'
 );
 
@@ -76,7 +78,7 @@ select results_eq(
      order by 1$$,
   $$values ('block_user'), ('claim_username'), ('friend_pets'), ('friends'),
            ('leaderboard'), ('level_for_xp'), ('remove_friend'), ('report_petting'),
-           ('respond_friend_request'), ('send_friend_request'), ('unblock_user')$$,
+           ('report_username'), ('respond_friend_request'), ('send_friend_request'), ('unblock_user')$$,
   'authenticated can execute exactly the RPCs'
 );
 

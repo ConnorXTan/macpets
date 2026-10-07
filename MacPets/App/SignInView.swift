@@ -122,8 +122,10 @@ struct SignInView: View {
 
     private var usernameStep: some View {
         VStack(spacing: 18) {
-            Heading(title: "Pick a username",
-                    caption: "It's how friends will find you. 3 to 20 letters, numbers or underscores.")
+            Heading(title: account.usernameRemoved ? "Pick a new username" : "Pick a username",
+                    caption: account.usernameRemoved
+                        ? "Your last one broke the username rules, so it was removed. Your pets and XP are safe."
+                        : "It's how friends will find you. 3 to 20 letters or numbers, and one underscore if you like.")
             RoomField(focused: focus == .username) {
                 HStack(spacing: 2) {
                     Text("@").foregroundStyle(Theme.inkSoft)

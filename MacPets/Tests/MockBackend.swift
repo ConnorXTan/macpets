@@ -28,12 +28,14 @@ final class MockBackend: CloudBackend {
         case friendPets(UUID)
         case leaderboard(Board, BoardScope, Int)
         case download(String)
+        case reportUsername(String)
     }
 
     /// Which call fails, and how.
     enum Failable: Hashable {
         case sendCode, verify, profile, claim, deleteAccount, pets, insert, update, delete, upload, remove, report
         case friends, request, respond, removeFriend, block, unblock, friendPets, leaderboard, download
+        case reportUsername
     }
 
     var savedSession: CloudSession?
@@ -45,6 +47,8 @@ final class MockBackend: CloudBackend {
     var userID = UUID()
     var email = "mochi@example.com"
     var username: String?
+    /// What `profile()` says about a removed username.
+    var usernameRemoved = false
     var serverPets: [ServerPet] = []
     var uploads: [String: Data] = [:]
     /// XP each pet has on the server, raised by reports.
@@ -87,7 +91,7 @@ final class MockBackend: CloudBackend {
     func profile() async throws -> Profile {
         calls.append(.profile)
         try check(.profile)
-        return Profile(id: userID, username: username)
+        return Profile(id: userID, username: username, usernameRemoved: usernameRemoved)
     }
 
     func claimUsername(_ name: String) async throws -> Profile {
@@ -195,6 +199,11 @@ final class MockBackend: CloudBackend {
         calls.append(.unblock(other))
         try check(.unblock)
         people.removeAll { $0.userID == other && $0.status == .blocked }
+    }
+
+    func reportUsername(_ username: String) async throws {
+        calls.append(.reportUsername(username))
+        try check(.reportUsername)
     }
 
     func friendPets(_ friend: UUID) async throws -> [ServerPet] {

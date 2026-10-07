@@ -23,6 +23,9 @@ public final class Account: ObservableObject {
     @Published public private(set) var session: CloudSession?
     /// Nil until claimed, or until the profile has been read once.
     @Published public private(set) var username: String?
+    /// The last username was removed for breaking the rules: the username
+    /// step says so.
+    @Published public private(set) var usernameRemoved = false
     /// The last thing that went wrong, in words for people. Cleared when the
     /// next step starts.
     @Published public var error: String?
@@ -165,9 +168,14 @@ public final class Account: ObservableObject {
 
     // MARK: Rules
 
-    /// Usernames are 3–20 of `a-z 0-9 _`, the same rule as the server's.
+    /// Usernames are 3–20 of `a-z 0-9`, with at most one underscore and
+    /// never first or last: the same rule as the server's. (Whether a name
+    /// is allowed is the server's to say.)
     public static func isValidUsername(_ name: String) -> Bool {
-        (3...20).contains(name.count) && name.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_" }
+        (3...20).contains(name.count)
+            && name.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_" }
+            && name.filter { $0 == "_" }.count <= 1
+            && name.first != "_" && name.last != "_"
     }
 
     /// How a typed username is sent: trimmed and lowercased, as the server
@@ -208,6 +216,7 @@ public final class Account: ObservableObject {
         guard let session, profile.id == session.userID else { return }
         profileLoaded = true
         username = profile.username
+        usernameRemoved = profile.usernameRemoved
         defaults.set(profile.username, forKey: Self.usernameKey(session.userID))
         state = profile.username == nil ? .needsUsername : .signedIn
     }
@@ -229,6 +238,7 @@ public final class Account: ObservableObject {
     private func clear() {
         session = nil
         username = nil
+        usernameRemoved = false
         profileLoaded = false
         state = .signedOut
     }

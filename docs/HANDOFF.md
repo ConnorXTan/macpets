@@ -86,6 +86,13 @@ codes land here; no real email is sent locally).
   Flagged locally: `testingaccount`, `testfriend`. In the cloud nobody is
   flagged; `connortan` (renamed from `connortesting` 2026-10-08) is the
   owner's real account and stays ranked.
+- **Username rules** (2026-10-08, like Roblox's): format, word list,
+  reports and review are in `20261008130000_username_rules.sql` (see
+  BACKEND_PLAN). To review: `scripts/usernames.sh reports`, then `remove
+  <name>` or `keep <name>`; grow the list with `block <word> [exact]` and fix
+  a false positive with `allow <word>`; `check` scans every current name.
+  Add `--local` for the local stack. In the app: right-click a name on a
+  board, a friend or a request → Report Username….
 - **A new account starts with Mochi only.** Pets on a Mac belong to the
   account(s) that made them (`Pet.owners` in pet.json, `PetStore.owner`);
   another account signing in there doesn't see or upload them. Pets from

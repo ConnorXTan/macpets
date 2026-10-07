@@ -100,7 +100,9 @@ final class AccountTests: XCTestCase {
         let cases: [(CloudError, String)] = [
             (.usernameTaken, "That username is taken. Try another."),
             (.usernameReserved, "That username is reserved. Try another."),
-            (.usernameInvalid, "Usernames are 3 to 20 letters, numbers or underscores."),
+            (.usernameInvalid, "Use 3 to 20 letters or numbers, with at most one underscore (not first or last)."),
+            (.usernameInappropriate, "That username isn't allowed on Mac Pets. Try another."),
+            (.usernamePrivate, "Usernames can't include phone numbers or other personal info."),
         ]
         for (failure, words) in cases {
             backend.failing[.claim] = failure
@@ -114,14 +116,15 @@ final class AccountTests: XCTestCase {
     func testUsernameRuleIsCheckedBeforeTheServer() async {
         await signIn()
         let calls = backend.calls.count
-        for bad in ["ab", "this_name_is_far_too_long", "no spaces", "émile", "dash-y"] {
+        for bad in ["ab", "thisnameisfartoolong21", "no spaces", "émile", "dash-y", "two_under_scores", "_lead", "trail_"] {
             let claimed = await account.claim(username: bad)
             XCTAssertFalse(claimed, bad)
             XCTAssertEqual(account.error, CloudError.usernameInvalid.message)
         }
         XCTAssertEqual(backend.calls.count, calls)
         XCTAssertTrue(Account.isValidUsername("abc"))
-        XCTAssertTrue(Account.isValidUsername("a_very_long_name_20c"))
+        XCTAssertTrue(Account.isValidUsername("averylongname_20char"))
+        XCTAssertFalse(Account.isValidUsername("a_very_long_name_20c"), "one underscore at most")
         XCTAssertFalse(Account.isValidUsername("ABC"), "uppercase is lowered before the check")
     }
 
@@ -139,10 +142,37 @@ final class AccountTests: XCTestCase {
         XCTAssertEqual(account.username, "pudding")
     }
 
+    func testARemovedUsernameAsksForANewOneAndSaysWhy() async {
+        backend.usernameRemoved = true
+        await account.sendCode(to: "mochi@example.com")
+        await account.verify(code: "123456")
+        XCTAssertEqual(account.state, .needsUsername)
+        XCTAssertTrue(account.usernameRemoved, "the username step says why")
+
+        backend.usernameRemoved = false
+        let claimed = await account.claim(username: "kind_name")
+        XCTAssertTrue(claimed)
+        XCTAssertFalse(account.usernameRemoved, "a new name clears it")
+        XCTAssertEqual(account.state, .signedIn)
+    }
+
+    func testAProfileWithoutTheRemovedFlagDecodes() throws {
+        let json = #"{"id":"7C6D2F1E-5B4A-4C3D-9E8F-0A1B2C3D4E5F","username":"maya","pet_slots":1}"#
+        let profile = try JSONDecoder().decode(Profile.self, from: Data(json.utf8))
+        XCTAssertEqual(profile.username, "maya")
+        XCTAssertFalse(profile.usernameRemoved)
+        let removed = #"{"id":"7C6D2F1E-5B4A-4C3D-9E8F-0A1B2C3D4E5F","username":null,"pet_slots":1,"username_removed":true}"#
+        XCTAssertTrue(try JSONDecoder().decode(Profile.self, from: Data(removed.utf8)).usernameRemoved)
+    }
+
     func testServerErrorCodesMapToFriendlyErrors() {
         XCTAssertEqual(CloudError(serverMessage: "username_taken"), .usernameTaken)
         XCTAssertEqual(CloudError(serverMessage: "username_invalid"), .usernameInvalid)
         XCTAssertEqual(CloudError(serverMessage: "username_reserved"), .usernameReserved)
+        XCTAssertEqual(CloudError(serverMessage: "username_inappropriate"), .usernameInappropriate)
+        XCTAssertEqual(CloudError(serverMessage: "username_private"), .usernamePrivate)
+        XCTAssertEqual(CloudError(serverMessage: "cant_report_yourself"), .cantReportYourself)
+        XCTAssertEqual(CloudError(serverMessage: "too_many_reports"), .tooManyReports)
         XCTAssertEqual(CloudError(serverMessage: "not_your_pet"), .notYourPet)
         XCTAssertEqual(CloudError(serverMessage: "too_many_pets"), .tooManyPets)
         XCTAssertEqual(CloudError(serverMessage: "boom"), .server("boom"))

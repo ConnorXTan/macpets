@@ -25,16 +25,16 @@ select throws_ok($$select public.claim_username('MOCHI')$$, 'P0001', 'username_r
 select throws_ok($$select public.claim_username('notchpet_team')$$, 'P0001', 'username_reserved', 'names starting with notchpet are reserved');
 select throws_ok($$select public.claim_username('MacPets_HQ')$$, 'P0001', 'username_reserved', 'names starting with macpets are reserved');
 select throws_ok($$select public.claim_username('MacPets')$$, 'P0001', 'username_reserved', 'macpets is reserved');
-select throws_ok($$select public.claim_username('mac_pet_help')$$, 'P0001', 'username_reserved', 'names starting with mac_pet are reserved');
+select throws_ok($$select public.claim_username('mac_pethelp')$$, 'P0001', 'username_reserved', 'names starting with mac_pet are reserved');
 select throws_ok($$select public.claim_username('notchpet')$$, 'P0001', 'username_reserved', 'the old app name stays reserved');
 -- reserved anywhere in the name, not just exactly
 select throws_ok($$select public.claim_username('admin1')$$, 'P0001', 'username_reserved', 'admin1 is reserved');
 select throws_ok($$select public.claim_username('support_team')$$, 'P0001', 'username_reserved', 'support_team is reserved');
 select throws_ok($$select public.claim_username('the_macpets')$$, 'P0001', 'username_reserved', 'the_macpets is reserved');
-select throws_ok($$select public.claim_username('official_mac_pets')$$, 'P0001', 'username_reserved', 'official_mac_pets is reserved');
+select throws_ok($$select public.claim_username('official_macpets')$$, 'P0001', 'username_reserved', 'official_macpets is reserved');
 select throws_ok($$select public.claim_username('real_staff')$$, 'P0001', 'username_reserved', 'names containing staff are reserved');
 select throws_ok($$select public.claim_username('chief_moderator')$$, 'P0001', 'username_reserved', 'names containing moderator are reserved');
-select throws_ok($$select public.claim_username('i_am_notch_pet')$$, 'P0001', 'username_reserved', 'names containing notch_pet are reserved');
+select throws_ok($$select public.claim_username('iamnotch_pet')$$, 'P0001', 'username_reserved', 'names containing notch_pet are reserved');
 select throws_ok($$select public.claim_username('xmac_petx')$$, 'P0001', 'username_reserved', 'names containing mac_pet are reserved');
 select throws_ok($$select public.claim_username('SysAdmin42')$$, 'P0001', 'username_reserved', 'the contains check runs after lowercasing');
 select is((public.claim_username('mochi_cat')).username::text, 'mochi_cat', 'mochi is reserved exactly, mochi_cat is fine');

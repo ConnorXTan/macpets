@@ -79,7 +79,7 @@ public final class SupabaseBackend: CloudBackend {
     public func profile() async throws -> Profile {
         let id = try userID()
         return try await mapped {
-            try await client.from("profiles").select("id,username,pet_slots")
+            try await client.from("profiles").select("id,username,pet_slots,username_removed")
                 .eq("id", value: id.uuidString.lowercased()).single().execute().value
         }
     }
@@ -220,6 +220,10 @@ public final class SupabaseBackend: CloudBackend {
 
     public func unblock(_ other: UUID) async throws {
         try await mapped { _ = try await client.rpc("unblock_user", params: ["other": other]).execute() }
+    }
+
+    public func reportUsername(_ username: String) async throws {
+        try await mapped { _ = try await client.rpc("report_username", params: ["username": username]).execute() }
     }
 
     public func friendPets(_ friend: UUID) async throws -> [ServerPet] {

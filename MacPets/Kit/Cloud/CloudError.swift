@@ -22,6 +22,13 @@ public enum CloudError: Error, Equatable {
     case usernameTaken
     case usernameInvalid
     case usernameReserved
+    /// Swearing, sexual, hateful, drugs and the like, however it's spelled.
+    case usernameInappropriate
+    /// Looks like personal info (a phone number).
+    case usernamePrivate
+    case cantReportYourself
+    /// 20 reports a day at most.
+    case tooManyReports
     case notYourPet
     case tooManyPets
     /// The account holds as many photo pets as it can (50).
@@ -57,8 +64,12 @@ public enum CloudError: Error, Equatable {
         case .invalidCode: return "That code didn't work. Check it, or send a new one."
         case .tooManyCodes: return "Too many tries for now. Wait a minute, then send a new code."
         case .usernameTaken: return "That username is taken. Try another."
-        case .usernameInvalid: return "Usernames are 3 to 20 letters, numbers or underscores."
+        case .usernameInvalid: return "Use 3 to 20 letters or numbers, with at most one underscore (not first or last)."
         case .usernameReserved: return "That username is reserved. Try another."
+        case .usernameInappropriate: return "That username isn't allowed on Mac Pets. Try another."
+        case .usernamePrivate: return "Usernames can't include phone numbers or other personal info."
+        case .cantReportYourself: return "That's your own username."
+        case .tooManyReports: return "That's a lot of reports for one day. Try again tomorrow."
         case .notYourPet: return "That pet belongs to another account."
         case .tooManyPets: return "More pets on screen than your pet slots allow."
         case .tooManySavedPets: return "Your account holds 50 pets at most. Delete one to add another."
@@ -88,6 +99,10 @@ public enum CloudError: Error, Equatable {
         case "username_taken": self = .usernameTaken
         case "username_invalid": self = .usernameInvalid
         case "username_reserved": self = .usernameReserved
+        case "username_inappropriate": self = .usernameInappropriate
+        case "username_private": self = .usernamePrivate
+        case "cant_report_yourself": self = .cantReportYourself
+        case "too_many_reports": self = .tooManyReports
         case "not_your_pet": self = .notYourPet
         case "too_many_pets": self = .tooManyPets
         case "too_many_saved_pets": self = .tooManySavedPets

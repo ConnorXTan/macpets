@@ -206,6 +206,18 @@ final class FriendsTests: XCTestCase {
         XCTAssertTrue(backend.calls.contains(.respond(ola, false)))
     }
 
+    func testReportingAUsername() async {
+        await friends.report(username: "maya")
+        XCTAssertEqual(backend.calls.first, .reportUsername("maya"))
+        XCTAssertEqual(friends.notice, "Thanks. We'll take a look at @maya.")
+        XCTAssertNil(friends.error)
+
+        backend.failing[.reportUsername] = .tooManyReports
+        await friends.report(username: "jun")
+        XCTAssertNil(friends.notice)
+        XCTAssertEqual(friends.error, CloudError.tooManyReports.message)
+    }
+
     func testRemovingBlockingAndUnblocking() async {
         await friends.refresh()
         await friends.remove(ola)

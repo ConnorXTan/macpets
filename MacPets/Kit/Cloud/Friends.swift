@@ -228,6 +228,14 @@ public final class Friends: ObservableObject {
         }
     }
 
+    /// Flags someone's username for review. They aren't told who.
+    public func report(username: String) async {
+        await change {
+            try await self.backend.reportUsername(username)
+            return "Thanks. We'll take a look at @\(username)."
+        }
+    }
+
     /// Runs one change with `working` set, then reads the lists again (and
     /// every board read so far, when who's a friend may have changed: a
     /// global board names friends' pets too). `work` returns the notice to
