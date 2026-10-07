@@ -361,10 +361,10 @@ private struct PettingRoom: View {
         }
     }
 
-    /// Under "Cover the sensor": what the sensor sees right now, against the
-    /// line a pet happens under.
+    /// Under "Cover the sensor": the status, and how much of the room's
+    /// light your hand is blocking right now, against where a pet starts.
     private var sensorDetail: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Circle().fill(statusColor).frame(width: 9, height: 9)
                 Text(SensorStatusText.short(sensor.status))
@@ -373,8 +373,7 @@ private struct PettingRoom: View {
             if let detail = SensorStatusText.detail(sensor.status) {
                 Text(detail).font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
             } else if sensor.isRunning {
-                Text("Light now \(Int(sensor.lux)) lux, room \(Int(sensor.room)). Under \(Int(RoomThreshold.coverShare * 100))% of the room counts as a pet.")
-                    .font(Theme.rounded(12).monospacedDigit()).foregroundStyle(Theme.inkSoft)
+                ShadeMeter(lux: sensor.lux, room: sensor.room, petting: sensor.status == .covered)
             }
         }
         .padding(.leading, 42)
@@ -444,6 +443,63 @@ private struct PettingRoom: View {
         case .unavailable: return Theme.alarm
         case .off: return Theme.inkSoft
         }
+    }
+}
+
+/// How much of the room's light a hand is blocking, live: a bar that fills
+/// as the sensor is covered, a paw where petting starts (under
+/// `RoomThreshold.coverShare` of the room's light, so 80% blocked), mint
+/// while it's getting there and berry once it's a pet. The lux numbers are
+/// in the tooltip, for anyone who wants them.
+struct ShadeMeter: View {
+    let lux: Double
+    let room: Double
+    let petting: Bool
+
+    private var learning: Bool { room <= 0 }
+    private var blocked: Double { learning ? 0 : min(1, max(0, 1 - lux / room)) }
+    private var line: Double { 1 - RoomThreshold.coverShare }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { geo in
+                let width = geo.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Theme.line)
+                        .frame(height: 8)
+                    Capsule().fill(petting ? Theme.berry : Theme.mint)
+                        .frame(width: max(8, width * blocked), height: 8)
+                        .animation(.easeOut(duration: 0.18), value: blocked)
+                    // Where petting starts.
+                    Capsule().fill(Theme.ink.opacity(0.5))
+                        .frame(width: 2, height: 14)
+                        .offset(x: width * line - 1)
+                    Image(systemName: "pawprint.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(petting ? Theme.berry : Theme.inkSoft)
+                        .offset(x: width * line - 4.5, y: -13)
+                }
+                .frame(height: geo.size.height, alignment: .bottom)
+            }
+            .frame(height: 22)
+            Text(caption)
+                .font(Theme.rounded(12))
+                .foregroundStyle(Theme.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: 300, alignment: .leading)
+        .help("Light now \(Int(lux)) lux; the room is about \(Int(room)) lux. "
+              + "Petting starts under \(Int(RoomThreshold.coverShare * 100))% of the room's light.")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Light blocked by your hand")
+        .accessibilityValue(learning ? "Learning the room's light"
+                            : "\(Int(blocked * 100)) percent. Petting starts at \(Int(line * 100)) percent.")
+    }
+
+    private var caption: String {
+        if learning { return "Learning your room's light…" }
+        if petting { return "That's a pet. Keep your hand there." }
+        return "Cover the sensor beside the camera until the bar passes the paw."
     }
 }
 

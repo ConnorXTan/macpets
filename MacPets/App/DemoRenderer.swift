@@ -55,6 +55,17 @@ enum DemoRenderer {
         // "+1"s popping out all around a petted Mochi.
         writeXPStill(mochi, to: stills.appendingPathComponent("xp-bursts.png"))
 
+        // The hand-petting meter at a few light levels (light and dark).
+        for (name, lux, room, petting) in [("ready", 946.0, 977.0, false), ("half", 480.0, 977.0, false),
+                                            ("pet", 110.0, 977.0, true), ("learning", 0.0, 0.0, false)] {
+            renderOffscreen(ShadeMeter(lux: lux, room: room, petting: petting)
+                                .padding(.horizontal, 20).padding(.vertical, 14)
+                                .frame(width: 380, alignment: .leading)
+                                .background(Theme.paper),
+                            size: CGSize(width: 380, height: 92),
+                            to: stills.appendingPathComponent("shade-\(name).png"))
+        }
+
         var clips = [
             Clip(name: "idle", sprite: mochi, segments: [(.awake, 6)], hopAt: 2),
             Clip(name: "petted", sprite: mochi, segments: [(.awake, 1), (.petted, 6), (.glowing, 4), (.awake, 1)]),
