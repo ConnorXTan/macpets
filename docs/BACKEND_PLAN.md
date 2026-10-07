@@ -195,13 +195,13 @@ app inserts the row, then uploads). Phase 2 adds friends' read.
   `floor(sqrt(xp / 100.0)) + 1`. Level L starts at `100 × (L−1)²` XP. The Swift
   client mirrors this exactly.
 - `claim_username(name text) returns profiles`: lowercases, then requires
-  Roblox's format (2026-10-08): 3 to 20 of `a-z 0-9` with at most one
+  Roblox's format (2026-10-07): 3 to 20 of `a-z 0-9` with at most one
   underscore, never first or last (`username_invalid`); passes
   `private.username_problem` (`username_reserved` for the team and app names,
   `username_inappropriate` for the word list, `username_private` for seven
   digits in a row); not taken (`username_taken`, case-insensitive). Can be
   called again to rename; keeping your current name skips the word list.
-- `report_username(username text) returns void` (2026-10-08): flags someone's
+- `report_username(username text) returns void` (2026-10-07): flags someone's
   name for review (`user_not_found`, `cant_report_yourself`,
   `too_many_reports` past 20 a day; repeats count once). Three different
   reporters set `profiles.username_held`, which keeps the name off the

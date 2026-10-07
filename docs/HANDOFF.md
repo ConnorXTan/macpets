@@ -79,14 +79,14 @@ codes land here; no real email is sent locally).
   it. UI and site say "on your Mac" / "the light sensor"; the reset button is
   "Recenter"; the petting toggle is "Cover the sensor". (Code names like
   `NotchWindow` stay.)
-- **Tester accounts** (2026-10-08): `profiles.is_tester` keeps an account off
+- **Tester accounts** (2026-10-07): `profiles.is_tester` keeps an account off
   the global boards (the app's "Everyone" and the website's board); friends
   still see it, and it sees its own row unranked. Set it by SQL:
   `update public.profiles set is_tester = true where username = '…'`.
   Flagged locally: `testingaccount`, `testfriend`. In the cloud nobody is
-  flagged; `connortan` (renamed from `connortesting` 2026-10-08) is the
+  flagged; `connortan` (renamed from `connortesting` 2026-10-07) is the
   owner's real account and stays ranked.
-- **Username rules** (2026-10-08, like Roblox's): format, word list,
+- **Username rules** (2026-10-07, like Roblox's): format, word list,
   reports and review are in `20261008130000_username_rules.sql` (see
   BACKEND_PLAN). To review: `scripts/usernames.sh reports`, then `remove
   <name>` or `keep <name>`; grow the list with `block <word> [exact]` and fix
