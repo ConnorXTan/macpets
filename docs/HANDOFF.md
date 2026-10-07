@@ -79,6 +79,12 @@ codes land here; no real email is sent locally).
   it. UI and site say "on your Mac" / "the light sensor"; the reset button is
   "Recenter"; the petting toggle is "Cover the sensor". (Code names like
   `NotchWindow` stay.)
+- **Tester accounts** (2026-10-08): `profiles.is_tester` keeps an account off
+  the global boards (the app's "Everyone" and the website's board); friends
+  still see it, and it sees its own row unranked. Set it by SQL:
+  `update public.profiles set is_tester = true where username = '…'`.
+  Flagged locally: `testingaccount`, `testfriend`. In the cloud nobody is
+  flagged; `connortesting` is the owner's real account and stays ranked.
 - **A new account starts with Mochi only.** Pets on a Mac belong to the
   account(s) that made them (`Pet.owners` in pet.json, `PetStore.owner`);
   another account signing in there doesn't see or upload them. Pets from
