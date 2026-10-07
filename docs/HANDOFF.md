@@ -135,6 +135,11 @@ codes land here; no real email is sent locally).
   20% of the room is a hand, over 30% it has gone, three readings either way;
   no sensitivity setting). Under 10 lux of room light it can't feel a hand
   (status "Too dark"); the owner tried a flat lux line first and went back.
+  **After five minutes covered, AFK or a darker room** (2026-10-07): under
+  10% of the room is still a hand (AFK, keeps petting at half XP; a cupped
+  hand measured 3%); between 10% and 30% for 10 s is the room grown darker
+  under a pet that was never a hand, so the room is learned again and the
+  pet let go. Fixes pets stuck on as a room dims at dusk.
   **When the Mac or its display wakes, the room is learned again**
   (`Presence.onWake` → `LightSensor.recalibrate()`): the light may have
   changed while the lid was shut, and a darker room would read as a hand.

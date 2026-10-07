@@ -14,11 +14,24 @@ import Foundation
 /// share of nothing is nothing), so it isn't petted at all. The light going
 /// off looks like a hand and counts as petting until it comes back on; that's
 /// accepted.
+///
+/// After `afkAfter` (five minutes, when XP halves for AFK) a cover is looked
+/// at again. A hand or tape lets almost nothing through (a cupped hand let 3%
+/// of an 85 lux room through, measured 2026-10-07), so anything under
+/// `afkShare` of the room is still a hand, someone AFK. Anything between that
+/// and `releaseShare` held for `settle` readings is the room grown darker
+/// under a pet that was never a hand (dusk, a lean in a dim room): the room
+/// is learned again there and the pet let go.
 public struct RoomThreshold {
     public static let coverShare = 0.20
     public static let releaseShare = 0.30
     public static let debounce = 3
     public static let darkestRoom = 10.0
+    public static let afkShare = 0.10
+    /// Five minutes of readings.
+    public static let afkAfter = 3000
+    /// Ten seconds of readings: long enough that a hand shifting doesn't count.
+    public static let settle = 100
     /// How far each reading pulls the room estimate: up fast, down slowly
     /// (the sensor reads ten times a second).
     static let rise = 0.3
@@ -28,6 +41,10 @@ public struct RoomThreshold {
     public private(set) var baseline: Double?
     public private(set) var covered = false
     private var streak = 0
+    /// Readings since the cover edge.
+    private var coveredFor = 0
+    /// Readings in a row too bright for a hand, once `afkAfter` has passed.
+    private var dimmed = 0
 
     public init() {}
 
@@ -39,9 +56,8 @@ public struct RoomThreshold {
     public mutating func recalibrate() -> SensorEngine.Event? {
         let wasCovered = covered
         baseline = nil
-        covered = false
-        streak = 0
-        return wasCovered ? .uncover : nil
+        let event = letGo()
+        return wasCovered ? event : nil
     }
 
     /// The next reading; returns the edge it completes, if any. Negative
@@ -53,11 +69,14 @@ public struct RoomThreshold {
             return nil
         }
         if covered {
+            coveredFor += 1
             streak = lux > Self.releaseShare * room ? streak + 1 : 0
-            guard streak >= Self.debounce else { return nil }
-            streak = 0
-            covered = false
-            return .uncover
+            if streak >= Self.debounce { return letGo() }
+            guard coveredFor >= Self.afkAfter else { return nil }
+            dimmed = lux >= Self.afkShare * room ? dimmed + 1 : 0
+            guard dimmed >= Self.settle else { return nil }
+            baseline = lux
+            return letGo()
         }
         let dark = room >= Self.darkestRoom && lux < Self.coverShare * room
         if !dark {
@@ -69,5 +88,13 @@ public struct RoomThreshold {
         streak = 0
         covered = true
         return .cover
+    }
+
+    private mutating func letGo() -> SensorEngine.Event {
+        covered = false
+        streak = 0
+        coveredFor = 0
+        dimmed = 0
+        return .uncover
     }
 }
