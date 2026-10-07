@@ -46,7 +46,8 @@ struct SettingsView: View {
                     switch tab {
                     case .pet: PetRoom(model: model, store: model.store, sync: sync)
                     case .petting: PettingRoom(model: model, sensor: model.sensor, hands: model.hands)
-                    case .friends: FriendsRoom(friends: friends, account: account, open: openFriend)
+                    case .friends: FriendsRoom(friends: friends, account: account, myPicture: model.sprite.image,
+                                               open: openFriend)
                     case .account: AccountRoom(account: account, updates: updates)
                     }
                 }
@@ -220,8 +221,7 @@ private struct PetRoom: View {
             }
 
             Card(title: "On screen") {
-                RoomRow(symbol: "eye.fill", title: "Show \(model.sprite.name)",
-                        caption: "Switch off to tuck them out of sight for a while.") {
+                RoomRow(symbol: "eye.fill", title: "Show \(model.sprite.name)") {
                     Toggle("", isOn: $showPet).labelsHidden().toggleStyle(.switch)
                 }
                 Divider().overlay(Theme.line)
@@ -247,15 +247,12 @@ private struct PetRoom: View {
                     .foregroundStyle(Theme.inkSoft)
                 }
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "pause.circle", title: "Only move when petted",
-                        caption: "No idle breathing, hopping or dozing off.") {
-                    Toggle("", isOn: $still).labelsHidden().toggleStyle(.switch)
+                RoomRow(symbol: "sparkles", title: "Idle animations") {
+                    Toggle("", isOn: Binding(get: { !still }, set: { still = !$0 }))
+                        .labelsHidden().toggleStyle(.switch)
                 }
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "hand.draw", title: "Place",
-                        caption: petPosition.isEmpty
-                            ? "Drag \(model.sprite.name) anywhere on screen."
-                            : "\(model.sprite.name) has wandered off.") {
+                RoomRow(symbol: "hand.draw", title: "Place") {
                     Button("Recenter") { petPosition = "" }
                         .buttonStyle(SoftButtonStyle())
                         .disabled(petPosition.isEmpty)
@@ -313,16 +310,14 @@ private struct PettingRoom: View {
     var body: some View {
         VStack(spacing: 14) {
             Card(title: "Ways to pet") {
-                RoomRow(symbol: "hand.raised.fill", title: "Cover the sensor",
-                        caption: "The light sensor sits beside the camera.") {
+                RoomRow(symbol: "hand.raised.fill", title: "Cover the sensor") {
                     Toggle("", isOn: $handPetting).labelsHidden().toggleStyle(.switch)
                 }
                 if handPetting {
                     sensorDetail
                 }
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "cursorarrow.motionlines", title: "Stroke with the pointer",
-                        caption: "Sweep it back and forth across \(model.sprite.name).") {
+                RoomRow(symbol: "cursorarrow.motionlines", title: "Stroke with the pointer") {
                     Toggle("", isOn: $pointerPetting).labelsHidden().toggleStyle(.switch)
                 }
             }
@@ -330,9 +325,7 @@ private struct PettingRoom: View {
             Card(title: "While you pet") {
                 handPicker
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "waveform", title: isDog ? "Happy sounds" : "Purr",
-                        caption: isDog ? "Real dogs, only while a hand is on them."
-                                       : "Real cats, only while a hand is on them.") {
+                RoomRow(symbol: "waveform", title: isDog ? "Happy sounds" : "Purr") {
                     Toggle("", isOn: $purr).labelsHidden().toggleStyle(.switch)
                 }
                 if purr {
@@ -361,19 +354,19 @@ private struct PettingRoom: View {
         }
     }
 
-    /// Under "Cover the sensor": the status, and how much of the room's
-    /// light your hand is blocking right now, against where a pet starts.
+    /// Under "Cover the sensor": how much light your hand is blocking right
+    /// now, against where a pet starts. Only trouble (no sensor, too dark)
+    /// gets words.
     private var sensorDetail: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Circle().fill(statusColor).frame(width: 9, height: 9)
-                Text(SensorStatusText.short(sensor.status))
-                    .font(Theme.rounded(13, .semibold)).foregroundStyle(Theme.ink)
-            }
-            if let detail = SensorStatusText.detail(sensor.status) {
-                Text(detail).font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
-            } else if sensor.isRunning {
-                ShadeMeter(lux: sensor.lux, room: sensor.room, petting: sensor.status == .covered)
+        HStack(spacing: 12) {
+            Text("Light sensor")
+                .font(Theme.rounded(13, .medium)).foregroundStyle(Theme.ink)
+                .fixedSize()
+            if let trouble = SensorStatusText.trouble(sensor.status) {
+                Text(trouble).font(Theme.rounded(12)).foregroundStyle(Theme.alarm)
+                    .help(SensorStatusText.detail(sensor.status) ?? "")
+            } else {
+                ShadeMeter(lux: sensor.lux, room: sensor.room)
             }
         }
         .padding(.leading, 42)
@@ -434,72 +427,49 @@ private struct PettingRoom: View {
         .pickerStyle(.menu)
         .fixedSize()
     }
-
-    private var statusColor: Color {
-        switch sensor.status {
-        case .armed: return Theme.mint
-        case .covered: return Theme.berry
-        case .tooDark: return Theme.honey
-        case .unavailable: return Theme.alarm
-        case .off: return Theme.inkSoft
-        }
-    }
 }
 
 /// How much of the room's light a hand is blocking, live: a bar that fills
-/// as the sensor is covered, a paw where petting starts (under
-/// `RoomThreshold.coverShare` of the room's light, so 80% blocked), mint
-/// while it's getting there and berry once it's a pet. The lux numbers are
-/// in the tooltip, for anyone who wants them.
+/// as the sensor is covered, with a paw where petting starts (under
+/// `RoomThreshold.coverShare` of the room's light, so 80% blocked). Nothing
+/// else changes when it gets there: the pet's own reaction says it. The lux
+/// numbers are in the tooltip, for anyone who wants them.
 struct ShadeMeter: View {
     let lux: Double
     let room: Double
-    let petting: Bool
 
     private var learning: Bool { room <= 0 }
     private var blocked: Double { learning ? 0 : min(1, max(0, 1 - lux / room)) }
     private var line: Double { 1 - RoomThreshold.coverShare }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            GeometryReader { geo in
-                let width = geo.size.width
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.line)
-                        .frame(height: 8)
-                    Capsule().fill(petting ? Theme.berry : Theme.mint)
-                        .frame(width: max(8, width * blocked), height: 8)
-                        .animation(.easeOut(duration: 0.18), value: blocked)
-                    // Where petting starts.
-                    Capsule().fill(Theme.ink.opacity(0.5))
-                        .frame(width: 2, height: 14)
-                        .offset(x: width * line - 1)
-                    Image(systemName: "pawprint.fill")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(petting ? Theme.berry : Theme.inkSoft)
-                        .offset(x: width * line - 4.5, y: -13)
-                }
-                .frame(height: geo.size.height, alignment: .bottom)
+        GeometryReader { geo in
+            let width = geo.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.line)
+                    .frame(height: 8)
+                Capsule().fill(Theme.mint)
+                    .frame(width: max(8, width * blocked), height: 8)
+                    .animation(.easeOut(duration: 0.18), value: blocked)
+                // Where petting starts.
+                Capsule().fill(Theme.ink.opacity(0.5))
+                    .frame(width: 2, height: 14)
+                    .offset(x: width * line - 1)
+                Image(systemName: "pawprint.fill")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Theme.inkSoft)
+                    .offset(x: width * line - 4.5, y: -13)
             }
-            .frame(height: 22)
-            Text(caption)
-                .font(Theme.rounded(12))
-                .foregroundStyle(Theme.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            .frame(height: geo.size.height, alignment: .bottom)
         }
-        .frame(maxWidth: 300, alignment: .leading)
+        .frame(height: 22)
+        .frame(maxWidth: 260)
         .help("Light now \(Int(lux)) lux; the room is about \(Int(room)) lux. "
               + "Petting starts under \(Int(RoomThreshold.coverShare * 100))% of the room's light.")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Light blocked by your hand")
         .accessibilityValue(learning ? "Learning the room's light"
                             : "\(Int(blocked * 100)) percent. Petting starts at \(Int(line * 100)) percent.")
-    }
-
-    private var caption: String {
-        if learning { return "Learning your room's light…" }
-        if petting { return "That's a pet. Keep your hand there." }
-        return "Cover the sensor beside the camera until the bar passes the paw."
     }
 }
 
@@ -649,8 +619,7 @@ private struct AccountRoom: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Card {
-                RoomRow(symbol: "at", title: account.username.map { "@\($0)" } ?? "No username yet",
-                        caption: "How friends find you.") {
+                RoomRow(symbol: "at", title: account.username.map { "@\($0)" } ?? "No username yet") {
                     Button("Change…") {
                         newName = account.username ?? ""
                         renaming = true
@@ -659,28 +628,15 @@ private struct AccountRoom: View {
                     .disabled(account.working)
                 }
                 Divider().overlay(Theme.line)
-                RoomRow(symbol: "envelope.fill", title: account.email ?? "Email not known yet",
-                        caption: "Where your sign-in codes go.") { EmptyView() }
+                RoomRow(symbol: "envelope.fill", title: account.email ?? "Email not known yet") { EmptyView() }
             }
 
-            Card(title: "Updates") {
-                if updates.isEnabled {
-                    RoomRow(symbol: "arrow.down.circle.fill", title: "Mac Pets \(updates.version)",
-                            caption: "New versions show what's changed before they install.") {
-                        Button("Check Now") { updates.check() }
-                            .buttonStyle(SoftButtonStyle())
-                            .disabled(!updates.canCheck)
-                    }
-                    Divider().overlay(Theme.line)
-                    RoomRow(symbol: "clock.fill", title: "Check every day",
-                            caption: "Looks once a day while Mac Pets is open.") {
-                        Toggle("", isOn: Binding(get: { updates.checksAutomatically },
-                                                 set: { updates.checksAutomatically = $0 }))
-                            .labelsHidden().toggleStyle(.switch)
-                    }
-                } else {
-                    RoomRow(symbol: "hammer.fill", title: "Mac Pets \(updates.version), development build",
-                            caption: "Builds from the website update themselves; this one doesn't.") { EmptyView() }
+            Card {
+                RoomRow(symbol: "info.circle.fill", title: "Version") {
+                    Text(updates.isEnabled || updates.version == "development"
+                         ? updates.version : "\(updates.version) (development)")
+                        .font(Theme.rounded(13, .medium).monospacedDigit())
+                        .foregroundStyle(Theme.inkSoft)
                 }
             }
 

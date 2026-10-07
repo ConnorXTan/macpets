@@ -69,6 +69,7 @@ final class Cloud {
             window?.show()
             xp.isEnabled = true
             friends.start(account: owner)
+            sync.activeChanged(model.activePetID)
             Task { await sync.start(owner: owner) }
             Task { await friends.refresh() }
         } else {

@@ -7,8 +7,9 @@ import SwiftUI
 struct FriendsRoom: View {
     @ObservedObject var friends: Friends
     @ObservedObject var account: Account
+    /// Your own pet on screen, for your row on the board.
+    var myPicture: CGImage?
     @AppStorage("friendsBoard") private var board = Board.weeklyXP
-    @AppStorage("friendsScope") private var scope = BoardScope.friends
     @State private var typed = ""
     /// The friend whose pets are showing.
     @State var open: UUID?
@@ -33,7 +34,7 @@ struct FriendsRoom: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            BoardCard(friends: friends, board: $board, scope: $scope) { confirming = .report($0) }
+            BoardCard(friends: friends, board: $board, myPicture: myPicture) { confirming = .report($0) }
             addCard
             if !friends.incoming.isEmpty || !friends.outgoing.isEmpty {
                 requestsCard
@@ -44,7 +45,8 @@ struct FriendsRoom: View {
             }
         }
         .task { await friends.refresh() }
-        .task(id: Friends.BoardKey(board, scope)) { await friends.loadBoard(board, scope) }
+        // Friends only: the board of everyone lives on the website.
+        .task(id: board) { await friends.loadBoard(board, .friends) }
         .alert(confirming?.title ?? "", isPresented: Binding(get: { confirming != nil },
                                                              set: { if !$0 { confirming = nil } }),
                presenting: confirming) { confirmation in
@@ -100,7 +102,7 @@ struct FriendsRoom: View {
                     .font(Theme.rounded(12, .medium))
                     .foregroundStyle(Theme.alarm)
             } else if let name = account.username {
-                Text("You're @\(name). Friends add you by that.")
+                Text("You're @\(name).")
                     .font(Theme.rounded(12))
                     .foregroundStyle(Theme.inkSoft)
             }
@@ -165,13 +167,9 @@ struct FriendsRoom: View {
                 if !friends.loaded && friends.error == nil {
                     ProgressView().controlSize(.small).frame(maxWidth: .infinity)
                 } else {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("No friends yet")
-                            .font(Theme.rounded(14, .medium)).foregroundStyle(Theme.ink)
-                        Text("Ask someone for their username and add them above. Friends see each other's pets.")
-                            .font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    Text("Add someone to see them in your friends list.")
+                        .font(Theme.rounded(13)).foregroundStyle(Theme.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             ForEach(Array(list.enumerated()), id: \.element.id) { index, person in
@@ -279,7 +277,7 @@ struct FriendsRoom: View {
 private struct BoardCard: View {
     @ObservedObject var friends: Friends
     @Binding var board: Board
-    @Binding var scope: BoardScope
+    var myPicture: CGImage?
     /// Asks to report a username on the board.
     var report: (String) -> Void
     @State private var showAll = false
@@ -292,9 +290,8 @@ private struct BoardCard: View {
             HStack {
                 Segments(selection: $board, options: [(.weeklyXP, "This week"), (.topPet, "Top pets")])
                 Spacer(minLength: 8)
-                Segments(selection: $scope, options: [(.friends, "Friends"), (.global, "Everyone")])
             }
-            if let rows = friends.rows(board, scope) {
+            if let rows = friends.rows(board, .friends) {
                 list(rows)
             } else {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, minHeight: 60)
@@ -305,7 +302,6 @@ private struct BoardCard: View {
                 .foregroundStyle(Theme.inkSoft)
         }
         .onChange(of: board) { showAll = false }
-        .onChange(of: scope) { showAll = false }
     }
 
     @ViewBuilder private func list(_ rows: [BoardRow]) -> some View {
@@ -320,7 +316,7 @@ private struct BoardCard: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 2)
                 }
-                BoardRowView(row: row, board: board)
+                BoardRowView(row: row, board: board, picture: picture(for: row))
                     .contextMenu {
                         if !row.isMe, let name = row.username {
                             Button("Report Username…") { report(name) }
@@ -336,8 +332,8 @@ private struct BoardCard: View {
                 .foregroundStyle(Theme.berry)
                 .padding(.top, 4)
             }
-            if rows.allSatisfy(\.isMe) && scope == .friends {
-                Text("Add friends below to race them up the board.")
+            if rows.allSatisfy(\.isMe) {
+                Text("Add friends to fill the leaderboard.")
                     .font(Theme.rounded(12)).foregroundStyle(Theme.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 4)
@@ -361,8 +357,18 @@ private struct BoardCard: View {
             return "Starts over \(reset.formatted(.dateTime.weekday(.wide).hour().minute())), "
                 + reset.formatted(.relative(presentation: .named))
         case .topPet:
-            return scope == .global ? "Each player's best pet. Only friends see its name."
-                                    : "Each friend's pet with the most XP, ever."
+            return "Each friend's pet with the most XP, ever."
+        }
+    }
+
+    /// The pet each row has on screen now: yours from here, a friend's
+    /// Mochi drawn, a friend's photo pet once its picture has arrived.
+    private func picture(for row: BoardRow) -> CGImage? {
+        if row.isMe { return myPicture }
+        switch row.avatarKind {
+        case .default?: return FriendsMochi.image
+        case .photo?: return row.avatarPath.flatMap { friends.pictures[$0] ?? nil }
+        case nil: return nil
         }
     }
 
@@ -378,11 +384,17 @@ private struct BoardCard: View {
 private struct BoardRowView: View {
     let row: BoardRow
     let board: Board
+    /// Their pet on screen now; their initial until it arrives.
+    let picture: CGImage?
 
     var body: some View {
         HStack(spacing: 10) {
             rank.frame(width: 26)
-            Avatar(name: row.username)
+            if let picture {
+                PetAvatar(image: picture)
+            } else {
+                Avatar(name: row.username)
+            }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(row.username ?? (row.isMe ? "you" : "someone"))
@@ -508,6 +520,21 @@ private struct PersonRow<Control: View>: View {
             Spacer(minLength: 8)
             control
         }
+    }
+}
+
+/// A pet's picture in a peach circle: the pet someone has on screen.
+private struct PetAvatar: View {
+    let image: CGImage
+    var size: CGFloat = 26
+
+    var body: some View {
+        Image(decorative: image, scale: 1)
+            .resizable().interpolation(.high).scaledToFit()
+            .padding(2)
+            .frame(width: size, height: size)
+            .background(Theme.wash, in: Circle())
+            .clipShape(Circle())
     }
 }
 

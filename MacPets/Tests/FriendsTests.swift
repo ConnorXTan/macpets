@@ -145,6 +145,30 @@ final class FriendsTests: XCTestCase {
         XCTAssertNil(friends.pets[maya])
     }
 
+    func testTheBoardShowsEachFriendsPetOnScreen() async {
+        let path = "\(maya.uuidString.lowercased())/\(UUID().uuidString.lowercased()).png"
+        backend.boardRows[.weeklyXP] = [.friends: [
+            BoardRow(rank: 1, userID: maya, username: "maya", xp: 9, avatarKind: .photo, avatarPath: path, avatarVersion: "v1"),
+            BoardRow(rank: 2, username: "me", isMe: true, xp: 1, avatarKind: .photo, avatarPath: "me/mine.png"),
+            BoardRow(rank: 3, userID: jun, username: "jun", xp: 0, avatarKind: .default),
+        ]]
+        backend.pictures[path] = png()
+        await friends.refresh()
+        await friends.loadBoard(.weeklyXP, .friends)
+        XCTAssertNotNil(friends.pictures[path], "a friend's photo pet arrives")
+        XCTAssertEqual(downloads, 1, "your own is drawn from this Mac and Mochi is drawn: one download")
+    }
+
+    func testABoardRowReadsItsPetOnScreen() throws {
+        let json = #"[{"rank":1,"user_id":"7C6D2F1E-5B4A-4C3D-9E8F-0A1B2C3D4E5F","username":"maya","is_me":false,"xp":9,"level":null,"pet_id":null,"pet_name":null,"avatar_kind":"photo","avatar_species":"dog","avatar_path":"a/b.png","avatar_version":"v1"},{"rank":2,"user_id":null,"username":"old","is_me":false,"xp":1}]"#
+        let rows = try JSONDecoder().decode([BoardRow].self, from: Data(json.utf8))
+        XCTAssertEqual(rows[0].avatarKind, .photo)
+        XCTAssertEqual(rows[0].avatarSpecies, .dog)
+        XCTAssertEqual(rows[0].avatarPet?.imageVersion, "v1")
+        XCTAssertNil(rows[1].avatarKind, "a row without one still reads")
+        XCTAssertNil(rows[1].avatarPet)
+    }
+
     func testChangesReadEveryBoardAgain() async {
         backend.boardRows[.topPet] = [.global: [BoardRow(rank: 1, username: "maya", xp: 900, petName: "Biscuit")]]
         await friends.loadBoard(.topPet, .global)

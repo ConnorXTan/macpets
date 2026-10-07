@@ -67,6 +67,9 @@ public protocol CloudBackend: AnyObject {
     func leaderboard(_ board: Board, scope: BoardScope, maxRows: Int) async throws -> [BoardRow]
     /// `report_username(username)`: flags someone's username for review.
     func reportUsername(_ username: String) async throws
+    /// `set_active_pet(pet)`: the pet on screen now, nil for the account's
+    /// Mochi, so friends' boards can show it.
+    func setActivePet(_ id: UUID?) async throws
     /// A picture from the `pets` bucket: yours, or a friend's pet's.
     func downloadPicture(at path: String) async throws -> Data
 }
@@ -315,9 +318,18 @@ public struct BoardRow: Codable, Equatable {
     public var level: Int?
     public var petID: UUID?
     public var petName: String?
+    /// The pet they have on screen now, shown beside their name: its kind
+    /// (Mochi is drawn here), species, and picture with its version. Only
+    /// for you and your friends.
+    public var avatarKind: ServerPet.Kind?
+    public var avatarSpecies: Species?
+    public var avatarPath: String?
+    public var avatarVersion: String?
 
     public init(rank: Int?, userID: UUID? = nil, username: String?, isMe: Bool = false, xp: Int64,
-                level: Int? = nil, petID: UUID? = nil, petName: String? = nil) {
+                level: Int? = nil, petID: UUID? = nil, petName: String? = nil,
+                avatarKind: ServerPet.Kind? = nil, avatarSpecies: Species? = nil,
+                avatarPath: String? = nil, avatarVersion: String? = nil) {
         self.rank = rank
         self.userID = userID
         self.username = username
@@ -326,6 +338,16 @@ public struct BoardRow: Codable, Equatable {
         self.level = level
         self.petID = petID
         self.petName = petName
+        self.avatarKind = avatarKind
+        self.avatarSpecies = avatarSpecies
+        self.avatarPath = avatarPath
+        self.avatarVersion = avatarVersion
+    }
+
+    /// The current pet's picture, as `Friends.loadPicture` wants it.
+    public var avatarPet: ServerPet? {
+        guard avatarKind == .photo, let avatarPath else { return nil }
+        return ServerPet(id: userID ?? UUID(), kind: .photo, name: "", imagePath: avatarPath, imageVersion: avatarVersion)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -334,6 +356,10 @@ public struct BoardRow: Codable, Equatable {
         case isMe = "is_me"
         case petID = "pet_id"
         case petName = "pet_name"
+        case avatarKind = "avatar_kind"
+        case avatarSpecies = "avatar_species"
+        case avatarPath = "avatar_path"
+        case avatarVersion = "avatar_version"
     }
 }
 
@@ -376,5 +402,6 @@ public final class UnconfiguredBackend: CloudBackend {
         throw CloudError.notConfigured
     }
     public func reportUsername(_ username: String) async throws { throw CloudError.notConfigured }
+    public func setActivePet(_ id: UUID?) async throws { throw CloudError.notConfigured }
     public func downloadPicture(at path: String) async throws -> Data { throw CloudError.notConfigured }
 }

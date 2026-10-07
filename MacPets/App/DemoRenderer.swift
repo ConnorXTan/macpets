@@ -56,13 +56,15 @@ enum DemoRenderer {
         writeXPStill(mochi, to: stills.appendingPathComponent("xp-bursts.png"))
 
         // The hand-petting meter at a few light levels (light and dark).
-        for (name, lux, room, petting) in [("ready", 946.0, 977.0, false), ("half", 480.0, 977.0, false),
-                                            ("pet", 110.0, 977.0, true), ("learning", 0.0, 0.0, false)] {
-            renderOffscreen(ShadeMeter(lux: lux, room: room, petting: petting)
-                                .padding(.horizontal, 20).padding(.vertical, 14)
-                                .frame(width: 380, alignment: .leading)
-                                .background(Theme.paper),
-                            size: CGSize(width: 380, height: 92),
+        for (name, lux, room) in [("ready", 946.0, 977.0), ("half", 480.0, 977.0), ("past", 110.0, 977.0)] {
+            renderOffscreen(HStack(spacing: 12) {
+                                Text("Light sensor").font(Theme.rounded(13, .medium)).foregroundStyle(Theme.ink)
+                                ShadeMeter(lux: lux, room: room)
+                            }
+                            .padding(.horizontal, 20).padding(.vertical, 14)
+                            .frame(width: 400, alignment: .leading)
+                            .background(Theme.paper),
+                            size: CGSize(width: 400, height: 56),
                             to: stills.appendingPathComponent("shade-\(name).png"))
         }
 
@@ -412,6 +414,7 @@ enum DemoRenderer {
         func block(_ other: UUID) async throws { throw CloudError.offline }
         func unblock(_ other: UUID) async throws { throw CloudError.offline }
         func reportUsername(_ username: String) async throws { throw CloudError.offline }
+        func setActivePet(_ id: UUID?) async throws { throw CloudError.offline }
     }
 
     // MARK: Files

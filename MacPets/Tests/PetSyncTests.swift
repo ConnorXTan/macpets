@@ -31,6 +31,52 @@ final class PetSyncTests: XCTestCase {
 
     func path(_ pet: UUID) -> String { PetSync.picturePath(owner: owner, pet: pet) }
 
+    // MARK: The pet on screen
+
+    /// Calls other than telling the server which pet is on screen.
+    var syncCalls: [MockBackend.Call] {
+        backend.calls.filter { if case .setActivePet = $0 { return false } else { return true } }
+    }
+
+    var activeCalls: [UUID?] {
+        backend.calls.compactMap { if case .setActivePet(let id) = $0 { return .some(id) } else { return nil } }
+    }
+
+    func waitFor(_ done: @escaping () -> Bool) async {
+        var tries = 0
+        while !done(), tries < 200 {
+            tries += 1
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+    }
+
+    func testTellsTheServerWhichPetIsOnScreen() async throws {
+        sync.activeChanged(nil)
+        await sync.start(owner: owner)
+        await waitFor { !self.activeCalls.isEmpty }
+        XCTAssertEqual(activeCalls, [nil], "Mochi (nil), once the pets are fetched")
+
+        let biscuit = try addLocalPet("Biscuit")
+        sync.added(biscuit.id)
+        sync.activeChanged(biscuit.id)
+        await waitFor { self.activeCalls.last == biscuit.id }
+        XCTAssertEqual(activeCalls.last, biscuit.id, "a new pet, once it's on the server")
+
+        let count = activeCalls.count
+        await sync.flush()
+        XCTAssertEqual(activeCalls.count, count, "said once, not on every sync")
+
+        sync.activeChanged(nil)
+        await waitFor { self.activeCalls.count > count }
+        XCTAssertEqual(activeCalls.last, .some(nil), "back to Mochi")
+    }
+
+    func testSaysNothingBeforeSigningIn() async {
+        sync.activeChanged(nil)
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertEqual(activeCalls, [])
+    }
+
     // MARK: Ids
 
     func testMochiIsTheDefaultRow() async throws {
@@ -137,7 +183,7 @@ final class PetSyncTests: XCTestCase {
     func testRowsGoInBeforePictures() async throws {
         let biscuit = try addLocalPet("Biscuit")
         await sync.start(owner: owner)
-        XCTAssertEqual(Array(backend.calls.dropFirst()),
+        XCTAssertEqual(Array(syncCalls.dropFirst()),
                        [.insert(PetRow(id: biscuit.id, ownerID: owner, name: "Biscuit", species: .cat,
                                        isCutout: true, imagePath: path(biscuit.id))),
                         .upload(path(biscuit.id))],
@@ -154,7 +200,7 @@ final class PetSyncTests: XCTestCase {
         backend.failing = [:]
         backend.calls = []
         await sync.flush()
-        XCTAssertEqual(backend.calls,
+        XCTAssertEqual(syncCalls,
                        [.insert(PetRow(id: biscuit.id, ownerID: owner, name: "Biscuit", species: .cat,
                                        isCutout: true, imagePath: path(biscuit.id))),
                         .upload(path(biscuit.id))],

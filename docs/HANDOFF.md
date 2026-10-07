@@ -86,6 +86,12 @@ codes land here; no real email is sent locally).
   Flagged locally: `testingaccount`, `testfriend`. In the cloud nobody is
   flagged; `connortan` (renamed from `connortesting` 2026-10-07) is the
   owner's real account and stays ranked.
+- **The pet on screen** (2026-10-07): `profiles.active_pet_id`, set by the
+  app through `set_active_pet` (PetSync tells it after each sync and on every
+  switch; nil means Mochi). The friends board returns each row's current pet
+  (`avatar_kind/species/path/version`, friends and you only) and the app
+  shows it beside the name. The app has no "Everyone" board any more; the
+  global board is the website's.
 - **Friends' pictures are kept on disk** (2026-10-07) in
   `~/Library/Caches/<bundle id>/FriendPictures/<account>/<friend>/`, by the
   version `friend_pets` gives (`FriendPictureCache`), so the same picture

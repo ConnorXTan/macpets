@@ -50,6 +50,10 @@ public final class PetSync: ObservableObject {
     private var flushAgain = false
     /// The pets have been fetched since signing in.
     private var fetched = false
+    /// The local pet on screen (nil for Mochi), and what the server was last
+    /// told (`set_active_pet`), so friends' boards show the right one.
+    private var active: UUID?
+    private var toldActive: UUID??
 
     public init(backend: CloudBackend, store: PetStore, defaults: UserDefaults = .standard) {
         self.backend = backend
@@ -108,6 +112,7 @@ public final class PetSync: ObservableObject {
             revisions = [:]
             attempts = [:]
             fetched = false
+            toldActive = nil
         }
         await refresh()
     }
@@ -121,6 +126,29 @@ public final class PetSync: ObservableObject {
         revisions = [:]
         attempts = [:]
         fetched = false
+        toldActive = nil
+    }
+
+    // MARK: The pet on screen
+
+    /// The pet on screen changed (nil: Mochi). The server hears once it has
+    /// the pet (a new one is uploaded first).
+    public func activeChanged(_ local: UUID?) {
+        active = local
+        Task { await tellActive() }
+    }
+
+    private func tellActive() async {
+        guard owner != nil, fetched else { return }
+        let target = active
+        if let target, !pets.contains(where: { $0.id == target }) { return }
+        if let told = toldActive, told == target { return }
+        do {
+            try await backend.setActivePet(target)
+            if active == target { toldActive = .some(target) }
+        } catch {
+            // Said again after the next sync.
+        }
     }
 
     /// Fetches the pets and their XP, queues an upload for every local pet
@@ -230,6 +258,7 @@ public final class PetSync: ObservableObject {
             }
             savePending()
         } while flushAgain && self.owner == owner
+        await tellActive()
     }
 
     private func send(_ change: Change, for id: UUID, owner: UUID) async throws {

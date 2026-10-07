@@ -29,13 +29,14 @@ final class MockBackend: CloudBackend {
         case leaderboard(Board, BoardScope, Int)
         case download(String)
         case reportUsername(String)
+        case setActivePet(UUID?)
     }
 
     /// Which call fails, and how.
     enum Failable: Hashable {
         case sendCode, verify, profile, claim, deleteAccount, pets, insert, update, delete, upload, remove, report
         case friends, request, respond, removeFriend, block, unblock, friendPets, leaderboard, download
-        case reportUsername
+        case reportUsername, setActivePet
     }
 
     var savedSession: CloudSession?
@@ -199,6 +200,11 @@ final class MockBackend: CloudBackend {
         calls.append(.unblock(other))
         try check(.unblock)
         people.removeAll { $0.userID == other && $0.status == .blocked }
+    }
+
+    func setActivePet(_ id: UUID?) async throws {
+        calls.append(.setActivePet(id))
+        try check(.setActivePet)
     }
 
     func reportUsername(_ username: String) async throws {

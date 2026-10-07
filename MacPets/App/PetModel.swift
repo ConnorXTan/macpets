@@ -229,6 +229,7 @@ final class PetModel: ObservableObject {
 
     func choose(_ id: UUID?) {
         Preferences.activePet = id
+        sync?.activeChanged(activePetID)
         loadSprite()
     }
 
@@ -241,7 +242,10 @@ final class PetModel: ObservableObject {
         try? store.delete(id)
         // Gone from this Mac either way (perhaps already, in Finder).
         sync?.deleted(id)
-        if Preferences.activePet == id { Preferences.activePet = nil }
+        if Preferences.activePet == id {
+            Preferences.activePet = nil
+            sync?.activeChanged(nil)
+        }
         loadSprite()
     }
 

@@ -52,7 +52,7 @@ select tests.login_as(tests.uid('mia'));
 
 -- ---------------------------------------------------------------- weekly_xp, friends
 select results_eq(
-  $$select * from public.leaderboard('friends', 'weekly_xp')$$,
+  $$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('friends', 'weekly_xp')$$,
   $$values
     (1, tests.uid('fox'), 'fox', false, 5000000::bigint, null::int, null::uuid, null::text),
     (2, tests.uid('hen'), 'hen', false, 3000000::bigint, null, null, null),
@@ -62,7 +62,7 @@ select results_eq(
 
 -- ---------------------------------------------------------------- weekly_xp, global
 select results_eq(
-  $$select * from public.leaderboard('global', 'weekly_xp', 5)$$,
+  $$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('global', 'weekly_xp', 5)$$,
   $$values
     (1, null::uuid,       'owl', false, 6000000::bigint, null::int, null::uuid, null::text),
     (2, null,             'ant', false, 5000000::bigint, null, null, null),
@@ -96,7 +96,7 @@ select is(
 
 -- ---------------------------------------------------------------- top_pet_level, friends
 select results_eq(
-  $$select * from public.leaderboard('friends', 'top_pet_level')$$,
+  $$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('friends', 'top_pet_level')$$,
   $$values
     (1, tests.uid('fox'), 'fox', false, 7000000::bigint, public.level_for_xp(7000000),
         'f0000000-0000-4000-8000-000000000001'::uuid, 'Rex'),
@@ -111,7 +111,7 @@ select results_eq(
 
 -- ---------------------------------------------------------------- top_pet_level, global
 select results_eq(
-  $$select * from public.leaderboard('global', 'top_pet_level', 6)$$,
+  $$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('global', 'top_pet_level', 6)$$,
   $$values
     (1, null::uuid, 'ant', false, 7000000::bigint, public.level_for_xp(7000000), null::uuid, null::text),
     (1, tests.uid('fox'), 'fox', false, 7000000::bigint, public.level_for_xp(7000000),
@@ -135,19 +135,19 @@ select results_eq(
 -- ---------------------------------------------------------------- the caller with nothing there
 select tests.login_as(tests.uid('zoe'));
 select results_eq(
-  $$select * from public.leaderboard('global', 'weekly_xp', 1)$$,
+  $$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('global', 'weekly_xp', 1)$$,
   $$values
     (1, null::uuid, 'owl', false, 6000000::bigint, null::int, null::uuid, null::text),
     (null, tests.uid('zoe'), 'zoe', true, 0::bigint, null, null, null)$$,
   'a caller with no XP this week: their row has rank null');
 select results_eq(
-  $$select * from public.leaderboard('global', 'top_pet_level', 1)$$,
+  $$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('global', 'top_pet_level', 1)$$,
   $$values
     (1, null::uuid, 'ant', false, 7000000::bigint, public.level_for_xp(7000000), null::uuid, null::text),
     (null, tests.uid('zoe'), 'zoe', true, 0::bigint, 1, tests.mochi(tests.uid('zoe')), 'Mochi')$$,
   'and on the top pet board, still with their own pet');
 select results_eq(
-  $$select * from public.leaderboard('friends', 'weekly_xp')$$,
+  $$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('friends', 'weekly_xp')$$,
   $$values (1, tests.uid('zoe'), 'zoe', true, 0::bigint, null::int, null::uuid, null::text)$$,
   'with no friends, the friends board is just the caller, ranked');
 select tests.login_as('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');
@@ -207,21 +207,21 @@ select is(
   104, '...who comes after them with their rank');
 
 -- ---------------------------------------------------------------- errors
-select throws_ok($$select * from public.leaderboard('everyone', 'weekly_xp')$$,
+select throws_ok($$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('everyone', 'weekly_xp')$$,
   'P0001', 'leaderboard_invalid', 'an unknown scope');
-select throws_ok($$select * from public.leaderboard('global', 'xp')$$,
+select throws_ok($$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('global', 'xp')$$,
   'P0001', 'leaderboard_invalid', 'an unknown kind');
-select throws_ok($$select * from public.leaderboard(null, 'weekly_xp')$$,
+select throws_ok($$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard(null, 'weekly_xp')$$,
   'P0001', 'leaderboard_invalid', 'a null scope');
-select throws_ok($$select * from public.leaderboard('friends', null)$$,
+select throws_ok($$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('friends', null)$$,
   'P0001', 'leaderboard_invalid', 'a null kind');
 select tests.logout();
 set local role authenticated;
-select throws_ok($$select * from public.leaderboard('global', 'weekly_xp')$$,
+select throws_ok($$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('global', 'weekly_xp')$$,
   'P0001', 'not_authenticated', 'no JWT sub: not_authenticated');
 reset role;
 select tests.login_anon();
-select throws_ok($$select * from public.leaderboard('global', 'weekly_xp')$$,
+select throws_ok($$select rank, user_id, username, is_me, xp, level, pet_id, pet_name from public.leaderboard('global', 'weekly_xp')$$,
   '42501', null, 'anon cannot see the boards');
 
 select * from finish();

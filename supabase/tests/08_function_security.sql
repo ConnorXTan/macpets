@@ -12,7 +12,7 @@ select results_eq(
        and p.proname in ('level_for_xp', 'claim_username', 'report_petting', 'delete_account',
                          'send_friend_request', 'respond_friend_request', 'remove_friend',
                          'block_user', 'unblock_user', 'friends', 'friend_pets', 'leaderboard',
-                         'report_username')
+                         'report_username', 'set_active_pet')
      order by 1$$,
   $$values
     ('block_user', 'other uuid', 'void'),
@@ -21,7 +21,7 @@ select results_eq(
      'TABLE(id uuid, kind text, name text, species text, is_cutout boolean, image_path text, xp bigint, level integer, image_version text)'),
     ('friends', '', 'TABLE(user_id uuid, username text, status text, since timestamp with time zone)'),
     ('leaderboard', 'scope text, kind text, max_rows integer',
-     'TABLE(rank integer, user_id uuid, username text, is_me boolean, xp bigint, level integer, pet_id uuid, pet_name text)'),
+     'TABLE(rank integer, user_id uuid, username text, is_me boolean, xp bigint, level integer, pet_id uuid, pet_name text, avatar_kind text, avatar_species text, avatar_path text, avatar_version text)'),
     ('level_for_xp', 'xp bigint', 'integer'),
     ('remove_friend', 'other uuid', 'void'),
     ('report_petting', 'pet_ids uuid[], seconds integer',
@@ -29,6 +29,7 @@ select results_eq(
     ('report_username', 'username text', 'void'),
     ('respond_friend_request', 'requester uuid, accept boolean', 'void'),
     ('send_friend_request', 'username text', 'text'),
+    ('set_active_pet', 'pet uuid', 'void'),
     ('unblock_user', 'other uuid', 'void')$$,
   'callable functions match the contract'
 );
@@ -50,7 +51,8 @@ select results_eq(
      where p.pronamespace = 'public'::regnamespace and p.prosecdef order by 1$$,
   $$values ('block_user'), ('claim_username'), ('friend_pets'), ('friends'),
            ('handle_new_user'), ('leaderboard'), ('public_board'), ('remove_friend'), ('report_petting'),
-           ('report_username'), ('respond_friend_request'), ('send_friend_request'), ('unblock_user')$$,
+           ('report_username'), ('respond_friend_request'), ('send_friend_request'), ('set_active_pet'),
+           ('unblock_user')$$,
   'exactly these functions are security definer'
 );
 
@@ -78,7 +80,8 @@ select results_eq(
      order by 1$$,
   $$values ('block_user'), ('claim_username'), ('friend_pets'), ('friends'),
            ('leaderboard'), ('level_for_xp'), ('remove_friend'), ('report_petting'),
-           ('report_username'), ('respond_friend_request'), ('send_friend_request'), ('unblock_user')$$,
+           ('report_username'), ('respond_friend_request'), ('send_friend_request'), ('set_active_pet'),
+           ('unblock_user')$$,
   'authenticated can execute exactly the RPCs'
 );
 

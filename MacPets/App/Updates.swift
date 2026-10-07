@@ -27,15 +27,6 @@ final class Updates: NSObject, ObservableObject {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development"
     }
 
-    /// The daily check; on unless turned off in Settings.
-    var checksAutomatically: Bool {
-        get { controller?.updater.automaticallyChecksForUpdates ?? false }
-        set {
-            objectWillChange.send()
-            controller?.updater.automaticallyChecksForUpdates = newValue
-        }
-    }
-
     func start() {
         guard controller == nil, Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") is String else { return }
         let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil,

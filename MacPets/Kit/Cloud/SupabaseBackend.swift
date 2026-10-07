@@ -222,6 +222,11 @@ public final class SupabaseBackend: CloudBackend {
         try await mapped { _ = try await client.rpc("unblock_user", params: ["other": other]).execute() }
     }
 
+    public func setActivePet(_ id: UUID?) async throws {
+        struct Params: Encodable { let pet: UUID? }
+        try await mapped { _ = try await client.rpc("set_active_pet", params: Params(pet: id)).execute() }
+    }
+
     public func reportUsername(_ username: String) async throws {
         try await mapped { _ = try await client.rpc("report_username", params: ["username": username]).execute() }
     }

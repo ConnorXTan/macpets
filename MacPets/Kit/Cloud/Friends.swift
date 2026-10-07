@@ -141,6 +141,13 @@ public final class Friends: ObservableObject {
             let rows = try await backend.leaderboard(board, scope: scope, maxRows: Self.boardRows)
             guard started == generation else { return }
             boards[BoardKey(board, scope)] = rows
+            // Each friend's pet on screen now, beside their name (kept on
+            // disk like their other pictures). Your own is drawn from here.
+            await withTaskGroup(of: Void.self) { group in
+                for row in rows where !row.isMe {
+                    if let pet = row.avatarPet { group.addTask { await self.loadPicture(for: pet) } }
+                }
+            }
         } catch {
             guard started == generation else { return }
             if rows(board, scope) == nil { self.error = CloudError.from(error).message }
