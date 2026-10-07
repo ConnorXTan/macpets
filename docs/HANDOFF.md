@@ -34,7 +34,7 @@ cd /Users/connortan/Documents/GitHub/macpets
 export PATH="$PATH:$HOME/.docker/bin" DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"  # non-login shells
 supabase start                     # local stack (Docker Desktop must be running)
 make app && pkill -x MacPets; open build/MacPets.app
-swift test                         # 193 tests (3 end-to-end ones skip without the flag below)
+swift test                         # 201 tests (3 end-to-end ones skip without the flag below)
 MACPETS_INTEGRATION=1 swift test --filter CloudIntegrationTests   # end to end vs local stack (3 tests)
 supabase test db && supabase db lint                              # 459 pgTAP checks
 MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab (Friends with made-up friends), friends-full, the menu panel, xp bursts
@@ -91,6 +91,9 @@ codes land here; no real email is sent locally).
   20% of the room is a hand, over 30% it has gone, three readings either way;
   no sensitivity setting). Under 10 lux of room light it can't feel a hand
   (status "Too dark"); the owner tried a flat lux line first and went back.
+  **When the Mac or its display wakes, the room is learned again**
+  (`Presence.onWake` → `LightSensor.recalibrate()`): the light may have
+  changed while the lid was shut, and a darker room would read as a hand.
 - Display name "Mac Pets", code `MacPets`, ids `macpets`, bundle id
   `com.connortan.macpets`. (Apple's trademark rules frown on "Mac" in product
   names; the owner was told and kept it.)
