@@ -75,6 +75,10 @@ codes land here; no real email is sent locally).
   cut-out); otherwise an alert asks for another photo. No confidence floor
   of our own (Louie's cut-out reads as a cat at only 0.59). Pets imported
   before this (species unknown) stay.
+- **Don't talk about the notch** (2026-10-07): people drag the pet away from
+  it. UI and site say "on your Mac" / "the light sensor"; the reset button is
+  "Recenter"; the petting toggle is "Cover the sensor". (Code names like
+  `NotchWindow` stay.)
 - **A new account starts with Mochi only.** Pets on a Mac belong to the
   account(s) that made them (`Pet.owners` in pet.json, `PetStore.owner`);
   another account signing in there doesn't see or upload them. Pets from
