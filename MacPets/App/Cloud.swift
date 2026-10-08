@@ -90,8 +90,9 @@ final class Cloud {
             if account.needsProfile { await account.refreshProfile() }
             if account.state == .signedIn {
                 await sync.retry()
-                // Keeps the count of friend requests waiting current.
-                await friends.refresh()
+                // Keeps the count of friend requests waiting current, and
+                // the board when someone answered one.
+                await friends.poll()
             }
         }
     }

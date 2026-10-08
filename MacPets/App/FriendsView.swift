@@ -44,7 +44,14 @@ struct FriendsRoom: View {
                 blockedCard
             }
         }
-        .task { await friends.refresh() }
+        // While the tab is open: someone saying yes on their Mac shows up
+        // here (and on the board) within seconds.
+        .task {
+            while !Task.isCancelled {
+                await friends.poll()
+                try? await Task.sleep(for: .seconds(Friends.pollInterval))
+            }
+        }
         // Friends only: the board of everyone lives on the website.
         .task(id: board) { await friends.loadBoard(board, .friends) }
         .alert(confirming?.title ?? "", isPresented: Binding(get: { confirming != nil },

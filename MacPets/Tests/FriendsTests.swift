@@ -178,6 +178,20 @@ final class FriendsTests: XCTestCase {
                        "a global board can name a friend's pet, so it's read again too")
     }
 
+    func testPollingReadsTheBoardsAgainOnlyWhenFriendsChange() async {
+        backend.boardRows[.weeklyXP] = [.friends: [BoardRow(rank: 1, username: "maya", xp: 900)]]
+        await friends.loadBoard(.weeklyXP, .friends)
+        await friends.poll()
+        XCTAssertEqual(backend.calls.last, .friends, "nobody answered: the board isn't read again")
+
+        // Ola said yes on their Mac.
+        backend.people[2] = FriendEntry(userID: ola, username: "ola", status: .friend)
+        await friends.poll()
+        XCTAssertEqual(friends.friends.map(\.username), ["maya", "ola"])
+        XCTAssertEqual(backend.calls.last, .leaderboard(.weeklyXP, .friends, Friends.boardRows),
+                       "a new friend is on the board straight away")
+    }
+
     // MARK: Changing
 
     func testAddingSendsTheUsernameAsStored() async {

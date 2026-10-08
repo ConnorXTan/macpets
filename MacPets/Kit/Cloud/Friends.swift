@@ -41,6 +41,9 @@ public final class Friends: ObservableObject {
 
     /// Rows asked of a board: the top 50, plus your own.
     static let boardRows = 50
+    /// How often `poll` runs while the Friends tab is open, so a request
+    /// answered on the other Mac shows up here within seconds.
+    public static let pollInterval: TimeInterval = 10
     /// How long a picture with no version (or a refusal of one) is kept
     /// before it's fetched again, in case the friend changed it. Versioned
     /// pictures are kept until the version changes.
@@ -130,6 +133,19 @@ public final class Friends: ObservableObject {
         } catch {
             guard started == generation else { return }
             if !loaded { self.error = CloudError.from(error).message }
+        }
+    }
+
+    /// Reads the lists again, and every board read so far if someone became
+    /// a friend (or stopped being one) meanwhile, on their Mac: they answered
+    /// a request, removed or blocked you.
+    public func poll() async {
+        // The first read isn't a change; the board is read when it's shown.
+        let before = loaded ? Set(friends.map(\.userID)) : nil
+        await refresh()
+        guard let before, Set(friends.map(\.userID)) != before else { return }
+        for key in boards.keys {
+            await loadBoard(key.board, key.scope)
         }
     }
 
