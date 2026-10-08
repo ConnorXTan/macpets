@@ -147,6 +147,15 @@ codes land here; no real email is sent locally).
   **When the Mac or its display wakes, the room is learned again**
   (`Presence.onWake` → `LightSensor.recalibrate()`): the light may have
   changed while the lid was shut, and a darker room would read as a hand.
+- **The server's pet list is what an account has** (2026-10-08): this Mac's
+  folders are a copy. A pet missing here (new Mac, files deleted by hand or
+  by a cleaner app like AppCleaner) is restored from the server's picture on
+  the next sync. Only pets imported in the app upload (`PetSync.added`
+  queues the `create`); a folder dropped into the library by hand is never
+  uploaded or shown (`PetStore.synced`), so it can't skip the cat-or-dog
+  check. Editing files locally only changes that Mac's screen. Someone
+  calling the API directly can still upload any PNG for their own pets; the
+  next layer would be reporting pictures.
 - Display name "Mac Pets", code `MacPets`, ids `macpets`, bundle id
   `com.connortan.macpets`. (Apple's trademark rules frown on "Mac" in product
   names; the owner was told and kept it.)
