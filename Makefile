@@ -223,8 +223,14 @@ NOTARY_PROFILE   ?= macpets-notary
 RELEASE_FEED     ?= https://macpets-site.vercel.app/appcast.xml
 ENTITLEMENTS     := MacPets/MacPets.entitlements
 RELEASE_DIR      := $(BUILD)/release
+# dmgbuild lays out the disk image window (tools/dmg). 1.6.7 or later: older
+# ones write a background bookmark that Finder on macOS 26.2+ can't follow,
+# so the window shows blank. It needs Python 3.10 or later.
+DMG_PYTHON       ?= $(shell for p in python3.14 python3.13 python3.12 python3.11 python3.10; do command -v $$p && break; done)
+DMG_VENV         := .build/dmg-venv
+DMGBUILD         := $(DMG_VENV)/bin/dmgbuild
 
-release:
+release: $(DMGBUILD)
 	@test -n "$(RELEASE_IDENTITY)" || { echo "no Developer ID Application certificate in the keychain"; exit 1; }
 	$(MAKE) -B app SUPABASE_URL=$(CLOUD_URL) SUPABASE_KEY=$(CLOUD_KEY) UPDATE_FEED=$(RELEASE_FEED)
 	tools/sign-app.sh "$(RELEASE_IDENTITY)" $(APP) $(ENTITLEMENTS)
@@ -237,11 +243,25 @@ release:
 	rm $(RELEASE_DIR)/upload.zip
 	cd $(RELEASE_DIR) && ditto -c -k --keepParent MacPets.app MacPets.zip
 	spctl --assess --type execute --verbose $(RELEASE_DIR)/MacPets.app
+	# The download: a disk image whose window says drag it into Applications.
+	# Signed, notarized and stapled itself, so it opens with no warning even
+	# offline. The zip stays for Sparkle's updates.
+	$(DMGBUILD) -s tools/dmg/settings.py -D app=$(RELEASE_DIR)/MacPets.app "Mac Pets" $(RELEASE_DIR)/MacPets.dmg
+	codesign --sign "$(RELEASE_IDENTITY)" --timestamp $(RELEASE_DIR)/MacPets.dmg
+	xcrun notarytool submit $(RELEASE_DIR)/MacPets.dmg --keychain-profile $(NOTARY_PROFILE) --wait
+	xcrun stapler staple $(RELEASE_DIR)/MacPets.dmg
+	spctl --assess --type open --context context:primary-signature --verbose $(RELEASE_DIR)/MacPets.dmg
 	$(MAKE) -B app
-	@echo "notarized $(RELEASE_DIR)/MacPets.zip"
+	@echo "notarized $(RELEASE_DIR)/MacPets.zip and $(RELEASE_DIR)/MacPets.dmg"
 
-# Puts the notarized zip on the website (Vercel Blob in the macpets-site
-# repo) and points the download button at it. Run after `make release`.
+$(DMGBUILD):
+	@test -n "$(DMG_PYTHON)" || { echo "dmgbuild needs Python 3.10 or later"; exit 1; }
+	$(DMG_PYTHON) -m venv $(DMG_VENV)
+	$(DMG_VENV)/bin/pip install --quiet dmgbuild==1.6.7
+
+# Puts the notarized disk image and zip on the website (Vercel Blob in the
+# macpets-site repo): the download button gets the disk image, Sparkle's
+# updates the zip. Run after `make release`.
 publish:
 	tools/publish.sh
 
