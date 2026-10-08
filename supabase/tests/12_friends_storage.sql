@@ -6,10 +6,11 @@
 -- the way the Storage API does.
 begin;
 \ir _helpers.psql
-select plan(30);
+select plan(31);
 
--- A signed-in download, as the Storage API marks it. Friends can read
--- pictures only this way (see the last section for the others).
+-- A signed-in download, as the local Storage API marks it (the hosted one
+-- says 'object.get_authenticated_info'). Friends can read pictures only this
+-- way (see the last section for the others).
 select set_config('storage.operation', 'storage.object.get_authenticated', true);
 
 -- every object in a bucket, bypassing RLS (to check what a client changed)
@@ -218,6 +219,10 @@ select set_config('storage.operation', '', true);
 select is_empty(
   $$select 1 from storage.objects where name like 'cccccccc-%'$$,
   'nor read with no operation set');
+select set_config('storage.operation', 'object.get_authenticated_info', true);
+select isnt_empty(
+  $$select 1 from storage.objects where name like 'cccccccc-%'$$,
+  'but can download the way the hosted platform labels it');
 select set_config('storage.operation', 'storage.object.get_authenticated', true);
 
 select * from finish();
