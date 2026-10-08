@@ -240,6 +240,20 @@ is connorxtan@gmail.com). See `docs/LAUNCH_PLAN.md` for what's next.
 
 ## Gotchas
 
+- **Hosted Storage labels a signed-in download `object.get_authenticated_info`**;
+  the local stack says `storage.object.get_authenticated`. A storage policy
+  that checks the operation must accept both (`allow_any_operation`), or it
+  works locally and refuses everyone in the cloud (friends' pictures did,
+  until `20261008170000_friend_pictures_hosted.sql`).
+- Testing storage policies against the cloud: the CDN caches an allowed
+  download per token (`cf-cache-status: HIT`) and Storage remembers an
+  allowed decision for a few seconds. Add `?v=<random>` to every request
+  and wait between policy changes, or results lie.
+- `auth/v1/admin/generate_link` creates the account if the email has none.
+  `connortan` in the cloud is not connorxtan@gmail.com; look the email up first.
+- Switching between `build/cloud` (Apple Development) and the website build
+  (Developer ID) makes macOS ask for the login password: the Keychain session
+  item belongs to the other signature. "Always Allow" once per switch.
 - `main.swift` calls `MacPetsApp.main()`; never add `@main`.
 - **Never draw text or SF Symbols in the pet's `Canvas` at a scale or angle
   that changes per frame** (growing hearts, wobbling "+1"s, a rotating emoji).
