@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Keeps the account's pets on the server in step with the pet library on
@@ -9,10 +10,15 @@ import Foundation
 ///
 /// Imports, renames and deletes are queued per pet and sent in the
 /// background; offline, the queue waits (on disk) for `retry`. Only names,
-/// pictures and the like travel this way, never XP. On signing in, the
-/// account's local pets the server doesn't have yet are uploaded, along with
-/// pets from before accounts, which become the first account's. Pets of
-/// another account on this Mac stay out of it (`PetStore.owner`).
+/// pictures and the like travel this way, never XP. Pets of another account
+/// on this Mac stay out of it (`PetStore.owner`).
+///
+/// The server's list is what the account has; the folders on this Mac are
+/// its copy. A pet missing here (a new Mac, files deleted by hand or by a
+/// cleaner app) comes back from the server's picture. Only a pet imported in
+/// the app goes up (its `create` is queued then): a folder added by hand is
+/// never uploaded or shown (`PetStore.synced`), so it can't get a picture
+/// past the import's checks.
 @MainActor
 public final class PetSync: ObservableObject {
     /// What a pet still owes the server.
@@ -36,6 +42,9 @@ public final class PetSync: ObservableObject {
     @Published public private(set) var pets: [ServerPet] = []
     /// Changes not yet on the server, by pet.
     @Published public private(set) var pending: [UUID: Change] = [:]
+    /// Pets came back from the server, or the ones shown changed: the pet on
+    /// screen may need drawing again.
+    public var onPetsChanged: (() -> Void)?
 
     private let backend: CloudBackend
     private let store: PetStore
@@ -113,6 +122,8 @@ public final class PetSync: ObservableObject {
             attempts = [:]
             fetched = false
             toldActive = nil
+            // Offline, the pets last seen decide what's shown until the server answers.
+            if !pets.isEmpty { showSynced() }
         }
         await refresh()
     }
@@ -121,6 +132,7 @@ public final class PetSync: ObservableObject {
     /// disk for the next time this account signs in.
     public func stop() {
         owner = nil
+        store.synced = nil
         pets = []
         pending = [:]
         revisions = [:]
@@ -151,9 +163,8 @@ public final class PetSync: ObservableObject {
         }
     }
 
-    /// Fetches the pets and their XP, queues an upload for every local pet
-    /// the server doesn't have, and sends what's owed. Offline, the pets
-    /// last seen stay.
+    /// Fetches the pets and their XP, brings back any missing from this Mac,
+    /// and sends what's owed. Offline, the pets last seen stay.
     public func refresh() async {
         guard let owner else { return }
         do {
@@ -165,15 +176,44 @@ public final class PetSync: ObservableObject {
         } catch {
             return
         }
+        // The server's pets already on this Mac (perhaps as another
+        // account's) are this account's too.
         let known = Set(pets.map(\.id))
-        // This account's from now on: pets from before accounts, and ones
-        // the server already holds for it.
-        let claimed = store.allPets.filter { $0.owners.isEmpty || known.contains($0.id) }.map(\.id)
-        try? store.claim(claimed, for: owner)
-        for pet in store.pets where !known.contains(pet.id) && pending[pet.id] == nil {
-            enqueue(.create, for: pet.id)
-        }
+        try? store.claim(store.allPets.map(\.id).filter(known.contains), for: owner)
+        await restore(owner: owner)
+        guard self.owner == owner else { return }
+        showSynced()
         await flush()
+    }
+
+    /// The account's photo pets that aren't on this Mac, written back from
+    /// the server's pictures. A picture that isn't a plain PNG is left out;
+    /// a pet still owed a delete stays gone.
+    private func restore(owner: UUID) async {
+        let here = Set(store.allPets.map(\.id))
+        var restored: [(pet: Pet, image: CGImage)] = []
+        for pet in pets where pet.kind == .photo && !here.contains(pet.id) && pending[pet.id] != .delete {
+            guard let path = pet.imagePath, let data = try? await backend.downloadPicture(at: path) else { continue }
+            guard self.owner == owner else { return }
+            let image = await Task.detached(priority: .utility) {
+                FriendPicture.image(from: data, maxPixelSize: FriendPicture.maxSide)
+            }.value
+            guard let image, self.owner == owner else { continue }
+            restored.append((Pet(id: pet.id, name: pet.name, isCutout: pet.isCutout, species: pet.species,
+                                 owners: [owner]), image))
+        }
+        guard !restored.isEmpty else { return }
+        try? store.restore(restored)
+        onPetsChanged?()
+    }
+
+    /// Shows the pets the server has and the ones on their way to it, and
+    /// nothing else in the folder.
+    private func showSynced() {
+        let shown = Set(pets.map(\.id)).union(pending.filter { $0.value == .create }.map(\.key))
+        guard store.synced != shown else { return }
+        store.synced = shown
+        onPetsChanged?()
     }
 
     /// Tries again: refreshes if the pets haven't been fetched since

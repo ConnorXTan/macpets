@@ -27,6 +27,18 @@ final class PetSyncTests: XCTestCase {
         try store.add(image: XCTUnwrap(DefaultPet.image(size: 80)), name: name, isCutout: true, species: species)
     }
 
+    /// A pet imported in the app while signed in: saved, then queued for the server.
+    func importPet(_ name: String, species: Species = .cat) async throws -> Pet {
+        let pet = try addLocalPet(name, species: species)
+        sync.added(pet.id)
+        await sync.flush()
+        return pet
+    }
+
+    func png(_ size: Int = 80) throws -> Data {
+        try XCTUnwrap(LibraryFolder.pngData(XCTUnwrap(DefaultPet.image(size: size))))
+    }
+
     var owner: UUID { backend.userID }
 
     func path(_ pet: UUID) -> String { PetSync.picturePath(owner: owner, pet: pet) }
@@ -90,10 +102,10 @@ final class PetSyncTests: XCTestCase {
     }
 
     func testReportsOnlyPetsTheServerHas() async throws {
-        let biscuit = try addLocalPet("Biscuit")
         XCTAssertEqual(sync.reportableIDs(forActivePet: nil), [], "not fetched yet")
         backend.failing[.upload] = .offline
         await sync.start(owner: owner)
+        let biscuit = try await importPet("Biscuit")
         XCTAssertEqual(sync.reportableIDs(forActivePet: nil), [mochi])
         XCTAssertEqual(sync.reportableIDs(forActivePet: biscuit.id), [], "still uploading")
         backend.failing = [:]
@@ -120,10 +132,9 @@ final class PetSyncTests: XCTestCase {
     }
 
     func testANewAccountOnThisMacGetsOnlyMochi() async throws {
-        // Louie is from before accounts: the first account to sign in takes him.
-        let louie = try addLocalPet("Louie")
         store.owner = owner
         await sync.start(owner: owner)
+        let louie = try await importPet("Louie")
         XCTAssertNotNil(backend.uploads[path(louie.id)])
         XCTAssertEqual(store.pet(louie.id)?.owners, [owner])
 
@@ -155,12 +166,61 @@ final class PetSyncTests: XCTestCase {
         XCTAssertEqual(inserts, 0, "already there")
     }
 
-    // MARK: First sign-in
+    // MARK: The server's list is what you have
 
-    func testFirstSignInUploadsEveryLocalPet() async throws {
-        let biscuit = try addLocalPet("Biscuit")
-        let rex = try addLocalPet("Rex", species: .dog)
+    func testPetsMissingHereComeBackFromTheServer() async throws {
+        // Louie is on the server, but this Mac lost his folder (or never had it).
+        let louie = UUID()
+        backend.serverPets.append(ServerPet(id: louie, kind: .photo, name: "Louie", species: .cat, isCutout: true,
+                                            imagePath: path(louie), xp: 12_366))
+        backend.pictures[path(louie)] = try png(120)
+        var told = 0
+        sync.onPetsChanged = { told += 1 }
+        store.owner = owner
         await sync.start(owner: owner)
+
+        let back = try XCTUnwrap(store.pet(louie))
+        XCTAssertEqual(back.name, "Louie")
+        XCTAssertEqual(back.species, .cat)
+        XCTAssertTrue(back.isCutout)
+        XCTAssertEqual(back.owners, [owner])
+        XCTAssertEqual(store.image(for: louie)?.width, try XCTUnwrap(DefaultPet.image(size: 120)).width,
+                       "the server's picture, full size")
+        XCTAssertGreaterThan(told, 0, "the pet on screen is drawn again")
+        XCTAssertEqual(inserts, 0, "nothing goes back up")
+
+        // Next time he's here: no download.
+        backend.calls = []
+        await sync.refresh()
+        XCTAssertEqual(backend.calls, [.pets])
+    }
+
+    func testAPictureThatIsntAPNGIsntRestored() async throws {
+        let odd = UUID()
+        backend.serverPets.append(ServerPet(id: odd, kind: .photo, name: "Odd", imagePath: path(odd)))
+        backend.pictures[path(odd)] = Data("<html>not a picture</html>".utf8)
+        await sync.start(owner: owner)
+        XCTAssertNil(store.pet(odd))
+        XCTAssertTrue(store.allPets.isEmpty)
+    }
+
+    func testAPetFolderAddedByHandIsntUploadedOrShown() async throws {
+        // A folder dropped into the library, not imported in the app: it
+        // would get a picture past the import's checks.
+        let dropped = try addLocalPet("Not a cat")
+        store.owner = owner
+        await sync.start(owner: owner)
+        XCTAssertEqual(inserts, 0)
+        XCTAssertTrue(backend.uploads.isEmpty)
+        XCTAssertNil(store.pet(dropped.id), "not shown")
+        XCTAssertNotNil(store.allPets.first { $0.id == dropped.id }, "but left on disk")
+        XCTAssertEqual(sync.pets.map(\.id), [mochi])
+    }
+
+    func testImportedPetsGoUp() async throws {
+        await sync.start(owner: owner)
+        let biscuit = try await importPet("Biscuit")
+        let rex = try await importPet("Rex", species: .dog)
 
         XCTAssertEqual(Set(backend.uploads.keys), [path(biscuit.id), path(rex.id)])
         XCTAssertEqual(backend.uploads[path(biscuit.id)], try Data(contentsOf: store.imageURL(for: biscuit.id)),
@@ -173,6 +233,7 @@ final class PetSyncTests: XCTestCase {
         XCTAssertEqual(rexRow.kind, .photo)
         XCTAssertTrue(sync.pending.isEmpty)
         XCTAssertEqual(Set(sync.pets.map(\.id)), [mochi, biscuit.id, rex.id])
+        XCTAssertNotNil(store.pet(rex.id), "shown")
 
         // Signing in again uploads nothing new.
         backend.calls = []
@@ -181,9 +242,10 @@ final class PetSyncTests: XCTestCase {
     }
 
     func testRowsGoInBeforePictures() async throws {
-        let biscuit = try addLocalPet("Biscuit")
         await sync.start(owner: owner)
-        XCTAssertEqual(Array(syncCalls.dropFirst()),
+        backend.calls = []
+        let biscuit = try await importPet("Biscuit")
+        XCTAssertEqual(syncCalls,
                        [.insert(PetRow(id: biscuit.id, ownerID: owner, name: "Biscuit", species: .cat,
                                        isCutout: true, imagePath: path(biscuit.id))),
                         .upload(path(biscuit.id))],
@@ -191,9 +253,9 @@ final class PetSyncTests: XCTestCase {
     }
 
     func testAFailedUploadRetriesWithTheRowAlreadyThere() async throws {
-        let biscuit = try addLocalPet("Biscuit")
-        backend.failing[.upload] = .offline
         await sync.start(owner: owner)
+        backend.failing[.upload] = .offline
+        let biscuit = try await importPet("Biscuit")
         XCTAssertNotNil(backend.serverPets.first { $0.id == biscuit.id }, "the row went in")
         XCTAssertEqual(sync.pending, [biscuit.id: .create], "the picture is still owed")
 
@@ -210,11 +272,13 @@ final class PetSyncTests: XCTestCase {
         XCTAssertEqual(backend.serverPets.filter { $0.id == biscuit.id }.count, 1)
     }
 
-    func testOfflineFirstSignInUploadsLater() async throws {
-        let biscuit = try addLocalPet("Biscuit")
+    func testImportedOfflineUploadsLater() async throws {
         backend.failing[.pets] = .offline
+        backend.failing[.insert] = .offline
         await sync.start(owner: owner)
+        let biscuit = try await importPet("Biscuit")
         XCTAssertTrue(backend.uploads.isEmpty)
+        XCTAssertNotNil(store.pet(biscuit.id), "shown while it waits")
 
         backend.failing = [:]
         await sync.retry()
@@ -286,8 +350,8 @@ final class PetSyncTests: XCTestCase {
     }
 
     func testLongNamesAreTrimmedForTheServer() async throws {
-        let long = try addLocalPet(String(repeating: "a", count: 60))
         await sync.start(owner: owner)
+        let long = try await importPet(String(repeating: "a", count: 60))
         XCTAssertEqual(backend.serverPets.first { $0.id == long.id }?.name.count, 40)
     }
 

@@ -65,6 +65,14 @@ public final class PetStore: ObservableObject {
         didSet { if owner != oldValue { reload() } }
     }
 
+    /// The pets the account's server has, and ones on their way to it
+    /// (`PetSync` says which). When set, only these are shown: a pet folder
+    /// added by hand is left on disk but never shown or uploaded. Nil (not
+    /// synced yet) shows every pet of the account.
+    public var synced: Set<UUID>? {
+        didSet { if synced != oldValue { reload() } }
+    }
+
     public var directory: URL { files.directory }
     private let files: LibraryFolder
     /// Pictures read once and kept: views ask for them on every redraw, and
@@ -97,6 +105,7 @@ public final class PetStore: ObservableObject {
         images = [:]
         allPets = files.load()
         pets = allPets.filter { pet in
+            if let synced, !synced.contains(pet.id) { return false }
             guard let owner else { return true }
             return pet.owners.isEmpty || pet.owners.contains(owner)
         }
@@ -107,8 +116,19 @@ public final class PetStore: ObservableObject {
     public func add(image: CGImage, name: String, isCutout: Bool, species: Species = .unknown) throws -> Pet {
         let pet = Pet(name: name, isCutout: isCutout, species: species, owners: owner.map { [$0] } ?? [])
         try files.add(pet, image: image)
+        // Imported here, so it's on its way to the server.
+        synced?.insert(pet.id)
         reload()
         return pet
+    }
+
+    /// Writes pets back from the server's copies (a new Mac, or their files
+    /// deleted), over whatever is left of their folders.
+    public func restore(_ restored: [(pet: Pet, image: CGImage)]) throws {
+        for (pet, image) in restored {
+            try files.add(pet, image: image)
+        }
+        reload()
     }
 
     /// Makes the pets `ids` (any on this Mac) belong to `account` too.

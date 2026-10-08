@@ -17,7 +17,7 @@ public enum FriendPicture {
     static let maxBytes = 2 * 1024 * 1024
     /// The app makes pictures 640 points on the long side; older imports
     /// can be bigger, but nothing honest is anywhere near this.
-    static let maxSide = 4096
+    public static let maxSide = 4096
     /// More chunks than this is no picture the app made.
     static let maxChunks = 4096
     /// How big the decoded picture is kept, on the long side, in pixels.
@@ -31,9 +31,9 @@ public enum FriendPicture {
     /// a capital first letter is one no decoder should guess at.
     static let criticalChunks: Set<String> = ["IHDR", "PLTE", "IDAT", "IEND"]
 
-    /// The picture as an image no bigger than `thumbnailSide`, or nil if
+    /// The picture as an image no bigger than `maxPixelSize`, or nil if
     /// `data` isn't a plain PNG.
-    public static func image(from data: Data) -> CGImage? {
+    public static func image(from data: Data, maxPixelSize: Int = thumbnailSide) -> CGImage? {
         guard let clean = sanitized(data), let size = pngSize(clean),
               size.width <= maxSide, size.height <= maxSide else { return nil }
         let options = [kCGImageSourceTypeIdentifierHint: UTType.png.identifier,
@@ -44,7 +44,7 @@ public enum FriendPicture {
         let thumbnail = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                          kCGImageSourceCreateThumbnailWithTransform: false,
                          kCGImageSourceShouldCacheImmediately: true,
-                         kCGImageSourceThumbnailMaxPixelSize: thumbnailSide] as CFDictionary
+                         kCGImageSourceThumbnailMaxPixelSize: maxPixelSize] as CFDictionary
         return CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail)
     }
 

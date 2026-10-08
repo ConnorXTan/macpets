@@ -29,6 +29,8 @@ final class Cloud {
         let config = CloudConfig.current()
         let backend: CloudBackend = config.map { SupabaseBackend(config: $0) } ?? UnconfiguredBackend()
         let sync = PetSync(backend: backend, store: model.store)
+        // A pet back from the server may be the one on screen.
+        sync.onPetsChanged = { [weak model] in model?.accountChanged() }
         let xp = XPReporter(backend: backend) { [weak model, weak sync] in
             sync?.reportableIDs(forActivePet: model?.activePetID) ?? []
         }
