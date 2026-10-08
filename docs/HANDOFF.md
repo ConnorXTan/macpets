@@ -200,25 +200,22 @@ codes land here; no real email is sent locally).
 
 ## Next up (in the owner's likely order)
 
-1. **Cloud testing with friends.** `make cloud-app` builds
-   `build/cloud/MacPets.app` (+ `MacPets.zip` to share) and then rebuilds
-   `build/MacPets.app` for the local stack. The owner currently runs the
-   cloud build, signed in as `connortan`. It isn't
-   notarized: testers use System Settings → Privacy & Security → Open
-   Anyway the first time. Both builds share the bundle id and the Keychain
-   session, so switching between them means signing in again. Still to do in
-   the dashboard: Realtime public access off (unused). site_url is still
-   127.0.0.1 (harmless: emails carry codes, no links).
-2. **Phase 2 follow-ups, if the owner wants them**: a security/cheating
-   review of phase 2 like phase 1 had; a glance in the menu panel (rank and
-   requests); the global boards rank every row on each call, fine now but
-   they will want caching at scale.
-3. **Landing page** in a separate public repo (e.g. `notchpet-site`/`macpets-site`
-   on Vercel) with a download button; the `.dmg` can live in the site repo.
-   The app is about 11 MB.
-4. **Phase 3: coin store** (treats, pet slots, multi-pet layout), merchant of
+Done since this list was written: the website (macpets-site), Developer ID
+signing and notarization, Sparkle updates (5-minute new-version watch since
+0.7), the disk image download (0.6), restoring pets from the server (0.8).
+
+1. **A real sign-in email sender** before sharing widely: a domain plus
+   Resend instead of the owner's Gmail (30 emails an hour, and it shows his
+   address). The owner buys the domain.
+2. **Security/cheating review of phase 2** (friends, boards, storage), as
+   phase 1 had. 2026-10-08 turned up two server-side bugs (hosted Storage's
+   operation label, hand-added pet folders uploading).
+3. **Phase 3: coin store** (treats, pet slots, multi-pet layout), merchant of
    record (Paddle / Lemon Squeezy; check they allow in-app currency), legal
    pages, Supabase Pro right before taking money.
+4. Smaller: a "Move to Applications?" prompt for apps opened from Downloads
+   (they can't update), an uninstall section on the support page, reporting
+   friends' pet pictures, a fixture from the 2026-10-07 dusk trace.
 
 ## The website
 
