@@ -217,9 +217,11 @@ codes land here; no real email is sent locally).
 `ConnorXTan/macpets-site`, Next.js 16 on Vercel, live at
 https://macpets-site.vercel.app; a push to `main` deploys). Shipping a new
 version of the app: bump `CFBundleShortVersionString`/`CFBundleVersion` in
-`MacPets/Info.plist`, `make release` (notarizes), `make publish` (uploads
-the zip to the site's Blob store and replaces `releases/latest.json`, which
-the download button reads within a minute), and add an entry to
+`MacPets/Info.plist`, `make release` (notarizes the app, then builds the
+disk image from `tools/dmg` and notarizes that too), `make publish` (uploads
+the disk image and the zip to the site's Blob store and replaces
+`releases/latest.json`, which the download button reads within a minute;
+the button gets the disk image, Sparkle's appcast the zip), and add an entry to
 `src/content/changelog.ts` in the site. Vercel env: `SUPABASE_URL`,
 `SUPABASE_SECRET_KEY` (the `macpets_site` secret key, used only for
 `public_board`), `RELEASE_FEED_URL`, `BLOB_READ_WRITE_TOKEN`. The legal pages
@@ -254,6 +256,11 @@ is connorxtan@gmail.com). See `docs/LAUNCH_PLAN.md` for what's next.
 - Switching between `build/cloud` (Apple Development) and the website build
   (Developer ID) makes macOS ask for the login password: the Keychain session
   item belongs to the other signature. "Always Allow" once per switch.
+- **The download is a disk image** (since 0.6): `tools/dmg/settings.py`
+  (dmgbuild) over `background.png`, rendered from `background.html` by
+  `render.cjs`; icon positions are in both. dmgbuild must be 1.6.7+ (Python
+  3.10+, so not `/usr/bin/python3`): older ones write a background bookmark
+  Finder on macOS 26.2+ can't follow, and the window shows blank.
 - `main.swift` calls `MacPetsApp.main()`; never add `@main`.
 - **Never draw text or SF Symbols in the pet's `Canvas` at a scale or angle
   that changes per frame** (growing hearts, wobbling "+1"s, a rotating emoji).
