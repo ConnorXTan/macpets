@@ -66,8 +66,12 @@ codes land here; no real email is sent locally).
 - Friends see each other's pets (picture, name, level, XP).
 - **Leaderboard ranks weekly XP** (`xp_weekly`), global and friends; a
   second board ranks each player's top pet (all-time XP).
-- **Strangers see a username and a number**: on global boards, no pet names
-  or pictures, no user ids. Friends see each other's pets and pictures.
+- **Strangers see a username and a number**: on global boards, no pet
+  pictures, no user ids. Friends see each other's pets and pictures.
+  **Exception (2026-10-07): the website's top pets board leads with the
+  pet's name**, the username under it (`public_board` returns `pet_name`;
+  names the username rules find rude or holding a phone number come back
+  null, but reserved words like Mochi are fine). Privacy policy updated.
 - **Friends live in one Settings tab** (Pet | Petting | Friends | Account),
   not a separate window, and nothing about them in the menu panel for now.
 - **Pets are cats or dogs.** An imported photo must have one Vision
