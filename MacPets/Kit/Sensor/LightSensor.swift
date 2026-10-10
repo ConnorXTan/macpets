@@ -18,8 +18,9 @@ public final class LightSensor: ObservableObject {
         case armed
         /// The hand is there.
         case covered
-        /// The room is too dark to feel a hand in.
-        case tooDark
+        /// The room is too dark to feel a hand in, so the dark counts as one:
+        /// petted (and AFK after five minutes) until the light's back.
+        case dark
         /// The sensor could not be opened; the text says why.
         case unavailable(String)
     }
@@ -163,7 +164,7 @@ public final class LightSensor: ObservableObject {
             let dueForReadout = now.timeIntervalSince(lastPublishTime) >= 0.1
             guard event != nil || (luxMoved && dueForReadout) else { continue }
 
-            let status: Status = threshold.covered ? .covered : threshold.tooDark ? .tooDark : .armed
+            let status: Status = threshold.inTheDark ? .dark : threshold.covered ? .covered : .armed
             publish(status: status, lux: sample.lux, room: threshold.baseline, event: event, generation: generation)
             lastPublishedLux = sample.lux
             lastPublishTime = now

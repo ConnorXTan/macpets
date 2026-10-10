@@ -8,7 +8,9 @@ This is where they come from, and what would change them.
 > three readings in a row either way, with no sensitivity setting. The room is
 > a running estimate that follows a brighter room quickly and a dimmer one
 > slowly, and stands still under a hand. A room under 10 lux is too dark to
-> feel a hand in; the light going off counts as petting until it's back on.
+> feel a hand in, so after 10 s the dark counts as one (petted, AFK after five
+> minutes) until the room is over 15 lux (2026-10-10); the light going off in
+> a lit room counts as petting until it's back on.
 > After five minutes covered, a reading under 10% of the room is still a hand
 > (AFK); one between 10% and 30% for 10 s is the room grown darker, which is
 > learned again and the pet let go (2026-10-07).

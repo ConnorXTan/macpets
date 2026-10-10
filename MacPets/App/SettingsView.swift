@@ -355,8 +355,7 @@ private struct PettingRoom: View {
     }
 
     /// Under "Cover the sensor": how much light your hand is blocking right
-    /// now, against where a pet starts. Only trouble (no sensor, too dark)
-    /// gets words.
+    /// now, against where a pet starts. Only trouble (no sensor) gets words.
     private var sensorDetail: some View {
         HStack(spacing: 12) {
             Text("Light sensor")

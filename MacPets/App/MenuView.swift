@@ -45,7 +45,7 @@ struct MenuView: View {
             header
             VStack(alignment: .leading, spacing: 14) {
                 if xp.halved {
-                    AFKNotice()
+                    AFKNotice(dark: sensor.status == .dark)
                         .transition(.opacity)
                 }
                 petPicker
@@ -226,8 +226,11 @@ struct MenuView: View {
 }
 
 /// Petted five minutes without a break: XP comes at half until the hand
-/// lifts. Amber, not alarm red: nothing's wrong, it's just a heads-up.
+/// lifts. Amber, not alarm red: nothing's wrong, it's just a heads-up. In a
+/// room too dark to feel a hand, the dark is the hand, so light lifts it.
 private struct AFKNotice: View {
+    let dark: Bool
+
     var body: some View {
         HStack(alignment: .top, spacing: 9) {
             Image(systemName: "moon.zzz.fill")
@@ -236,7 +239,8 @@ private struct AFKNotice: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("AFK detected, XP gains halved")
                     .font(Theme.rounded(12, .bold))
-                Text("Lift your hand for 3 seconds to reset.")
+                Text(dark ? "It's dark, so it counts as AFK. Turn a light on to reset."
+                          : "Lift your hand for 3 seconds to reset.")
                     .font(Theme.rounded(11, .medium))
                     .foregroundStyle(Theme.inkSoft)
             }
@@ -420,23 +424,22 @@ enum SensorStatusText {
         case .off: return "Hand petting off"
         case .armed: return "Cover the sensor to pet"
         case .covered: return "Being petted"
-        case .tooDark: return "Too dark to feel your hand"
+        case .dark: return "Petted in the dark"
         case .unavailable: return "No light sensor"
         }
     }
 
-    /// The status, only when it needs you: no sensor, or too dark to use it.
+    /// The status, only when it needs you: no sensor.
     static func trouble(_ status: LightSensor.Status) -> String? {
         switch status {
-        case .unavailable, .tooDark: return short(status)
-        case .off, .armed, .covered: return nil
+        case .unavailable: return short(status)
+        case .off, .armed, .covered, .dark: return nil
         }
     }
 
     static func detail(_ status: LightSensor.Status) -> String? {
         switch status {
         case .unavailable(let why): return why
-        case .tooDark: return "A hand is a shadow, and there's no light here to cast one. Stroke with the pointer instead."
         default: return nil
         }
     }

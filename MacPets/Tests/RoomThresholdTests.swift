@@ -50,11 +50,31 @@ final class RoomThresholdTests: XCTestCase {
         XCTAssertEqual(threshold.baseline ?? 0, 250, accuracy: 1, "but followed")
     }
 
-    func testAPitchDarkRoomCantBePetted() {
+    // MARK: Too dark to feel a hand
+
+    let tenSeconds = RoomThreshold.settle
+
+    func testADarkRoomIsPettedAFKRatherThanSwitchingOff() {
         var threshold = RoomThreshold()
-        XCTAssertEqual(edges(room(0) + room(0, 20), into: &threshold), [])
-        XCTAssertTrue(threshold.tooDark)
-        XCTAssertEqual(edges(room(5) + room(0, 20)), [], "under 10 lux of room light")
+        XCTAssertEqual(edges(room(0, tenSeconds), into: &threshold), [], "ten seconds of dark first")
+        XCTAssertEqual(edges(room(0, 1), into: &threshold), [.cover], "then the dark is the hand")
+        XCTAssertTrue(threshold.inTheDark)
+        XCTAssertEqual(edges(room(0, fiveMinutes * 2), into: &threshold), [], "and stays on, AFK")
+        XCTAssertEqual(edges(room(5) + room(5, tenSeconds)), [.cover], "under 10 lux of room light")
+    }
+
+    func testADarkRoomLetsGoWhenTheLightIsBack() {
+        var threshold = RoomThreshold()
+        _ = edges(room(4, tenSeconds + 1) + room(4, 600), into: &threshold)
+        XCTAssertEqual(edges(room(14, 50), into: &threshold), [], "a bit brighter isn't light enough")
+        XCTAssertEqual(edges(room(200, 3), into: &threshold), [.uncover], "a light on is")
+        XCTAssertFalse(threshold.inTheDark)
+        XCTAssertEqual(edges(room(200, 20) + room(10, 3), into: &threshold), [.cover], "and a hand is a hand again")
+        XCTAssertFalse(threshold.inTheDark)
+    }
+
+    func testAMomentOfDarkIsntAPet() {
+        XCTAssertEqual(edges(room(3, 50) + room(300)), [], "the sensor waking to nothing")
     }
 
     func testDroppedReadsAreIgnored() {
@@ -90,13 +110,22 @@ final class RoomThresholdTests: XCTestCase {
         XCTAssertEqual(edges(room(300) + room(6, fiveMinutes) + room(60, shift) + room(6, 50)), [.cover])
     }
 
-    func testDuskUnderAStuckPetLetsGo() {
+    func testDuskUnderAStuckPetLetsGoThenTheDarkPets() {
         // A pet stuck at 25% of a 200 lux room while dusk takes the room down to 2 lux over 20 minutes.
         let dusk = (0..<12000).map { 50 * pow(0.04, Double($0) / 12000) }
         var threshold = RoomThreshold()
-        XCTAssertEqual(edges(room(200) + room(30, 5) + dusk, into: &threshold), [.cover, .uncover])
-        XCTAssertFalse(threshold.covered)
-        XCTAssertTrue(threshold.tooDark, "the room it learned is too dark to feel a hand in")
+        XCTAssertEqual(edges(room(200) + room(30, 5) + dusk, into: &threshold), [.cover, .uncover, .cover])
+        XCTAssertTrue(threshold.inTheDark, "the room it ended in is too dark to feel a hand in: petted, AFK")
+    }
+
+    func testAnAFKPetThatLearnsADarkRoomStaysPetted() {
+        // Five minutes on, a cover letting 4 of a 30 lux room through: the
+        // room is learned again at 4 lux, too dark to feel a hand, so the pet
+        // stays on, AFK, instead of switching off.
+        var threshold = RoomThreshold()
+        XCTAssertEqual(edges(room(30) + room(4, letGoAt + fiveMinutes), into: &threshold), [.cover])
+        XCTAssertTrue(threshold.inTheDark)
+        XCTAssertEqual(edges(room(30, 3), into: &threshold), [.uncover], "the hand lifting in the 30 lux room lets go")
     }
 
     func testTheDimmerRoomStillNeedsFiveMinutes() {
