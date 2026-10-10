@@ -22,12 +22,12 @@ export const Front: React.FC = () => {
   const frame = useCurrentFrame();
   const { portrait, height } = useLayout();
   const petted = useClip("petted").segment("petted");
-  // The lid runs off the frame; in portrait it's wide and set right, so the
-  // hand comes down beside the name rather than through it.
-  const g = portrait ? laptop(13, 640, 1300) : laptop(600, 500, 1220);
+  // The lid runs off the frame. In portrait it's wide and set right; the
+  // name spans the top, printed over the arm, and the tagline sits clear of it.
+  const g = portrait ? laptop(13, 600, 1300) : laptop(600, 500, 1220);
   // Mochi sits to one side of the camera, so your hand on the sensor and the
   // app's hand on Mochi read as cause and effect, not one arm.
-  const pet = portrait ? { cx: 300, feetY: 1560, h: 600 } : { cx: 900, feetY: 1072, h: 430 };
+  const pet = portrait ? { cx: 300, feetY: 1520, h: 600 } : { cx: 900, feetY: 1072, h: 430 };
   const tipY = g.sensor.y + g.bezel * 0.9;
   // Tall enough that the painted wrist always runs off the top of the frame.
   const handH = handHeightFor(tipY) + 24;
@@ -44,17 +44,13 @@ export const Front: React.FC = () => {
         height={handH}
         cover={handCover(frame, b)}
         glide={handGlide(frame, b.dark)}
-        // the portrait hand is huge beside the name, so its stroke stays small
-        reach={portrait ? 28 : undefined}
       />
       {portrait ? (
         <>
-          <Headline at={b.title} size={168} style={{ left: 60, top: 210, transformOrigin: "left center" }}>
-            Mac
-            <br />
-            Pets
+          <Headline at={b.title} size={196} style={{ left: 0, right: 0, top: 200, textAlign: "center" }}>
+            Mac Pets
           </Headline>
-          <Line at={b.tagline} size={42} style={{ left: 64, top: 530 }}>
+          <Line at={b.tagline} size={42} style={{ left: 64, top: 410 }}>
             A pet that lives
             <br />
             on your Mac

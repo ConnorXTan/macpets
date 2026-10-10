@@ -87,7 +87,7 @@ const PlayerRow: React.FC<{ p: Player; xp: number; slot: number; size: number; c
 );
 
 /** "+1"s rising beside your score while it climbs, kept inside your own row. */
-const Pluses: React.FC<{ size: number }> = ({ size }) => {
+const Pluses: React.FC<{ size: number; lane: number[] }> = ({ size, lane }) => {
   const frame = useCurrentFrame();
   const born: number[] = [];
   for (let t = b.climb; t < b.climbEnd; t += 14) born.push(t);
@@ -102,7 +102,7 @@ const Pluses: React.FC<{ size: number }> = ({ size }) => {
             key={t}
             style={{
               position: "absolute",
-              right: size * 0.8 + 250 + (i % 3) * 48,
+              right: lane[i % lane.length],
               top: ROW * 0.6 - ROW * 0.5 * Easing.out(Easing.quad)(k),
               fontFamily: display,
               fontSize: size * 1.4,
@@ -184,7 +184,8 @@ export const Chart: React.FC = () => {
             ))}
             <PlayerRow p={MAYA} xp={2410} slot={swap} size={size} />
             <PlayerRow p={YOU} xp={you} slot={1 - swap} size={size}>
-              <Pluses size={size} />
+              {/* in the gap between your name and your score */}
+              <Pluses size={portrait ? size * 0.85 : size} lane={portrait ? [266, 304] : [282, 330, 378]} />
             </PlayerRow>
           </div>
         </Panel>
