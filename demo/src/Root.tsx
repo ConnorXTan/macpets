@@ -4,6 +4,7 @@ import { MacPetsDemo } from "./MacPetsDemo";
 import { HandPreview } from "./dev/HandPreview";
 import { Friends } from "./scenes/Friends";
 import { Hook } from "./scenes/Hook";
+import { Moods } from "./scenes/Moods";
 import { Outro } from "./scenes/Outro";
 import { PetIt } from "./scenes/PetIt";
 import { FPS, LANDSCAPE, PORTRAIT, SCENES, TOTAL_DURATION } from "./timings";
@@ -11,6 +12,7 @@ import { FPS, LANDSCAPE, PORTRAIT, SCENES, TOTAL_DURATION } from "./timings";
 const scenes = [
   { id: "Hook", component: Hook, length: SCENES.hook },
   { id: "PetIt", component: PetIt, length: SCENES.pet },
+  { id: "Moods", component: Moods, length: SCENES.moods },
   { id: "Friends", component: Friends, length: SCENES.friends },
   { id: "Outro", component: Outro, length: SCENES.outro },
 ];

@@ -95,6 +95,7 @@ export const CUES = {
   title: onBeat(SCENE_START.hook + BEATS.hook.title),
   toPet: SCENE_START.pet - WHOOSH_LEAD,
   handDim: SCENE_START.pet + BEATS.pet.dark - 6,
+  toMoods: SCENE_START.moods - WHOOSH_LEAD,
   toFriends: SCENE_START.friends - WHOOSH_LEAD,
   /** You pass maya on the board. */
   overtake: SCENE_START.friends + BEATS.friends.swap + 4,

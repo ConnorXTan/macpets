@@ -95,6 +95,9 @@ export const Soundtrack: React.FC = () => {
       <PettingSound name="Purr" src={FILES.purr} gain={MIX.purr} stretch={mochi} />
       <HeartPops stretch={mochi} />
 
+      {/* Moods */}
+      <Audio name="Whoosh: to moods" src={staticFile(FILES.whoosh)} from={CUES.toMoods} volume={sfx(MIX.whoosh)} />
+
       {/* Friends */}
       <Audio name="Whoosh: to friends" src={staticFile(FILES.whoosh)} from={CUES.toFriends} volume={sfx(MIX.whoosh)} />
       <Audio name="Chime: overtake" src={staticFile(FILES.chime)} from={CUES.overtake} volume={sfx(MIX.chime)} />

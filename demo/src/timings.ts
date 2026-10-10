@@ -16,10 +16,11 @@ export const PORTRAIT = { width: 1080, height: 1920 };
 /** Crossfade between scenes. */
 export const TRANSITION = 20;
 
-/** Scene lengths, in the order they play: about 21 seconds in all. */
+/** Scene lengths, in the order they play: about 26 seconds in all. */
 export const SCENES = {
   hook: 210,
   pet: 450,
+  moods: 300,
   friends: 420,
   outro: 270,
 };
@@ -53,6 +54,11 @@ export const BEATS = {
     dark: 156,
     handOut: 356,
     glow: 378,
+  },
+  moods: {
+    title: 0,
+    cards: 24,
+    stagger: 14,
   },
   friends: {
     board: 4,
