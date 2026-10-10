@@ -365,7 +365,7 @@ private struct PettingRoom: View {
                 Text(trouble).font(Theme.rounded(12)).foregroundStyle(Theme.alarm)
                     .help(SensorStatusText.detail(sensor.status) ?? "")
             } else {
-                ShadeMeter(lux: sensor.lux, room: sensor.room)
+                ShadeMeter(lux: sensor.lux, room: sensor.room, dark: sensor.status == .dark)
             }
         }
         .padding(.leading, 42)
@@ -436,9 +436,12 @@ private struct PettingRoom: View {
 struct ShadeMeter: View {
     let lux: Double
     let room: Double
+    /// Petted because the room is too dark to feel a hand in: the dark is
+    /// the hand, so the meter is full whatever the room was learned as.
+    var dark = false
 
-    private var learning: Bool { room <= 0 }
-    private var blocked: Double { learning ? 0 : min(1, max(0, 1 - lux / room)) }
+    private var learning: Bool { !dark && room <= 0 }
+    private var blocked: Double { dark ? 1 : learning ? 0 : min(1, max(0, 1 - lux / room)) }
     private var line: Double { 1 - RoomThreshold.coverShare }
 
     var body: some View {
@@ -463,11 +466,13 @@ struct ShadeMeter: View {
         }
         .frame(height: 22)
         .frame(maxWidth: 260)
-        .help("Light now \(Int(lux)) lux; the room is about \(Int(room)) lux. "
-              + "Petting starts under \(Int(RoomThreshold.coverShare * 100))% of the room's light.")
+        .help(dark ? "Light now \(Int(lux)) lux: too dark to feel a hand, so the dark counts as petting until a light comes on."
+                   : "Light now \(Int(lux)) lux; the room is about \(Int(room)) lux. "
+                       + "Petting starts under \(Int(RoomThreshold.coverShare * 100))% of the room's light.")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Light blocked by your hand")
-        .accessibilityValue(learning ? "Learning the room's light"
+        .accessibilityValue(dark ? "Too dark to feel a hand; the dark counts as petting"
+                            : learning ? "Learning the room's light"
                             : "\(Int(blocked * 100)) percent. Petting starts at \(Int(line * 100)) percent.")
     }
 }
