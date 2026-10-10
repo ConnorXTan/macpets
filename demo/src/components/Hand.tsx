@@ -1,8 +1,11 @@
 import React from "react";
 import { Easing, Img, interpolate, staticFile } from "remotion";
 
-/** The app's painted petting hand (stills/hand-fair.png, rendered by the app). */
-const SRC = "stills/hand-fair.png";
+/**
+ * The app's painted petting hand in its standard tone (stills/hand-standard.png,
+ * rendered by the app), the same paint as the hand petting Mochi in the clips.
+ */
+const SRC = "stills/hand-standard.png";
 const ASPECT = 651 / 1024;
 /** The middle fingertip, as a share of the picture's width and height. */
 const TIP = { x: 0.39, y: 0.985 };
@@ -37,19 +40,28 @@ export const handGlide = (frame: number, dark: number) => {
   return p < 0.6 ? -1 + 2 * smooth(p / 0.6) : 1 - 2 * smooth((p - 0.6) / 0.4);
 };
 
+/** Where the painted wrist stops fading in, as a share of the picture's height. */
+export const WRIST = 0.22;
+
 /**
  * The hand placed by its middle fingertip at (tipX, tipY), `height` px
- * tall; `cover` slides it in from above the frame.
+ * tall; `cover` slides it in from above the frame. Callers make it tall
+ * enough that the faded wrist stays above the frame (see handHeightFor).
  */
-export const PaintedHand: React.FC<{ tipX: number; tipY: number; height: number; cover: number; glide?: number }> = ({
-  tipX,
-  tipY,
-  height,
-  cover,
-  glide = 0,
-}) => {
+/** The smallest height that keeps the hand's faded wrist off the top of the frame for a fingertip at tipY. */
+export const handHeightFor = (tipY: number) => Math.ceil(tipY / (TIP.y - WRIST));
+
+export const PaintedHand: React.FC<{
+  tipX: number;
+  tipY: number;
+  height: number;
+  cover: number;
+  glide?: number;
+  /** How far one stroke slides it, in px (default 7% of its height). */
+  reach?: number;
+}> = ({ tipX, tipY, height, cover, glide = 0, reach: reachPx }) => {
   const width = height * ASPECT;
-  const reach = height * 0.07;
+  const reach = reachPx ?? height * 0.07;
   const y = interpolate(cover, [0, 1], [-height - tipY, 0]);
   return (
     <Img

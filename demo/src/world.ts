@@ -1,6 +1,5 @@
 import { loadFont as loadLilita } from "@remotion/google-fonts/LilitaOne";
-import { loadFont as loadArchivo } from "@remotion/google-fonts/Archivo";
-import { loadFont as loadArchivoBlack } from "@remotion/google-fonts/ArchivoBlack";
+import { loadFont as loadArchivoNarrow } from "@remotion/google-fonts/ArchivoNarrow";
 
 /**
  * The Kibble Bag: the video is one pet-food bag read panel by panel.
@@ -31,10 +30,11 @@ export const ink = {
 
 /** Fat, friendly packaging lettering: names, claims, numbers that matter. */
 export const display = loadLilita("normal", { weights: ["400"], subsets: ["latin"] }).fontFamily;
-/** The panel grotesque: guide steps, table rows, small print. */
-export const text = loadArchivo("normal", { weights: ["500", "600", "700", "800"], subsets: ["latin"] }).fontFamily;
-/** Panel headers, set like a nutrition-facts heading. */
-export const heavy = loadArchivoBlack("normal", { weights: ["400"], subsets: ["latin"] }).fontFamily;
+/**
+ * The condensed panel grotesque: guide steps, table rows, headers, small
+ * print. Bold (700) is its heaviest.
+ */
+export const text = loadArchivoNarrow("normal", { weights: ["500", "600", "700"], subsets: ["latin"] }).fontFamily;
 
 /**
  * Packaging lettering: white with a thick navy outline, so it reads on the

@@ -1,5 +1,5 @@
 import React from "react";
-import { heavy, ink, lift } from "../world";
+import { ink, lift, text } from "../world";
 
 /**
  * A white information panel printed on the bag, ruled like a
@@ -31,9 +31,10 @@ export const Panel: React.FC<{
         padding: `${titleSize * 0.38}px ${titleSize * 0.5}px ${titleSize * 0.3}px`,
         background: ink.navy,
         color: ink.white,
-        fontFamily: heavy,
+        fontFamily: text,
+        fontWeight: 700,
         fontSize: titleSize,
-        letterSpacing: "0.02em",
+        letterSpacing: "0.03em",
         textTransform: "uppercase",
         lineHeight: 1,
       }}

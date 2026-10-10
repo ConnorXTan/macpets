@@ -47,7 +47,7 @@ export const Line: React.FC<{
   color?: string;
   style?: React.CSSProperties;
   children: React.ReactNode;
-}> = ({ at, size, weight = 800, color = ink.navy, style, children }) => {
+}> = ({ at, size, weight = 700, color = ink.navy, style, children }) => {
   const frame = useCurrentFrame();
   const t = frame - at;
   return (

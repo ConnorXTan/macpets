@@ -8,7 +8,7 @@ import { PetAt } from "../components/Pet";
 import { Headline } from "../components/Type";
 import { MUSIC, hasMusic } from "../audio";
 import { useLayout } from "../layout";
-import { heavy, ink, lift, text } from "../world";
+import { ink, lift, text } from "../world";
 import { BEATS } from "../timings";
 
 const b = BEATS.back;
@@ -27,14 +27,14 @@ export const Back: React.FC = () => {
         title: { size: 200, top: 200 },
         win: { left: 90, top: 450, width: 900, height: 640 },
         pet: 400,
-        band: { top: 1140, height: 300, url: 66, small: 34 },
+        band: { top: 1140, height: 300, url: 76, small: 36 },
         burst: { left: 730, top: 410, size: 290, font: 52 },
       }
     : {
         title: { size: 220, top: 72 },
         win: { left: 520, top: 320, width: 880, height: 470 },
         pet: 340,
-        band: { top: 830, height: 170, url: 64, small: 30 },
+        band: { top: 830, height: 170, url: 78, small: 34 },
         burst: { left: 1320, top: 300, size: 300, font: 54 },
       };
   const frameW = 16;
@@ -93,13 +93,11 @@ export const Back: React.FC = () => {
           translate: `${band * -100}% 0px`,
         }}
       >
-        {portrait ? (
-          <div style={{ fontFamily: text, fontWeight: 800, fontSize: L.band.small * 1.3, color: ink.yellow }}>Get it at</div>
-        ) : null}
-        <div style={{ fontFamily: heavy, fontSize: L.band.url, color: ink.white, lineHeight: 1.05 }}>
-          {portrait ? URL : `Get it at ${URL}`}
+        <div style={{ fontFamily: text, fontWeight: 700, fontSize: L.band.url, color: ink.white, lineHeight: 1.05, textAlign: "center" }}>
+          Get it at{portrait ? <br /> : " "}
+          {URL}
         </div>
-        <div style={{ fontFamily: text, fontWeight: 700, fontSize: L.band.small, color: ink.screen }}>
+        <div style={{ fontFamily: text, fontWeight: 600, fontSize: L.band.small, color: ink.screen }}>
           For MacBooks with Apple silicon, macOS 14 or later
         </div>
       </div>

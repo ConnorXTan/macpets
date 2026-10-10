@@ -49,6 +49,9 @@ enum DemoRenderer {
         let mochi = PetModel.Sprite(image: DefaultPet.image()!, isCutout: true, name: DefaultPet.name,
                                     species: DefaultPet.species)
         write(DefaultPet.image(size: 1600)!, to: stills.appendingPathComponent("mochi.png"))
+        // The standard hand, the same paint as the one petting in every clip,
+        // so the video's big hand on the sensor is clearly the same person's.
+        write(HandPainter.render(HandProfile.standard, height: 1024), to: stills.appendingPathComponent("hand-standard.png"))
         // Hands painted in a few skin tones, for the "a hand of your own" scene.
         for (name, skin) in demoSkins {
             var profile = HandProfile.standard

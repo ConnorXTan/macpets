@@ -5,7 +5,7 @@ import { Burst } from "../components/Burst";
 import { Panel } from "../components/Panel";
 import { Headline } from "../components/Type";
 import { useLayout } from "../layout";
-import { display, heavy, ink, outlined, text } from "../world";
+import { display, ink, outlined, text } from "../world";
 import { BEATS } from "../timings";
 
 const b = BEATS.chart;
@@ -42,7 +42,13 @@ const Avatar: React.FC<{ still: string; size: number }> = ({ still, size }) => (
 const ROW = 250;
 
 /** One player on the chart, at `slot` (0 = first place; fractional while moving). */
-const PlayerRow: React.FC<{ p: Player; xp: number; slot: number; size: number }> = ({ p, xp, slot, size }) => (
+const PlayerRow: React.FC<{ p: Player; xp: number; slot: number; size: number; children?: React.ReactNode }> = ({
+  p,
+  xp,
+  slot,
+  size,
+  children,
+}) => (
   <div
     style={{
       position: "absolute",
@@ -58,28 +64,30 @@ const PlayerRow: React.FC<{ p: Player; xp: number; slot: number; size: number }>
       borderBottom: `3px solid ${ink.navy}`,
       boxSizing: "border-box",
       zIndex: p.me ? 2 : 1,
+      overflow: "hidden",
     }}
   >
     <Avatar still={p.still} size={size * 3.2} />
     <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: size * 0.4, fontFamily: text, fontWeight: 800, fontSize: size * 1.25, color: ink.navy, lineHeight: 1.05 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: size * 0.4, fontFamily: text, fontWeight: 700, fontSize: size * 1.35, color: ink.navy, lineHeight: 1.05 }}>
         {p.name}
         {p.me ? (
-          <span style={{ fontFamily: heavy, fontSize: size * 0.55, color: ink.white, background: ink.navy, padding: `${size * 0.12}px ${size * 0.35}px`, borderRadius: 6, letterSpacing: "0.06em" }}>
+          <span style={{ fontFamily: text, fontWeight: 700, fontSize: size * 0.6, color: ink.white, background: ink.navy, padding: `${size * 0.12}px ${size * 0.35}px`, borderRadius: 6, letterSpacing: "0.06em" }}>
             YOU
           </span>
         ) : null}
       </div>
-      <div style={{ fontFamily: text, fontWeight: 700, fontSize: size * 0.8, color: ink.navySoft, marginTop: size * 0.1 }}>{p.pet}</div>
+      <div style={{ fontFamily: text, fontWeight: 600, fontSize: size * 0.9, color: ink.navySoft, marginTop: size * 0.1 }}>{p.pet}</div>
     </div>
     <div style={{ fontFamily: display, fontSize: size * 2.1, color: ink.navy, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
       {xp.toLocaleString("en-US")}
     </div>
+    {children}
   </div>
 );
 
-/** "+1"s jumping off your score while it climbs. */
-const Pluses: React.FC<{ right: number; top: number; size: number }> = ({ right, top, size }) => {
+/** "+1"s rising beside your score while it climbs, kept inside your own row. */
+const Pluses: React.FC<{ size: number }> = ({ size }) => {
   const frame = useCurrentFrame();
   const born: number[] = [];
   for (let t = b.climb; t < b.climbEnd; t += 14) born.push(t);
@@ -94,12 +102,12 @@ const Pluses: React.FC<{ right: number; top: number; size: number }> = ({ right,
             key={t}
             style={{
               position: "absolute",
-              right: right + ((i * 71) % 5) * 44,
-              top: top - 130 * Easing.out(Easing.quad)(k),
+              right: size * 0.8 + 250 + (i % 3) * 48,
+              top: ROW * 0.6 - ROW * 0.5 * Easing.out(Easing.quad)(k),
               fontFamily: display,
-              fontSize: size,
-              ...outlined(Math.round(size * 0.14)),
-              color: ink.yellow,
+              fontSize: size * 1.4,
+              lineHeight: 1,
+              ...outlined(Math.round(size * 0.2)),
               opacity: interpolate(age, [0, 5, 28, 40], [0, 1, 1, 0], clamp),
               zIndex: 3,
             }}
@@ -127,6 +135,9 @@ export const Chart: React.FC = () => {
   const shake = interpolate(frame, [b.burst, b.burst + 16], [1, 0], clamp) * Math.sin((frame - b.burst) * 1.9) * 12;
   const panel = portrait ? { left: 50, top: 680, width: 980 } : { left: 300, top: 270, width: 1260 };
   const panelIn = interpolate(frame, [b.panel, b.panel + 20], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  // Louie, oversized, rises from the bottom of the pack as he takes first place.
+  const louieIn = interpolate(frame, [b.burst - 10, b.burst + 18], [1, 0], { ...clamp, easing: Easing.bezier(0.3, 1.35, 0.5, 1) });
+  const louie = portrait ? { left: 90, top: 1300, width: 900 } : { left: 1170, top: 776, width: 750 };
 
   return (
     <Bag>
@@ -141,6 +152,15 @@ export const Chart: React.FC = () => {
           Race your friends
         </Headline>
       )}
+      <Img
+        src={staticFile(YOU.still)}
+        style={{
+          position: "absolute",
+          ...louie,
+          translate: `0px ${louieIn * (portrait ? 700 : 420)}px`,
+          filter: "drop-shadow(0 10px 14px rgba(29, 53, 87, 0.35))",
+        }}
+      />
       <div style={{ position: "absolute", inset: 0, translate: `${shake}px ${interpolate(panelIn, [0, 1], [60, 0])}px`, opacity: panelIn }}>
         <Panel title="This week's board" aside="XP" titleSize={portrait ? 46 : 50} style={panel}>
           <div style={{ position: "relative", height: 2 * ROW }}>
@@ -163,8 +183,9 @@ export const Chart: React.FC = () => {
               </div>
             ))}
             <PlayerRow p={MAYA} xp={2410} slot={swap} size={size} />
-            <PlayerRow p={YOU} xp={you} slot={1 - swap} size={size} />
-            <Pluses right={size * 0.8} top={(1 - swap) * ROW + 30} size={size * 1.4} />
+            <PlayerRow p={YOU} xp={you} slot={1 - swap} size={size}>
+              <Pluses size={size} />
+            </PlayerRow>
           </div>
         </Panel>
       </div>

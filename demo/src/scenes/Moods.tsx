@@ -4,6 +4,7 @@ import { Bag, Crimp } from "../components/Bag";
 import { PetClip } from "../components/PetClip";
 import { PetAt } from "../components/Pet";
 import { ClipName } from "../components/manifest";
+import { CloudGlyph, HeartGlyph, MoonGlyph } from "../components/Pictograms";
 import { Headline } from "../components/Type";
 import { useLayout } from "../layout";
 import { display, ink, lift, outlined, text } from "../world";
@@ -12,13 +13,22 @@ import { BEATS } from "../timings";
 const b = BEATS.moods;
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-type Variety = { clip: ClipName; name: string; sub: string; color: string; deep: string; inkOn: string; startAt?: number };
+type Variety = {
+  clip: ClipName;
+  name: string;
+  sub: string;
+  color: string;
+  deep: string;
+  inkOn: string;
+  glyph: React.FC<{ size: number }>;
+  startAt?: number;
+};
 
 /** The moods the app really has, each on its own variety of the bag. */
 const VARIETIES: Variety[] = [
-  { clip: "happy", name: "Happy", sub: "bounces after a pet", color: ink.yellow, deep: "#E5B523", inkOn: ink.navy, startAt: 12 },
-  { clip: "gloomy", name: "Gloomy", sub: "left alone too long", color: ink.gloomy, deep: "#58698A", inkOn: ink.white },
-  { clip: "sleepy", name: "Asleep", sub: "after 15 min alone", color: ink.asleep, deep: "#1F2D57", inkOn: ink.white },
+  { clip: "happy", name: "Happy", sub: "bounces after a pet", color: ink.yellow, deep: "#E5B523", inkOn: ink.navy, glyph: HeartGlyph, startAt: 12 },
+  { clip: "gloomy", name: "Gloomy", sub: "left alone too long", color: ink.gloomy, deep: "#58698A", inkOn: ink.white, glyph: CloudGlyph },
+  { clip: "sleepy", name: "Asleep", sub: "after 15 min alone", color: ink.asleep, deep: "#1F2D57", inkOn: ink.white, glyph: MoonGlyph },
 ];
 
 /** One variety: a small bag in the mood's colour, Mochi in its window, the mood's name printed on it. */
@@ -40,6 +50,7 @@ const VarietyBag: React.FC<{ v: Variety; at: number; w: number; h: number; x: nu
   const rim = Math.round(w * 0.022);
   // As big as the window allows, with room over his head for the bounce.
   const petH = Math.min(win.height * 0.74, (win.width - 2 * rim) * 1.05);
+  const badge = Math.round(w * 0.3);
   return (
     <div
       style={{
@@ -83,6 +94,25 @@ const VarietyBag: React.FC<{ v: Variety; at: number; w: number; h: number; x: nu
             {(width) => <PetClip clip={v.clip} loop startAt={v.startAt ?? 0} width={width} />}
           </PetAt>
         </div>
+        {/* the variety's pictogram, printed on a white roundel over the window's corner */}
+        <div
+          style={{
+            position: "absolute",
+            left: win.left + win.width - badge * 0.8,
+            top: win.top - badge * 0.3,
+            width: badge,
+            height: badge,
+            borderRadius: "50%",
+            background: ink.white,
+            border: `4px solid ${ink.navy}`,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <v.glyph size={badge * 0.62} />
+        </div>
         <div style={{ position: "absolute", left: 0, right: 0, top: h * 0.71, textAlign: "center" }}>
           <div
             style={{
@@ -100,7 +130,7 @@ const VarietyBag: React.FC<{ v: Variety; at: number; w: number; h: number; x: nu
               marginTop: nameSize * 0.18,
               padding: `0 ${w * 0.06}px`,
               fontFamily: text,
-              fontWeight: 800,
+              fontWeight: 700,
               fontSize: nameSize * 0.4,
               lineHeight: 1.15,
               color: v.inkOn,
