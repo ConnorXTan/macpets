@@ -268,6 +268,13 @@ is connorxtan@gmail.com). See `docs/LAUNCH_PLAN.md` for what's next.
   3.10+, so not `/usr/bin/python3`): older ones write a background bookmark
   Finder on macOS 26.2+ can't follow, and the window shows blank.
 - `main.swift` calls `MacPetsApp.main()`; never add `@main`.
+- **The pet is drawn only as often as it needs** (`DrawRate`, 2026-10-09):
+  60 fps for petting, the afterglow, hearts, "+1"s and hops (seen 0.25 s
+  ahead); 24 for breathing; 12 asleep; none when still, covered, hidden or
+  the screen is locked. Its body (picture, shadow, gloom tint) is rendered
+  once (`PetBody`) and drawn as an image each frame. 0.8 drew everything at
+  60 fps with a blur per frame: ~17% CPU idle, up to 200%; now ~6% idle.
+  Anything new that moves fast must count in `DrawRate.of`.
 - **Never draw text or SF Symbols in the pet's `Canvas` at a scale or angle
   that changes per frame** (growing hearts, wobbling "+1"s, a rotating emoji).
   Core Graphics rasterises and caches every glyph size it sees, forever: it
