@@ -58,6 +58,11 @@ public struct Floaters: Equatable {
         if particles.count > Self.maxParticles { particles.removeFirst(particles.count - Self.maxParticles) }
     }
 
+    /// Whether any `kind` is still in the air at `t`.
+    public func has(_ kind: Kind, at t: Double) -> Bool {
+        particles.contains { $0.kind == kind && t >= $0.born && t - $0.born <= Self.lifetime(kind) }
+    }
+
     /// Positions for drawing at time `t`, for a pet `width` points wide.
     public func frames(at t: Double, width: Double) -> [Frame] {
         particles.compactMap { p in

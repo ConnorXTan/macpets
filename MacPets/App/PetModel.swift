@@ -44,6 +44,15 @@ final class PetModel: ObservableObject {
     /// The hand drawn stroking the pet while petted; nil for none.
     @Published private(set) var hand: PetView.HandLook?
     @Published private(set) var activity: Mood.Activity = .awake
+    /// How often the pet needs drawing now (`DrawRate`).
+    @Published private(set) var drawRate: DrawRate = .fast
+    /// Whether the pet on screen can be seen at all: no frames while the
+    /// screen is locked or asleep, or its window is covered.
+    @Published private(set) var petShown = true
+    /// The pet's window isn't covered by others (`NotchWindow` says).
+    var windowVisible = true {
+        didSet { updateDrawing() }
+    }
     @Published private(set) var happiness: Double
     @Published private(set) var moodLabel: String
     @Published private(set) var importing = false
@@ -157,6 +166,18 @@ final class PetModel: ObservableObject {
     /// XP just earned: a "+1" pops out around the pet for each point.
     func earned(_ points: Int) {
         xpBursts.add(points, at: Self.clock)
+        updateDrawing()
+    }
+
+    /// Picks the frame rate for what the pet is doing, and whether it's
+    /// drawn at all. Published only when it changes.
+    private func updateDrawing() {
+        let t = Self.clock
+        let rate = DrawRate.of(activity, at: t, gloom: gloom, still: Preferences.still,
+                               quickEffects: floaters.has(.heart, at: t) || xpBursts.showing(at: t))
+        if rate != drawRate { drawRate = rate }
+        let shown = windowVisible && !presence.isAway
+        if shown != petShown { petShown = shown }
     }
 
     // MARK: The tick
@@ -181,6 +202,7 @@ final class PetModel: ObservableObject {
             happiness = mood.happiness
             moodLabel = mood.label
         }
+        updateDrawing()
 
         let previewing = now < purrPreviewUntil
         if previewing || (Preferences.purr && activity == .petted && Preferences.showPet) {

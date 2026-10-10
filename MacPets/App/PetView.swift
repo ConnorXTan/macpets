@@ -39,16 +39,22 @@ struct PetView: View {
     static let paintedHandHeight = Int(2 * 0.8 * 160.0)
 
     var body: some View {
-        // 60 frames a second, everywhere: smooth, at half the cost of a
-        // 120 Hz display's full rate.
-        TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
+        // As often as what the pet is doing needs (`DrawRate`): 60 frames a
+        // second for petting, hearts and hops, fewer for breathing and
+        // sleep, none while it stands still or can't be seen. A portrait in
+        // Settings or the menu panel is drawn whatever the pet's window does.
+        let rate = model.drawRate
+        let paused = rate == .stopped || (!isPreview && !model.petShown)
+        // Rendered here, when the pet changes, never inside a frame.
+        let body = PetBody.image(model.sprite, height: petHeight, gloom: model.gloom)
+        TimelineView(.animation(minimumInterval: rate.interval, paused: paused)) { timeline in
             Canvas { ctx, size in
                 let state = State(sprite: model.sprite, activity: model.activity,
                                   activitySince: model.activitySince, gloom: model.gloom,
                                   hand: model.hand, still: still)
                 Self.draw(in: &ctx, size: size, at: timeline.date.timeIntervalSinceReferenceDate,
                           state: state, floaters: &model.floaters,
-                          bursts: isPreview ? XPBursts() : model.xpBursts, petHeight: petHeight)
+                          bursts: isPreview ? XPBursts() : model.xpBursts, petHeight: petHeight, body: body)
             }
         }
         .allowsHitTesting(false)
@@ -69,6 +75,35 @@ struct PetView: View {
             size = CGSize(width: maxWidth, height: maxWidth / aspect)
         }
         return size
+    }
+
+    /// The pet at rest in `rect`: its picture with a drop shadow (a cut-out)
+    /// or a polaroid frame (a whole photo), and the colour a lonely pet loses.
+    static func drawBody(_ body: inout GraphicsContext, sprite: PetModel.Sprite, rect: CGRect, gloom: Double) {
+        let image = Image(decorative: sprite.image, scale: 1)
+        if gloom > 0 {
+            // The colour drains out of a lonely pet.
+            body.addFilter(.saturation(1 - 0.85 * gloom))
+            body.addFilter(.brightness(-0.06 * gloom))
+        }
+        if sprite.isCutout {
+            body.addFilter(.shadow(color: .black.opacity(0.35), radius: 3, y: 2))
+            body.drawLayer { layer in
+                layer.draw(image, in: rect)
+                // Shade only where the pet is, not the air around it.
+                layer.blendMode = .sourceAtop
+                Self.shade(&layer, rect: rect, gloom: gloom)
+            }
+        } else {
+            // A photo Vision couldn't cut out: framed like a polaroid.
+            let frame = Path(roundedRect: rect, cornerRadius: 12)
+            body.fill(frame.offsetBy(dx: 0, dy: 2), with: .color(.black.opacity(0.3)))
+            var photo = body
+            photo.clip(to: frame)
+            photo.draw(image, in: rect)
+            Self.shade(&photo, rect: rect, gloom: gloom)
+            body.stroke(frame, with: .color(.white.opacity(0.85)), lineWidth: 3)
+        }
     }
 
     /// A grey-blue cloud over the top half, the "dark mood" shading.
@@ -105,8 +140,11 @@ struct PetView: View {
 
     /// One frame at time `t`: a pure function of `state` and the clock, apart
     /// from `floaters`, which it advances (call once per frame, in order).
+    /// `body` is the pet already rendered (`PetBody`); without it the body
+    /// is drawn from scratch, filters and all.
     static func draw(in ctx: inout GraphicsContext, size: CGSize, at t: Double, state: State,
-                     floaters: inout Floaters, bursts: XPBursts = XPBursts(), petHeight: Double) {
+                     floaters: inout Floaters, bursts: XPBursts = XPBursts(), petHeight: Double,
+                     body rendered: PetBody.Rendered? = nil) {
         let sprite = state.sprite
         let (pet, feet) = layout(sprite.image, in: size, petHeight: petHeight)
         let gloom = state.gloom
@@ -122,29 +160,12 @@ struct PetView: View {
         body.rotate(by: .degrees(pose.rotation))
         body.scaleBy(x: pose.scaleX, y: pose.scaleY)
         let rect = CGRect(x: -pet.width / 2, y: -pet.height, width: pet.width, height: pet.height)
-        let image = Image(decorative: sprite.image, scale: 1)
-        if gloom > 0 {
-            // The colour drains out of a lonely pet.
-            body.addFilter(.saturation(1 - 0.85 * gloom))
-            body.addFilter(.brightness(-0.06 * gloom))
-        }
-        if sprite.isCutout {
-            body.addFilter(.shadow(color: .black.opacity(0.35), radius: 3, y: 2))
-            body.drawLayer { layer in
-                layer.draw(image, in: rect)
-                // Shade only where the pet is, not the air around it.
-                layer.blendMode = .sourceAtop
-                Self.shade(&layer, rect: rect, gloom: gloom)
-            }
+        if let rendered, rendered.matches(sprite, size: pet) {
+            let m = PetBody.margin
+            body.draw(Image(decorative: rendered.image, scale: PetBody.scale), in: rect.insetBy(dx: -m, dy: -m))
         } else {
-            // A photo Vision couldn't cut out: framed like a polaroid.
-            let frame = Path(roundedRect: rect, cornerRadius: 12)
-            body.fill(frame.offsetBy(dx: 0, dy: 2), with: .color(.black.opacity(0.3)))
-            var photo = body
-            photo.clip(to: frame)
-            photo.draw(image, in: rect)
-            Self.shade(&photo, rect: rect, gloom: gloom)
-            body.stroke(frame, with: .color(.white.opacity(0.85)), lineWidth: 3)
+            var live = body
+            Self.drawBody(&live, sprite: sprite, rect: rect, gloom: gloom)
         }
         Self.gloomLines(&body, rect: rect, gloom: gloom, at: lineClock)
 
@@ -288,5 +309,51 @@ struct PetView: View {
         let aspect = Double(image.width) / Double(max(1, image.height))
         let height = min(0.8 * pet.height, pet.width / max(aspect, 0.01))
         return CGSize(width: height * aspect, height: height)
+    }
+}
+
+/// The pet's body as it stands, rendered once: picture, drop shadow and the
+/// colour a lonely pet loses. Every frame draws this image moved, tilted and
+/// squashed by the pose, instead of an offscreen pass and a blur 60 times a
+/// second. Rendered again when the picture, its size or the gloom (in 2%
+/// steps) changes; the few most recent are kept, for the pet on screen and
+/// its portraits in Settings and the menu panel.
+@MainActor
+enum PetBody {
+    struct Rendered {
+        let image: CGImage
+        /// What it was rendered from: the very picture, at this size.
+        let source: CGImage
+        let size: CGSize
+        let gloom: Int
+
+        func matches(_ sprite: PetModel.Sprite, size: CGSize) -> Bool {
+            source === sprite.image && self.size == size
+        }
+    }
+
+    /// Room around the pet for its shadow, in points.
+    static let margin = 8.0
+    static let scale = 2.0
+    private static var kept: [Rendered] = []
+
+    static func image(_ sprite: PetModel.Sprite, height: Double, gloom: Double) -> Rendered? {
+        let size = PetView.petSize(sprite.image, height: height, maxWidth: NotchWindow.maxPetWidth(height))
+        let step = Int((gloom * 50).rounded())
+        if let hit = kept.first(where: { $0.matches(sprite, size: size) && $0.gloom == step }) { return hit }
+        let g = Double(step) / 50
+        let canvas = Canvas { ctx, frame in
+            var body = ctx
+            let rect = CGRect(x: margin, y: margin, width: size.width, height: size.height)
+            PetView.drawBody(&body, sprite: sprite, rect: rect, gloom: g)
+        }
+        .frame(width: size.width + 2 * margin, height: size.height + 2 * margin)
+        let renderer = ImageRenderer(content: canvas)
+        renderer.scale = scale
+        guard let image = renderer.cgImage else { return nil }
+        let rendered = Rendered(image: image, source: sprite.image, size: size, gloom: step)
+        kept.insert(rendered, at: 0)
+        if kept.count > 4 { kept.removeLast() }
+        return rendered
     }
 }

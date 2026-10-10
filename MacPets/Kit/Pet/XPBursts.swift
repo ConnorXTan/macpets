@@ -55,6 +55,11 @@ public struct XPBursts: Equatable {
 
     /// Where each burst is at time `t`, around a pet `width` × `height`
     /// points.
+    /// Whether any "+1" is still showing at `t`.
+    public func showing(at t: Double) -> Bool {
+        bursts.contains { t >= $0.born && t - $0.born <= Self.lifetime }
+    }
+
     public func frames(at t: Double, width: Double, height: Double) -> [Frame] {
         bursts.compactMap { b in
             let age = t - b.born

@@ -150,9 +150,8 @@ public enum PetAnimator {
         }
 
         // Hop: once per 9 s window, at a pseudo-random offset within it.
-        let window = 9.0, hopLength = 0.55
-        let n = (t / window).rounded(.down)
-        let start = n * window + hash(n) * (window - hopLength)
+        let n = (t / hopWindow).rounded(.down)
+        let start = hopStart(n)
         let p = (t - start) / hopLength
         if p >= 0, p < 1 {
             // Crouch, leap, land: squash at both ends, stretch in the air.
@@ -163,6 +162,23 @@ public enum PetAnimator {
             pose.scaleX += 0.05 * squash - 0.02 * air
         }
         return pose
+    }
+
+    /// Idle hops: one in each `hopWindow` seconds, `hopLength` long.
+    static let hopWindow = 9.0
+    static let hopLength = 0.55
+
+    /// When the hop in window `n` starts.
+    static func hopStart(_ n: Double) -> Double {
+        n * hopWindow + hash(n) * (hopWindow - hopLength)
+    }
+
+    /// Whether an idle hop is under way at `t`, or starts within `ahead`
+    /// seconds. A pet slumped by gloom barely hops, so it doesn't count.
+    public static func hops(at t: Double, ahead: Double = 0.25, gloom: Double = 0) -> Bool {
+        guard gloom < 0.9 else { return false }
+        let n = (t / hopWindow).rounded(.down)
+        return [n, n + 1].contains { t + ahead >= hopStart($0) && t <= hopStart($0) + hopLength }
     }
 
     /// Standing perfectly still, slumped by `gloom`: `awake` with its

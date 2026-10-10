@@ -55,6 +55,15 @@ final class NotchWindow {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.applyPreferences() }
         })
+        // Covered, hidden or off every screen: nothing to draw.
+        observers.append(NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: panel, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.model.windowVisible = self.panel.occlusionState.contains(.visible)
+            }
+        })
         // A new picture can change the pet's width.
         model.$sprite.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.layout() }
