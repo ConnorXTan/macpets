@@ -1,20 +1,19 @@
 import React from "react";
 import { Composition, Folder } from "remotion";
 import { MacPetsDemo } from "./MacPetsDemo";
-import { HandPreview } from "./dev/HandPreview";
-import { Friends } from "./scenes/Friends";
-import { Hook } from "./scenes/Hook";
+import { Back } from "./scenes/Back";
+import { Chart } from "./scenes/Chart";
+import { Front } from "./scenes/Front";
+import { Guide } from "./scenes/Guide";
 import { Moods } from "./scenes/Moods";
-import { Outro } from "./scenes/Outro";
-import { PetIt } from "./scenes/PetIt";
 import { FPS, LANDSCAPE, PORTRAIT, SCENES, TOTAL_DURATION } from "./timings";
 
 const scenes = [
-  { id: "Hook", component: Hook, length: SCENES.hook },
-  { id: "PetIt", component: PetIt, length: SCENES.pet },
+  { id: "Front", component: Front, length: SCENES.front },
+  { id: "Guide", component: Guide, length: SCENES.guide },
   { id: "Moods", component: Moods, length: SCENES.moods },
-  { id: "Friends", component: Friends, length: SCENES.friends },
-  { id: "Outro", component: Outro, length: SCENES.outro },
+  { id: "Chart", component: Chart, length: SCENES.chart },
+  { id: "Back", component: Back, length: SCENES.back },
 ];
 
 export const RemotionRoot: React.FC = () => (
@@ -31,9 +30,6 @@ export const RemotionRoot: React.FC = () => (
       {scenes.map((s) => (
         <Composition key={s.id} id={`${s.id}Vertical`} component={s.component} durationInFrames={s.length} fps={FPS} {...PORTRAIT} />
       ))}
-    </Folder>
-    <Folder name="Dev">
-      <Composition id="HandPreview" component={HandPreview} durationInFrames={1} fps={FPS} width={960} height={720} />
     </Folder>
   </>
 );

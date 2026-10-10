@@ -1,19 +1,20 @@
 import React from "react";
-import { colors, fontFamily } from "../theme";
+import { ink, text } from "../world";
 
-/** Small print in the corner: the lines stack upwards from the bottom. */
-export const Credits: React.FC<{ lines: string[] }> = ({ lines }) => (
+/** Small print on the bag: the lines stack upwards from the bottom corner unless `style` moves them. */
+export const Credits: React.FC<{ lines: string[]; style?: React.CSSProperties }> = ({ lines, style }) => (
   <div
     style={{
       position: "absolute",
       right: 32,
-      bottom: 24,
-      fontFamily,
-      fontSize: 18,
+      bottom: 26,
+      fontFamily: text,
+      fontWeight: 600,
+      fontSize: 17,
       lineHeight: 1.45,
       textAlign: "right",
-      color: colors.inkSoft,
-      opacity: 0.7,
+      color: ink.navy,
+      ...style,
     }}
   >
     {lines.map((line) => (

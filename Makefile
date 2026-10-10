@@ -267,8 +267,12 @@ publish:
 
 # Transparent PNG frames of the real pet animation (and a few stills) for the
 # Remotion video in demo/. The "mine" clip reads your pet library, read-only.
-DEMO_DOG ?= demo/assets/dog.jpg
+# The video shows only Mochi (and your pet on the friends board), so no dog by
+# default; set DEMO_DOG to a photo to render one.
+DEMO_DOG ?=
+# The video shows Mochi large, so its frames are rendered at 4x.
+DEMO_SCALE ?= 4
 
 demo-frames:
 	swift build
-	MACPETS_RENDER_DEMO=$(CURDIR)/demo/public MACPETS_DEMO_DOG=$(abspath $(DEMO_DOG)) .build/debug/MacPets
+	MACPETS_RENDER_DEMO=$(CURDIR)/demo/public MACPETS_DEMO_DOG=$(if $(DEMO_DOG),$(abspath $(DEMO_DOG))) MACPETS_DEMO_SCALE=$(DEMO_SCALE) .build/debug/MacPets

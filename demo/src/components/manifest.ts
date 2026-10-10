@@ -3,8 +3,9 @@ import { continueRender, delayRender, staticFile } from "remotion";
 
 /**
  * The contract with the app's demo renderer (MacPets/App/DemoRenderer.swift):
- * transparent PNGs at public/frames/<clip>/frame-00000.png, 800x480 px
- * (400x240 pt @2x) and a manifest describing each clip.
+ * transparent PNGs at public/frames/<clip>/frame-00000.png, 400x240 pt at the
+ * manifest's scale (4x for this video: 1600x960 px), and a manifest
+ * describing each clip.
  */
 export type Activity = "awake" | "petted" | "glowing" | "sleepy";
 
@@ -15,7 +16,7 @@ export type ClipName = "idle" | "petted" | "happy" | "sleepy" | "gloomy" | "dog"
 export type ClipEntry = {
   frames: number;
   segments: Segment[];
-  /** In pixels of the 800x480 canvas, top-left origin. */
+  /** In pixels of the rendered canvas (points times `scale`), top-left origin. */
   petRect: { x: number; y: number; w: number; h: number };
   species: string;
 };

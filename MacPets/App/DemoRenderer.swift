@@ -15,7 +15,9 @@ import UniformTypeIdentifiers
 enum DemoRenderer {
     static let fps = 60
     static let canvas = CGSize(width: 400, height: 240)
-    static let scale = 2.0
+    /// Pixels per point: 2 by default, more (`MACPETS_DEMO_SCALE`) when the
+    /// video shows the pet big enough that 2x frames would be upscaled.
+    static let scale = Double(ProcessInfo.processInfo.environment["MACPETS_DEMO_SCALE"] ?? "") ?? 2.0
     static let petHeight = 100.0
 
     struct Clip {

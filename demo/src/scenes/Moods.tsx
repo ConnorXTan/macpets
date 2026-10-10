@@ -1,169 +1,140 @@
 import React from "react";
-import {
-  AbsoluteFill,
-  Easing,
-  Interactive,
-  Sequence,
-  interpolate,
-  useCurrentFrame,
-} from "remotion";
+import { Easing, interpolate, useCurrentFrame } from "remotion";
+import { Bag, Crimp } from "../components/Bag";
 import { PetClip } from "../components/PetClip";
+import { PetAt } from "../components/Pet";
+import { ClipName } from "../components/manifest";
+import { Headline } from "../components/Type";
 import { useLayout } from "../layout";
-import { colors, fontFamily, sceneBackground } from "../theme";
+import { display, ink, lift, outlined, text } from "../world";
 import { BEATS } from "../timings";
 
 const b = BEATS.moods;
-const ease = Easing.bezier(0.16, 1, 0.3, 1);
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-/** The bezel strip across the top of each card, in points. */
-const BAND = 18;
 
-/** Card sizes: three side by side in landscape, three rows in portrait. */
-const useSizes = () => {
-  const { portrait } = useLayout();
-  // Points to pixels; the pet's canvas is cropped at the sides to get it big.
-  const s = portrait ? 1.15 : 1.6;
-  return { portrait, s, cardW: portrait ? 430 : 500, petW: 400 * s, cardH: (BAND + 240) * s };
-};
+type Variety = { clip: ClipName; name: string; sub: string; color: string; deep: string; inkOn: string; startAt?: number };
 
-/** One mood: a slice of screen with Mochi on it, and its label. */
-const MoodCard: React.FC<{
-  wallpaper: string;
-  label: string;
-  sub: string;
-  children: React.ReactNode;
-}> = ({ wallpaper, label, sub, children }) => {
+/** The moods the app really has, each on its own variety of the bag. */
+const VARIETIES: Variety[] = [
+  { clip: "happy", name: "Happy", sub: "bounces after a pet", color: ink.yellow, deep: "#E5B523", inkOn: ink.navy, startAt: 12 },
+  { clip: "gloomy", name: "Gloomy", sub: "left alone too long", color: ink.gloomy, deep: "#58698A", inkOn: ink.white },
+  { clip: "sleepy", name: "Asleep", sub: "after 15 min alone", color: ink.asleep, deep: "#1F2D57", inkOn: ink.white },
+];
+
+/** One variety: a small bag in the mood's colour, Mochi in its window, the mood's name printed on it. */
+const VarietyBag: React.FC<{ v: Variety; at: number; w: number; h: number; x: number; y: number; nameSize: number }> = ({
+  v,
+  at,
+  w,
+  h,
+  x,
+  y,
+  nameSize,
+}) => {
   const frame = useCurrentFrame();
-  const { portrait, s, cardW, petW, cardH } = useSizes();
+  const t = frame - at;
+  // Dropped onto the shelf: falls in, lands with a small squash.
+  const drop = interpolate(t, [0, 22], [-1, 0], { ...clamp, easing: Easing.bezier(0.5, 0, 0.75, 0) });
+  const squash = interpolate(t, [22, 27, 36], [1, 0.94, 1], clamp);
+  const win = { left: w * 0.08, top: h * 0.11, width: w * 0.84, height: h * 0.56 };
+  const rim = Math.round(w * 0.022);
+  // As big as the window allows, with room over his head for the bounce.
+  const petH = Math.min(win.height * 0.74, (win.width - 2 * rim) * 1.05);
   return (
     <div
       style={{
-        display: "flex",
-        flexDirection: portrait ? "row" : "column",
-        alignItems: "center",
-        gap: portrait ? 40 : 34,
-        opacity: interpolate(frame, [0, 16], [0, 1], clamp),
-        translate: interpolate(frame, [0, 36], [portrait ? "70px 0px" : "0px 70px", "0px 0px"], { ...clamp, easing: ease }),
+        position: "absolute",
+        left: x,
+        top: y,
+        width: w,
+        height: h,
+        translate: `0px ${drop * (y + h + 40)}px`,
+        scale: `1 ${squash}`,
+        transformOrigin: "50% 100%",
       }}
     >
       <div
         style={{
-          position: "relative",
-          width: cardW,
-          height: cardH,
-          flexShrink: 0,
-          borderRadius: 34,
+          position: "absolute",
+          inset: 0,
+          borderRadius: w * 0.06,
+          background: v.color,
+          border: `6px solid ${ink.navy}`,
+          boxShadow: lift,
           overflow: "hidden",
-          background: wallpaper,
-          boxShadow: "0 30px 80px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.08)",
+          boxSizing: "border-box",
         }}
       >
-        {/* the top of the screen: bezel, camera and light sensor */}
-        <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: BAND * s, background: colors.bezel }}>
-          <div
-            style={{
-              position: "absolute",
-              left: cardW / 2 - 4 * s,
-              top: (BAND * s) / 2 - 4 * s,
-              width: 8 * s,
-              height: 8 * s,
-              borderRadius: "50%",
-              background: "#131A2E",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              left: cardW / 2 + 20 * s,
-              top: (BAND * s) / 2 - 2 * s,
-              width: 4 * s,
-              height: 4 * s,
-              borderRadius: "50%",
-              background: "#1A1B20",
-            }}
-          />
+        <Crimp color={v.color} deep={v.deep} height={h * 0.06} />
+        {/* the die-cut window, with Mochi in this mood behind it */}
+        <div
+          style={{
+            position: "absolute",
+            ...win,
+            borderRadius: w * 0.05,
+            background: ink.screen,
+            border: `${rim}px solid ${ink.white}`,
+            outline: `4px solid ${ink.navy}`,
+            overflow: "hidden",
+            boxSizing: "border-box",
+          }}
+        >
+          <PetAt clip={v.clip} cx={win.width / 2 - rim} feetY={win.height - rim * 2 - petH * 0.06} height={petH}>
+            {(width) => <PetClip clip={v.clip} loop startAt={v.startAt ?? 0} width={width} />}
+          </PetAt>
         </div>
-        <div style={{ position: "absolute", left: (cardW - petW) / 2, top: BAND * s }}>{children}</div>
-      </div>
-      <div
-        style={{
-          textAlign: portrait ? "left" : "center",
-          fontFamily,
-          color: colors.ink,
-          opacity: interpolate(frame, [12, 30], [0, 1], clamp),
-        }}
-      >
-        <div style={{ fontSize: portrait ? 64 : 60, fontWeight: 700, letterSpacing: "-0.03em" }}>{label}</div>
-        <div style={{ fontSize: portrait ? 36 : 38, fontWeight: 500, color: colors.inkSoft, marginTop: 8 }}>{sub}</div>
+        <div style={{ position: "absolute", left: 0, right: 0, top: h * 0.71, textAlign: "center" }}>
+          <div
+            style={{
+              fontFamily: display,
+              fontSize: nameSize,
+              lineHeight: 1,
+              textTransform: "uppercase",
+              ...(v.inkOn === ink.white ? outlined(Math.round(nameSize * 0.08)) : { color: ink.navy }),
+            }}
+          >
+            {v.name}
+          </div>
+          <div
+            style={{
+              marginTop: nameSize * 0.18,
+              padding: `0 ${w * 0.06}px`,
+              fontFamily: text,
+              fontWeight: 800,
+              fontSize: nameSize * 0.4,
+              lineHeight: 1.15,
+              color: v.inkOn,
+            }}
+          >
+            {v.sub}
+          </div>
+        </div>
       </div>
     </div>
   );
 };
 
-/** Mochi's moods: happy after a pet, gloomy when ignored, asleep when left alone. */
+/** "Available in 3 moods": three varieties of the bag land on a shelf, one per mood. */
 export const Moods: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { portrait, petW } = useSizes();
+  const { portrait } = useLayout();
+  const bag = portrait ? { w: 310, h: 760, y: 560, xs: [45, 385, 725], name: 58, shelf: 1320 } : { w: 470, h: 640, y: 286, xs: [165, 725, 1285], name: 84, shelf: 926 };
   return (
-    <AbsoluteFill style={{ background: sceneBackground, fontFamily }}>
-      <Interactive.Div
-        name="Moods title"
-        style={{
-          position: "absolute",
-          top: portrait ? 200 : 90,
-          left: 0,
-          right: 0,
-          textAlign: "center",
-          fontSize: portrait ? 96 : 100,
-          fontWeight: 700,
-          letterSpacing: "-0.04em",
-          color: colors.ink,
-          opacity: interpolate(frame, [b.title, b.title + 20], [0, 1], clamp),
-          translate: interpolate(frame, [b.title, b.title + 36], ["0px 40px", "0px 0px"], { ...clamp, easing: ease }),
-        }}
-      >
-        It has moods
-      </Interactive.Div>
-      <div
-        style={{
-          position: "absolute",
-          top: portrait ? 400 : 270,
-          left: portrait ? 60 : 0,
-          right: portrait ? undefined : 0,
-          display: "flex",
-          flexDirection: portrait ? "column" : "row",
-          justifyContent: "center",
-          gap: portrait ? 50 : 70,
-        }}
-      >
-        <Sequence from={b.cards} layout="none">
-          <MoodCard
-            label="Happy"
-            sub="bounces after a pet"
-            wallpaper="radial-gradient(ellipse 90% 80% at 50% 110%, rgba(242,153,74,0.55), transparent 70%), linear-gradient(170deg, #3A2540, #1C1420)"
-          >
-            <PetClip clip="happy" startAt={12} loop width={petW} />
-          </MoodCard>
-        </Sequence>
-        <Sequence from={b.cards + b.stagger} layout="none">
-          <MoodCard
-            label="Gloomy"
-            sub="ignored for days"
-            wallpaper="radial-gradient(ellipse 90% 80% at 50% 110%, rgba(110,130,170,0.35), transparent 70%), linear-gradient(170deg, #262A36, #15171D)"
-          >
-            <PetClip clip="gloomy" loop width={petW} />
-          </MoodCard>
-        </Sequence>
-        <Sequence from={b.cards + 2 * b.stagger} layout="none">
-          <MoodCard
-            label="Asleep"
-            sub="after 15 min alone"
-            wallpaper="radial-gradient(ellipse 90% 80% at 50% 110%, rgba(96,110,220,0.4), transparent 70%), linear-gradient(170deg, #1C1D3A, #0F1020)"
-          >
-            <PetClip clip="sleepy" loop width={petW} />
-          </MoodCard>
-        </Sequence>
-      </div>
-    </AbsoluteFill>
+    <Bag>
+      {portrait ? (
+        <Headline at={b.title} size={128} style={{ left: 0, right: 0, top: 240, textAlign: "center" }}>
+          Available in
+          <br />3 moods
+        </Headline>
+      ) : (
+        <Headline at={b.title} size={124} style={{ left: 0, right: 0, top: 96, textAlign: "center" }}>
+          Available in 3 moods
+        </Headline>
+      )}
+      {/* the shelf they stand on */}
+      <div style={{ position: "absolute", left: 0, right: 0, top: bag.shelf, height: 26, background: ink.navy }} />
+      {VARIETIES.map((v, i) => (
+        <VarietyBag key={v.name} v={v} at={b.bags + i * b.stagger} w={bag.w} h={bag.h} x={bag.xs[i]} y={bag.y} nameSize={bag.name} />
+      ))}
+    </Bag>
   );
 };

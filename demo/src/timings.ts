@@ -3,9 +3,8 @@
  * the main composition and each scene's standalone registration agree; the
  * beats inside a scene are relative to that scene's first frame.
  *
- * The pet clips' own segment boundaries (when petting starts, when it glows)
- * come from public/frames/manifest.json at render time, so re-rendered frames
- * with different segment lengths only need the beats below nudged, if at all.
+ * The bag is read panel by panel: front, petting guide, the moods it comes
+ * in, the comparison chart, and the front again with where to get it.
  */
 export const FPS = 60;
 
@@ -13,22 +12,22 @@ export const FPS = 60;
 export const LANDSCAPE = { width: 1920, height: 1080 };
 export const PORTRAIT = { width: 1080, height: 1920 };
 
-/** Crossfade between scenes. */
-export const TRANSITION = 20;
+/** The bag turning to its next panel. */
+export const TRANSITION = 18;
 
 /** Scene lengths, in the order they play: about 26 seconds in all. */
 export const SCENES = {
-  hook: 210,
-  pet: 450,
+  front: 240,
+  guide: 400,
   moods: 300,
-  friends: 420,
-  outro: 270,
+  chart: 420,
+  back: 270,
 };
 
 export type SceneName = keyof typeof SCENES;
 const ORDER = Object.keys(SCENES) as SceneName[];
 
-/** Where each scene starts in the full video, crossfades included. */
+/** Where each scene starts in the full video, turns included. */
 export const SCENE_START = Object.fromEntries(
   ORDER.map((name, i) => [
     name,
@@ -40,41 +39,40 @@ export const TOTAL_DURATION =
   ORDER.reduce((sum, name) => sum + SCENES[name], 0) - (ORDER.length - 1) * TRANSITION;
 
 export const BEATS = {
-  hook: {
-    /** The pet pops onto the desktop. */
-    pop: 52,
-    title: 78,
+  front: {
+    /** Frame one is mid-action: the hand is already coming down, Mochi already purring. */
+    handIn: -10,
+    dark: -40,
+    title: 40,
+    tagline: 58,
+    burst: 80,
   },
-  pet: {
-    /** Camera push-in from the hook's framing to the close-up. */
-    zoomEnd: 60,
-    sensorCallout: 50,
-    handIn: 116,
-    /** Light level crosses the line: petting starts. */
-    dark: 156,
-    handOut: 356,
-    glow: 378,
+  guide: {
+    steps: 10,
+    stagger: 10,
+    handIn: 40,
+    /** The light drops past the line: petting starts. */
+    dark: 70,
   },
   moods: {
-    title: 0,
-    cards: 24,
-    stagger: 14,
+    title: 4,
+    bags: 20,
+    stagger: 12,
   },
-  friends: {
-    board: 4,
+  chart: {
+    title: 4,
+    panel: 14,
     /** Your XP counts up past the friend in first place. */
     climb: 56,
-    climbEnd: 196,
+    climbEnd: 190,
     /** The rows trade places. */
-    swap: 186,
-    request: 246,
-    accept: 296,
+    swap: 182,
+    burst: 204,
   },
-  outro: {
-    icon: 12,
-    title: 30,
-    sub: 55,
-    /** Mochi hops in under the download. */
-    mochi: 80,
+  back: {
+    title: 6,
+    window: 18,
+    url: 48,
+    burst: 84,
   },
 };

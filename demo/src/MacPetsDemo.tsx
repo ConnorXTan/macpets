@@ -1,44 +1,53 @@
 import React from "react";
+import { AbsoluteFill } from "remotion";
 import { TransitionSeries, linearTiming } from "@remotion/transitions";
-import { fade } from "@remotion/transitions/fade";
+import { flip } from "@remotion/transitions/flip";
 import { Soundtrack } from "./components/Soundtrack";
-import { Friends } from "./scenes/Friends";
-import { Hook } from "./scenes/Hook";
+import { Back } from "./scenes/Back";
+import { Chart } from "./scenes/Chart";
+import { Front } from "./scenes/Front";
+import { Guide } from "./scenes/Guide";
 import { Moods } from "./scenes/Moods";
-import { Outro } from "./scenes/Outro";
-import { PetIt } from "./scenes/PetIt";
 import { SCENES, TRANSITION } from "./timings";
+import { ink } from "./world";
 
-const crossfade = <TransitionSeries.Transition presentation={fade()} timing={linearTiming({ durationInFrames: TRANSITION })} />;
+/** The bag turning in the hand to its next panel. */
+const turn = (
+  <TransitionSeries.Transition
+    presentation={flip({ direction: "from-right", perspective: 2400 })}
+    timing={linearTiming({ durationInFrames: TRANSITION })}
+  />
+);
 
 /**
- * The whole demo, about 26 seconds. The same scenes make both cuts: each
- * lays itself out for the frame it's given (see layout.ts). Scene lengths
- * and the crossfade live in timings.ts, sound cues in audio.ts.
+ * The whole demo, about 26 seconds: one bag of Mac Pets read panel by
+ * panel. The same scenes make both cuts; each lays itself out for the frame
+ * it's given (see layout.ts). Scene lengths and the turns live in
+ * timings.ts, sound cues in audio.ts.
  */
 export const MacPetsDemo: React.FC = () => (
-  <>
+  <AbsoluteFill style={{ background: ink.navy }}>
     <TransitionSeries>
-      <TransitionSeries.Sequence name="Hook" durationInFrames={SCENES.hook} premountFor={30}>
-        <Hook />
+      <TransitionSeries.Sequence name="Front" durationInFrames={SCENES.front} premountFor={30}>
+        <Front />
       </TransitionSeries.Sequence>
-      {crossfade}
-      <TransitionSeries.Sequence name="Cover the sensor to pet" durationInFrames={SCENES.pet} premountFor={30}>
-        <PetIt />
+      {turn}
+      <TransitionSeries.Sequence name="Petting guide" durationInFrames={SCENES.guide} premountFor={30}>
+        <Guide />
       </TransitionSeries.Sequence>
-      {crossfade}
+      {turn}
       <TransitionSeries.Sequence name="Moods" durationInFrames={SCENES.moods} premountFor={30}>
         <Moods />
       </TransitionSeries.Sequence>
-      {crossfade}
-      <TransitionSeries.Sequence name="Friends" durationInFrames={SCENES.friends} premountFor={30}>
-        <Friends />
+      {turn}
+      <TransitionSeries.Sequence name="Friends chart" durationInFrames={SCENES.chart} premountFor={30}>
+        <Chart />
       </TransitionSeries.Sequence>
-      {crossfade}
-      <TransitionSeries.Sequence name="Outro" durationInFrames={SCENES.outro} premountFor={30}>
-        <Outro />
+      {turn}
+      <TransitionSeries.Sequence name="Back" durationInFrames={SCENES.back} premountFor={30}>
+        <Back />
       </TransitionSeries.Sequence>
     </TransitionSeries>
     <Soundtrack />
-  </>
+  </AbsoluteFill>
 );

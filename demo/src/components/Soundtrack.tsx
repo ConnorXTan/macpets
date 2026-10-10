@@ -7,36 +7,37 @@ import { useClip } from "./manifest";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-type Stretch = { from: number; to: number };
+type Stretch = { from: number; to: number; petted: number };
 
-/** A petted stretch in video frames, clamped to the clip's petted segment. */
-const useStretch = (p: (typeof PETTING)[keyof typeof PETTING]): Stretch => {
-  const seg = useClip(p.clip).segment("petted");
-  return { from: p.from, to: Math.min(p.glow, p.from + seg.to - seg.from + 1) };
+/** The petted stretches in video frames, each clamped to what is left of the clip's petted segment. */
+const useStretches = (): Stretch[] => {
+  const seg = useClip("petted").segment("petted");
+  const length = seg.to - seg.from + 1;
+  return PETTING.map((p) => ({ from: p.from, petted: p.petted, to: Math.min(p.to, p.from + length - p.petted) }));
 };
 
-/** Every heart that spawns over a stretch (see HEART_EVERY). */
-const heartsIn = (s: Stretch) =>
-  Array.from({ length: Math.ceil((s.to - s.from) / HEART_EVERY) }, (_, i) => s.from + i * HEART_EVERY);
+/**
+ * Every heart that spawns over a stretch (see HEART_EVERY). A stretch that
+ * opens mid-petting picks up the app's heart rhythm where it already is.
+ */
+const heartsIn = (s: Stretch) => {
+  const first = s.from + ((HEART_EVERY - (s.petted % HEART_EVERY)) % HEART_EVERY);
+  return Array.from({ length: Math.max(0, Math.ceil((s.to - first) / HEART_EVERY)) }, (_, i) => first + i * HEART_EVERY);
+};
 
-/** Fades a looped recording in at the stretch's start and out past its end. */
-const PettingSound: React.FC<{ name: string; src: string; gain: number; stretch: Stretch }> = ({
-  name,
-  src,
-  gain,
-  stretch,
-}) => {
+/** Fades the looped purr in at the stretch's start and out past its end. */
+const Purr: React.FC<{ stretch: Stretch }> = ({ stretch }) => {
   const length = stretch.to - stretch.from;
   return (
     <Audio
-      name={name}
-      src={staticFile(src)}
+      name="Purr"
+      src={staticFile(FILES.purr)}
       from={stretch.from}
       durationInFrames={length + RAMP.purrOut}
       loop
       loopVolumeCurveBehavior="extend"
       volume={(f) =>
-        MIX.master * gain * interpolate(f, [0, RAMP.purrIn, length, length + RAMP.purrOut], [0, 1, 1, 0], clamp)
+        MIX.master * MIX.purr * interpolate(f, [0, RAMP.purrIn, length, length + RAMP.purrOut], [0, 1, 1, 0], clamp)
       }
     />
   );
@@ -59,8 +60,7 @@ const HeartPops: React.FC<{ stretch: Stretch }> = ({ stretch }) => (
 
 /** All of the video's sound, laid over the whole timeline (cues in audio.ts). */
 export const Soundtrack: React.FC = () => {
-  const mochi = useStretch(PETTING.mochi);
-  const ducked = [mochi];
+  const stretches = useStretches();
   const sfx = (gain: number) => MIX.master * gain;
 
   return (
@@ -70,9 +70,9 @@ export const Soundtrack: React.FC = () => {
           name="Music"
           src={staticFile(MUSIC.file)}
           volume={(f) => {
-            // Dips under the purr, then fades out with the outro.
+            // Dips under the purr, then fades out at the end.
             const duck = Math.max(
-              ...ducked.map((s) =>
+              ...stretches.map((s) =>
                 interpolate(f, [s.from - RAMP.duck, s.from, s.to, s.to + RAMP.duck], [0, 1, 1, 0], clamp),
               ),
             );
@@ -85,28 +85,27 @@ export const Soundtrack: React.FC = () => {
         />
       ) : null}
 
-      {/* Hook */}
-      <Audio name="Whoosh: hook push-in" src={staticFile(FILES.whoosh)} from={CUES.hookPush} volume={sfx(MIX.whoosh)} />
+      {stretches.map((s) => (
+        <React.Fragment key={s.from}>
+          <Purr stretch={s} />
+          <HeartPops stretch={s} />
+        </React.Fragment>
+      ))}
+
       <Audio name="Chime: title" src={staticFile(FILES.chime)} from={CUES.title} volume={sfx(MIX.chime)} />
-
-      {/* Cover the sensor to pet */}
-      <Audio name="Whoosh: to petting" src={staticFile(FILES.whoosh)} from={CUES.toPet} volume={sfx(MIX.whoosh)} />
+      {CUES.turns.map((at) => (
+        <Audio key={at} name="Whoosh: turn" src={staticFile(FILES.whoosh)} from={at} volume={sfx(MIX.whoosh)} />
+      ))}
       <Audio name="Dim: hand over the sensor" src={staticFile(FILES.dim)} from={CUES.handDim} volume={sfx(MIX.dim)} />
-      <PettingSound name="Purr" src={FILES.purr} gain={MIX.purr} stretch={mochi} />
-      <HeartPops stretch={mochi} />
-
-      {/* Moods */}
-      <Audio name="Whoosh: to moods" src={staticFile(FILES.whoosh)} from={CUES.toMoods} volume={sfx(MIX.whoosh)} />
-
-      {/* Friends */}
-      <Audio name="Whoosh: to friends" src={staticFile(FILES.whoosh)} from={CUES.toFriends} volume={sfx(MIX.whoosh)} />
+      {CUES.bagsLand.map((at, i) => (
+        <Audio key={at} name="Pop: bag lands" src={staticFile(FILES.pops[i])} from={at} volume={sfx(MIX.slap * 0.8)} />
+      ))}
       <Audio name="Chime: overtake" src={staticFile(FILES.chime)} from={CUES.overtake} volume={sfx(MIX.chime)} />
-      <Audio name="Pop: friend request" src={staticFile(FILES.pops[2])} from={CUES.request} volume={sfx(MIX.badge)} />
-      <Audio name="Click: accept" src={staticFile(FILES.click)} from={CUES.accept} volume={sfx(MIX.badge)} />
-
-      {/* Outro */}
-      <Audio name="Whoosh: to outro" src={staticFile(FILES.whoosh)} from={CUES.toOutro} volume={sfx(MIX.whoosh)} />
-      <Audio name="Chime: outro logo" src={staticFile(FILES.chime)} from={CUES.outroLogo} volume={sfx(MIX.chime)} />
+      {CUES.stickers.map((at) => (
+        <Audio key={at} name="Pop: sticker" src={staticFile(FILES.pops[2])} from={at} volume={sfx(MIX.slap)} />
+      ))}
+      <Audio name="Shimmer: new #1" src={staticFile(FILES.shimmer)} from={CUES.stickers[1]} volume={sfx(MIX.shimmer)} />
+      <Audio name="Chime: back" src={staticFile(FILES.chime)} from={CUES.backTitle} volume={sfx(MIX.chime)} />
     </>
   );
 };

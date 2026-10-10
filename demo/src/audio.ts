@@ -5,7 +5,7 @@
  * audio/make_sfx.py.
  */
 import { getStaticFiles } from "remotion";
-import { BEATS, FPS, SCENE_START, TOTAL_DURATION } from "./timings";
+import { BEATS, FPS, SCENES, SCENE_START, TOTAL_DURATION, TRANSITION } from "./timings";
 
 /**
  * Background music, from public/audio/music.mp3. It plays only when this is
@@ -50,18 +50,19 @@ export const MIX = {
   purr: 0.3,
   /** Each heart's pop is this times a random 0.5–0.8. */
   pops: 0.22,
-  whoosh: 0.22,
+  whoosh: 0.2,
   shimmer: 0.3,
   chime: 0.18,
   dim: 0.55,
-  badge: 0.35,
+  /** A sticker slapping on, or a bag landing on the shelf. */
+  slap: 0.35,
 };
 
 /** Ramps, in frames. */
 export const RAMP = {
   duck: Math.round(0.4 * FPS),
-  purrIn: Math.round(0.5 * FPS),
-  purrOut: Math.round(0.6 * FPS),
+  purrIn: Math.round(0.4 * FPS),
+  purrOut: Math.round(0.5 * FPS),
   musicOut: Math.round(2 * FPS),
 };
 
@@ -71,37 +72,38 @@ export const RAMP = {
  */
 export const HEART_EVERY = Math.ceil(0.32 * FPS - 1e-6);
 
-/**
- * The petted stretches: the hand goes dark over the pet until it crossfades
- * to its happy bounce. The purr plays over it and the hearts
- * pop; the end is clamped to the clip's petted segment from the manifest.
- */
-export const PETTING = {
-  mochi: {
-    clip: "petted",
-    sound: "purr",
-    from: SCENE_START.pet + BEATS.pet.dark,
-    glow: SCENE_START.pet + BEATS.pet.glow,
-  },
-} as const;
+/** The last frame of a scene before the next one starts turning in. */
+const sceneEnd = (name: keyof typeof SCENES) => SCENE_START[name] + SCENES[name] - TRANSITION;
 
-/** How far ahead of a crossfade the whoosh starts, so it swells across it. */
-const WHOOSH_LEAD = 8;
+/**
+ * The two stretches where Mochi is being petted: the front, which opens with
+ * the hand already down, and the guide from the moment the light drops. The
+ * purr plays over each and the hearts pop; each end is clamped to the clip's
+ * petted segment (see Soundtrack).
+ */
+export const PETTING = [
+  { name: "front", from: SCENE_START.front, petted: -BEATS.front.dark, to: sceneEnd("front") },
+  { name: "guide", from: SCENE_START.guide + BEATS.guide.dark, petted: 0, to: sceneEnd("guide") },
+] as const;
+
+/** How far ahead of a turn the whoosh starts, so it swells across it. */
+const WHOOSH_LEAD = 6;
 
 /** One-shot cues, in frames of the full video. */
 export const CUES = {
-  hookPush: SCENE_START.hook + 4,
-  /** Snapped to the nearest beat (frame 102, beat 2 of the first bar). */
-  title: onBeat(SCENE_START.hook + BEATS.hook.title),
-  toPet: SCENE_START.pet - WHOOSH_LEAD,
-  handDim: SCENE_START.pet + BEATS.pet.dark - 6,
-  toMoods: SCENE_START.moods - WHOOSH_LEAD,
-  toFriends: SCENE_START.friends - WHOOSH_LEAD,
+  /** Snapped to the nearest beat of the track. */
+  title: onBeat(SCENE_START.front + BEATS.front.title),
+  turns: (["guide", "moods", "chart", "back"] as const).map((s) => SCENE_START[s] - WHOOSH_LEAD),
+  handDim: SCENE_START.guide + BEATS.guide.dark - 6,
+  /** Each bag lands on the shelf (the drop is 22 frames). */
+  bagsLand: [0, 1, 2].map((i) => SCENE_START.moods + BEATS.moods.bags + i * BEATS.moods.stagger + 22),
   /** You pass maya on the board. */
-  overtake: SCENE_START.friends + BEATS.friends.swap + 4,
-  request: SCENE_START.friends + BEATS.friends.request + 4,
-  accept: SCENE_START.friends + BEATS.friends.accept,
-  toOutro: SCENE_START.outro - WHOOSH_LEAD,
-  outroLogo: SCENE_START.outro + BEATS.outro.icon + 14,
+  overtake: SCENE_START.chart + BEATS.chart.swap + 4,
+  stickers: [
+    SCENE_START.front + BEATS.front.burst,
+    SCENE_START.chart + BEATS.chart.burst,
+    SCENE_START.back + BEATS.back.burst,
+  ],
+  backTitle: SCENE_START.back + BEATS.back.title + 6,
   musicFadeOut: TOTAL_DURATION - RAMP.musicOut,
 };
