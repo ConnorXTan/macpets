@@ -33,7 +33,6 @@ const onBeat = (frame: number) => {
 
 export const FILES = {
   purr: "audio/purr.m4a",
-  dog: "audio/dog-thump.m4a",
   pops: ["audio/sfx/pop1.wav", "audio/sfx/pop2.wav", "audio/sfx/pop3.wav"],
   whoosh: "audio/sfx/whoosh.wav",
   shimmer: "audio/sfx/shimmer.wav",
@@ -46,10 +45,9 @@ export const FILES = {
 export const MIX = {
   master: 2.5,
   music: 0.35,
-  /** Music under the purr and the dog. */
+  /** Music under the purr. */
   musicDucked: 0.18,
   purr: 0.3,
-  dog: 0.26,
   /** Each heart's pop is this times a random 0.5–0.8. */
   pops: 0.22,
   whoosh: 0.22,
@@ -75,7 +73,7 @@ export const HEART_EVERY = Math.ceil(0.32 * FPS - 1e-6);
 
 /**
  * The petted stretches: the hand goes dark over the pet until it crossfades
- * to its happy bounce. The purr (or the dog) plays over each and the hearts
+ * to its happy bounce. The purr plays over it and the hearts
  * pop; the end is clamped to the clip's petted segment from the manifest.
  */
 export const PETTING = {
@@ -84,12 +82,6 @@ export const PETTING = {
     sound: "purr",
     from: SCENE_START.pet + BEATS.pet.dark,
     glow: SCENE_START.pet + BEATS.pet.glow,
-  },
-  dog: {
-    clip: "dog",
-    sound: "dog",
-    from: SCENE_START.ownPet + BEATS.ownPet.toMac + BEATS.ownPet.dog.dark,
-    glow: SCENE_START.ownPet + BEATS.ownPet.toMac + BEATS.ownPet.dog.glow,
   },
 } as const;
 
@@ -103,11 +95,6 @@ export const CUES = {
   title: onBeat(SCENE_START.hook + BEATS.hook.title),
   toPet: SCENE_START.pet - WHOOSH_LEAD,
   handDim: SCENE_START.pet + BEATS.pet.dark - 6,
-  toOwnPet: SCENE_START.ownPet - WHOOSH_LEAD,
-  scan: SCENE_START.ownPet + BEATS.ownPet.scan,
-  badge: SCENE_START.ownPet + BEATS.ownPet.badge + 2,
-  toMac: SCENE_START.ownPet + BEATS.ownPet.toMac - 6,
-  dogDim: SCENE_START.ownPet + BEATS.ownPet.toMac + BEATS.ownPet.dog.dark - 6,
   toFriends: SCENE_START.friends - WHOOSH_LEAD,
   /** You pass maya on the board. */
   overtake: SCENE_START.friends + BEATS.friends.swap + 4,

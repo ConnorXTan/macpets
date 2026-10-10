@@ -16,13 +16,12 @@ export const PORTRAIT = { width: 1080, height: 1920 };
 /** Crossfade between scenes. */
 export const TRANSITION = 20;
 
-/** Scene lengths, in the order they play: about 29 seconds in all. */
+/** Scene lengths, in the order they play: about 21 seconds in all. */
 export const SCENES = {
   hook: 210,
   pet: 450,
-  ownPet: 420,
   friends: 420,
-  outro: 300,
+  outro: 270,
 };
 
 export type SceneName = keyof typeof SCENES;
@@ -55,22 +54,6 @@ export const BEATS = {
     handOut: 356,
     glow: 378,
   },
-  ownPet: {
-    photoIn: 6,
-    scan: 40,
-    scanEnd: 90,
-    lift: 86,
-    badge: 116,
-    /** The cut-out moves onto the Mac. */
-    toMac: 196,
-    /** The hand covers the sensor over the dog; relative to toMac. */
-    dog: {
-      handIn: 26,
-      dark: 58,
-      handOut: 176,
-      glow: 194,
-    },
-  },
   friends: {
     board: 4,
     /** Your XP counts up past the friend in first place. */
@@ -85,6 +68,7 @@ export const BEATS = {
     icon: 12,
     title: 30,
     sub: 55,
-    pets: 80,
+    /** Mochi hops in under the download. */
+    mochi: 80,
   },
 };

@@ -5,14 +5,12 @@ import { HandPreview } from "./dev/HandPreview";
 import { Friends } from "./scenes/Friends";
 import { Hook } from "./scenes/Hook";
 import { Outro } from "./scenes/Outro";
-import { OwnPet } from "./scenes/OwnPet";
 import { PetIt } from "./scenes/PetIt";
 import { FPS, LANDSCAPE, PORTRAIT, SCENES, TOTAL_DURATION } from "./timings";
 
 const scenes = [
   { id: "Hook", component: Hook, length: SCENES.hook },
   { id: "PetIt", component: PetIt, length: SCENES.pet },
-  { id: "OwnPet", component: OwnPet, length: SCENES.ownPet },
   { id: "Friends", component: Friends, length: SCENES.friends },
   { id: "Outro", component: Outro, length: SCENES.outro },
 ];

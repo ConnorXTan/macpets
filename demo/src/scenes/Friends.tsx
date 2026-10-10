@@ -75,9 +75,10 @@ const PetAvatar: React.FC<{ still: string; species: string; size: number }> = ({
 
 type Player = { name: string; pet: string; still: string; species: string; me?: boolean };
 
-const MAYA: Player = { name: "maya", pet: "Biscuit", still: "stills/mochi.png", species: "cat" };
-const YOU: Player = { name: "connortan", pet: "Louie", still: "stills/mine-cutout.png", species: "cat", me: true };
-const JUNE: Player = { name: "junebug", pet: "Noodle", still: "stills/dog-cutout.png", species: "dog" };
+// Everyone's Mochi, at their own level.
+const MAYA: Player = { name: "maya", pet: "Mochi · Level 9", still: "stills/mochi.png", species: "cat" };
+const YOU: Player = { name: "connortan", pet: "Mochi · Level 11", still: "stills/mochi.png", species: "cat", me: true };
+const JUNE: Player = { name: "junebug", pet: "Mochi · Level 4", still: "stills/mochi.png", species: "cat" };
 
 const Row: React.FC<{ player: Player; xp: number; slot: number; glow?: number }> = ({ player, xp, slot, glow = 0 }) => (
   <div

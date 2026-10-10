@@ -2,6 +2,9 @@
 
 ## Labrador photo
 
+Not in the current video (since 2026-10-10 it shows only Mochi); kept for
+the app's demo renderer.
+
 `assets/dog.jpg` (and the `dog` frames and `dog-*` stills rendered from it by
 `make demo-frames`) is
 [YellowLabradorLooking_new.jpg](https://commons.wikimedia.org/wiki/File:YellowLabradorLooking_new.jpg)
@@ -26,7 +29,7 @@ The soundtrack is laid out in `src/audio.ts` and `src/components/Soundtrack.tsx`
   http://creativecommons.org/licenses/by/4.0/. Credited on screen in the outro.
 - **Purr**: `public/audio/purr.m4a` is a copy of the app's
   `MacPets/Resources/Sounds/purr-mysid.m4a`, recorded by Mysid, public domain.
-- **Dog**: `public/audio/dog-thump.m4a` (tail thumps and a moan) is cut from
-  "Dog.ogg" by soerena via PDsounds, public domain.
+- **Dog** (not in the current video): `public/audio/dog-thump.m4a` (tail
+  thumps and a moan) is cut from "Dog.ogg" by soerena via PDsounds, public domain.
 - **Sound effects**: everything in `public/audio/sfx/` (pops, whoosh, click,
   shimmer, chime, dim) is synthesised by `audio/make_sfx.py`; no samples.

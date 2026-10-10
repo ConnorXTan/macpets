@@ -60,8 +60,7 @@ const HeartPops: React.FC<{ stretch: Stretch }> = ({ stretch }) => (
 /** All of the video's sound, laid over the whole timeline (cues in audio.ts). */
 export const Soundtrack: React.FC = () => {
   const mochi = useStretch(PETTING.mochi);
-  const dog = useStretch(PETTING.dog);
-  const ducked = [mochi, dog];
+  const ducked = [mochi];
   const sfx = (gain: number) => MIX.master * gain;
 
   return (
@@ -71,7 +70,7 @@ export const Soundtrack: React.FC = () => {
           name="Music"
           src={staticFile(MUSIC.file)}
           volume={(f) => {
-            // Dips under the purr and the dog, then fades out with the outro.
+            // Dips under the purr, then fades out with the outro.
             const duck = Math.max(
               ...ducked.map((s) =>
                 interpolate(f, [s.from - RAMP.duck, s.from, s.to, s.to + RAMP.duck], [0, 1, 1, 0], clamp),
@@ -95,15 +94,6 @@ export const Soundtrack: React.FC = () => {
       <Audio name="Dim: hand over the sensor" src={staticFile(FILES.dim)} from={CUES.handDim} volume={sfx(MIX.dim)} />
       <PettingSound name="Purr" src={FILES.purr} gain={MIX.purr} stretch={mochi} />
       <HeartPops stretch={mochi} />
-
-      {/* Your own pet */}
-      <Audio name="Whoosh: to own pet" src={staticFile(FILES.whoosh)} from={CUES.toOwnPet} volume={sfx(MIX.whoosh)} />
-      <Audio name="Shimmer: scan" src={staticFile(FILES.shimmer)} from={CUES.scan} volume={sfx(MIX.shimmer)} />
-      <Audio name="Pop: dog badge" src={staticFile(FILES.pops[1])} from={CUES.badge} volume={sfx(MIX.badge)} />
-      <Audio name="Whoosh: onto the Mac" src={staticFile(FILES.whoosh)} from={CUES.toMac} volume={sfx(MIX.whoosh)} />
-      <Audio name="Dim: hand over dog" src={staticFile(FILES.dim)} from={CUES.dogDim} volume={sfx(MIX.dim)} />
-      <PettingSound name="Dog thump" src={FILES.dog} gain={MIX.dog} stretch={dog} />
-      <HeartPops stretch={dog} />
 
       {/* Friends */}
       <Audio name="Whoosh: to friends" src={staticFile(FILES.whoosh)} from={CUES.toFriends} volume={sfx(MIX.whoosh)} />
