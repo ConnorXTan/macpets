@@ -6,7 +6,7 @@ const BAR_H = 300;
 
 /**
  * The ambient light sensor's reading as a glassy gauge: a level that drops
- * past the threshold when a hand covers the notch.
+ * past the threshold when a hand covers the sensor.
  */
 export const LightMeter: React.FC<{
   /** 0..1 */

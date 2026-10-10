@@ -1,6 +1,6 @@
 import React from "react";
 import { Easing, interpolate } from "remotion";
-import { NOTCH_CX } from "./NotchStage";
+import { SENSOR } from "./MacStage";
 
 const W = 360;
 const H = 336;
@@ -95,14 +95,14 @@ export const Hand: React.FC<{
   </svg>
 );
 
-/** When a hand comes down over the notch and lifts off again, in scene frames. */
+/** When a hand comes down over the light sensor and lifts off again, in scene frames. */
 export type HandBeats = { handIn: number; dark: number; handOut: number };
 
 const easeOut = Easing.bezier(0.16, 1, 0.3, 1);
 const easeInOut = Easing.bezier(0.65, 0, 0.35, 1);
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-/** 0 = hand away, 1 = hand cupped over the notch. */
+/** 0 = hand away, 1 = hand cupped over the sensor. */
 export const handCover = (frame: number, b: HandBeats) =>
   interpolate(frame, [b.handIn, b.handIn + 42, b.handOut, b.handOut + 36], [0, 1, 1, 0], {
     ...clamp,
@@ -121,7 +121,7 @@ const STROKE_FRAMES = 1.3 * 60;
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 /**
- * How far the hand over the notch has slid sideways, in stage points: it
+ * How far the hand over the sensor has slid sideways, in stage points: it
  * strokes back and forth across the top of the lid in step with the app's
  * hand on the pet (press and glide forward for 60% of a stroke, lift and
  * slide back), from when petting starts until the hand lifts.
@@ -136,7 +136,7 @@ export const handStroke = (frame: number, b: HandBeats, reach = 46) => {
   return reach * glide * settle;
 };
 
-/** The hand for a cover amount, over the notch in stage points, slid `stroke` sideways. */
+/** The hand for a cover amount, over the sensor in stage points, slid `stroke` sideways. */
 export const CuppedHand: React.FC<{ cover: number; stroke?: number }> = ({ cover, stroke = 0 }) => (
-  <Hand x={NOTCH_CX + stroke} y={interpolate(cover, [0, 1], [-380, 66])} />
+  <Hand x={SENSOR.x + stroke} y={interpolate(cover, [0, 1], [-380, 66])} />
 );

@@ -6,6 +6,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { useLayout } from "../layout";
 import { colors, fontFamily } from "../theme";
 
 const ease = Easing.bezier(0.16, 1, 0.3, 1);
@@ -22,9 +23,10 @@ export const Caption: React.FC<{
   bottom?: number;
   align?: "center" | "left";
   left?: number;
-}> = ({ title, sub, enterAt = 0, bottom = 110, align = "center", left }) => {
+}> = ({ title, sub, enterAt = 0, bottom, align = "center", left }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
+  const { portrait } = useLayout();
   const t = frame - enterAt;
   return (
     <div
@@ -32,7 +34,9 @@ export const Caption: React.FC<{
         position: "absolute",
         left: left ?? 0,
         right: align === "center" ? 0 : undefined,
-        bottom,
+        // In portrait, clear of the buttons and captions Reels and TikTok lay over the bottom.
+        bottom: bottom ?? (portrait ? 420 : 110),
+        padding: portrait ? "0 60px" : undefined,
         display: "flex",
         flexDirection: "column",
         alignItems: align === "center" ? "center" : "flex-start",
@@ -48,8 +52,9 @@ export const Caption: React.FC<{
       <Interactive.Div
         name="Caption title"
         style={{
-          fontSize: 96,
+          fontSize: portrait ? 84 : 96,
           fontWeight: 700,
+          textWrap: "balance",
           letterSpacing: "-0.035em",
           lineHeight: 1.05,
           opacity: interpolate(t, [0, 18], [0, 1], {
@@ -71,7 +76,8 @@ export const Caption: React.FC<{
           name="Caption sub"
           style={{
             marginTop: 18,
-            fontSize: 48,
+            fontSize: portrait ? 44 : 48,
+            textWrap: "balance",
             fontWeight: 500,
             letterSpacing: "-0.015em",
             color: colors.inkSoft,

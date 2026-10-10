@@ -27,6 +27,8 @@ enum DemoRenderer {
         var hopAt: Double?
         /// Drawn without the petting hand.
         var noHand = false
+        /// A "+1" each second of petting, as the app shows XP coming in.
+        var xp = false
     }
 
     /// Renders everything into `dir`; returns the process exit status.
@@ -70,7 +72,8 @@ enum DemoRenderer {
 
         var clips = [
             Clip(name: "idle", sprite: mochi, segments: [(.awake, 6)], hopAt: 2),
-            Clip(name: "petted", sprite: mochi, segments: [(.awake, 1), (.petted, 6), (.glowing, 4), (.awake, 1)]),
+            Clip(name: "petted", sprite: mochi, segments: [(.awake, 1), (.petted, 6), (.glowing, 4), (.awake, 1)],
+                 xp: true),
             Clip(name: "sleepy", sprite: mochi, segments: [(.sleepy, 6)]),
             // The happy bounce, kept going: in the app it dies away over the
             // afterglow, so for a looping card it restarts every 1.4 s. The
@@ -94,7 +97,7 @@ enum DemoRenderer {
                     write(made.image, to: stills.appendingPathComponent("dog-cutout.png"))
                     dog = PetModel.Sprite(image: made.image, isCutout: made.isCutout,
                                           name: PetStore.defaultName(for: made.species), species: made.species)
-                    clips.append(Clip(name: "dog", sprite: dog!, segments: pettedAgain))
+                    clips.append(Clip(name: "dog", sprite: dog!, segments: pettedAgain, xp: true))
                 } else {
                     print("demo: no cat or dog in \(path), skipping the dog")
                 }
@@ -113,7 +116,7 @@ enum DemoRenderer {
             write(image, to: stills.appendingPathComponent("mine-cutout.png"))
             clips.append(Clip(name: "mine", sprite: PetModel.Sprite(image: image, isCutout: pet.isCutout,
                                                                     name: pet.name, species: pet.species),
-                              segments: pettedAgain))
+                              segments: pettedAgain, xp: true))
         } else {
             print("demo: no pet in \(library.directory.path), skipping \"mine\"")
         }
@@ -149,6 +152,7 @@ enum DemoRenderer {
         }
 
         let box = FloaterBox(floaters)
+        var bursts = XPBursts()
         var segments: [[String: Any]] = []
         var frame = 0
         let began = Date()
@@ -158,11 +162,14 @@ enum DemoRenderer {
             segments.append(["activity": segment.activity.rawValue, "from": frame, "to": frame + count - 1])
             let state = PetView.State(sprite: clip.sprite, activity: segment.activity,
                                       activitySince: since, gloom: clip.gloom, hand: clip.noHand ? nil : hand)
-            for _ in 0..<count {
+            for local in 0..<count {
                 let t = start + Double(frame) / Double(fps)
+                // One point a second while petted (XPReporter's rate).
+                if clip.xp, segment.activity == .petted, local > 0, local % fps == 0 { bursts.add(1, at: t) }
+                let shown = bursts
                 let view = Canvas { ctx, size in
                     PetView.draw(in: &ctx, size: size, at: t, state: state, floaters: &box.floaters,
-                                 petHeight: petHeight)
+                                 bursts: shown, petHeight: petHeight)
                 }
                 .frame(width: canvas.width, height: canvas.height)
                 let renderer = ImageRenderer(content: view)

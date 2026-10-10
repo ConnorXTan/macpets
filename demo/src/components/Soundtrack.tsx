@@ -90,27 +90,26 @@ export const Soundtrack: React.FC = () => {
       <Audio name="Whoosh: hook push-in" src={staticFile(FILES.whoosh)} from={CUES.hookPush} volume={sfx(MIX.whoosh)} />
       <Audio name="Chime: title" src={staticFile(FILES.chime)} from={CUES.title} volume={sfx(MIX.chime)} />
 
-      {/* Cup your hand */}
-      <Audio name="Whoosh: to hand" src={staticFile(FILES.whoosh)} from={CUES.toHand} volume={sfx(MIX.whoosh)} />
-      <Audio name="Dim: hand over notch" src={staticFile(FILES.dim)} from={CUES.handDim} volume={sfx(MIX.dim)} />
+      {/* Cover the sensor to pet */}
+      <Audio name="Whoosh: to petting" src={staticFile(FILES.whoosh)} from={CUES.toPet} volume={sfx(MIX.whoosh)} />
+      <Audio name="Dim: hand over the sensor" src={staticFile(FILES.dim)} from={CUES.handDim} volume={sfx(MIX.dim)} />
       <PettingSound name="Purr" src={FILES.purr} gain={MIX.purr} stretch={mochi} />
       <HeartPops stretch={mochi} />
-
-      {/* Moods */}
-      <Audio name="Whoosh: to own hand" src={staticFile(FILES.whoosh)} from={CUES.toOwnHand} volume={sfx(MIX.whoosh)} />
-      <Audio name="Click: shutter" src={staticFile(FILES.click)} from={CUES.shutter} volume={sfx(MIX.badge)} />
-      <Audio name="Pop: painted hand" src={staticFile(FILES.pops[0])} from={CUES.painted} volume={sfx(MIX.badge)} />
-      <Audio name="Shimmer: skin tones" src={staticFile(FILES.shimmer)} from={CUES.fan} volume={sfx(MIX.shimmer)} />
-      <Audio name="Whoosh: to moods" src={staticFile(FILES.whoosh)} from={CUES.toMoods} volume={sfx(MIX.whoosh)} />
 
       {/* Your own pet */}
       <Audio name="Whoosh: to own pet" src={staticFile(FILES.whoosh)} from={CUES.toOwnPet} volume={sfx(MIX.whoosh)} />
       <Audio name="Shimmer: scan" src={staticFile(FILES.shimmer)} from={CUES.scan} volume={sfx(MIX.shimmer)} />
       <Audio name="Pop: dog badge" src={staticFile(FILES.pops[1])} from={CUES.badge} volume={sfx(MIX.badge)} />
-      <Audio name="Whoosh: to notch" src={staticFile(FILES.whoosh)} from={CUES.toNotch} volume={sfx(MIX.whoosh)} />
+      <Audio name="Whoosh: onto the Mac" src={staticFile(FILES.whoosh)} from={CUES.toMac} volume={sfx(MIX.whoosh)} />
       <Audio name="Dim: hand over dog" src={staticFile(FILES.dim)} from={CUES.dogDim} volume={sfx(MIX.dim)} />
       <PettingSound name="Dog thump" src={FILES.dog} gain={MIX.dog} stretch={dog} />
       <HeartPops stretch={dog} />
+
+      {/* Friends */}
+      <Audio name="Whoosh: to friends" src={staticFile(FILES.whoosh)} from={CUES.toFriends} volume={sfx(MIX.whoosh)} />
+      <Audio name="Chime: overtake" src={staticFile(FILES.chime)} from={CUES.overtake} volume={sfx(MIX.chime)} />
+      <Audio name="Pop: friend request" src={staticFile(FILES.pops[2])} from={CUES.request} volume={sfx(MIX.badge)} />
+      <Audio name="Click: accept" src={staticFile(FILES.click)} from={CUES.accept} volume={sfx(MIX.badge)} />
 
       {/* Outro */}
       <Audio name="Whoosh: to outro" src={staticFile(FILES.whoosh)} from={CUES.toOutro} volume={sfx(MIX.whoosh)} />

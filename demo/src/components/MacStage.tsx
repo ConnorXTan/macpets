@@ -1,59 +1,63 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
+import { useLayout } from "../layout";
 import { colors, fontFamily, sceneBackground } from "../theme";
 import { Battery, Paw, Wifi } from "./Icons";
 import { CANVAS_H, CANVAS_W } from "./manifest";
 
 /**
- * A 14" MacBook Pro's display, laid out in points (the world units here),
- * with a camera that frames it. Everything that belongs to the laptop (pet,
- * hand, callouts) is placed in these same points so it stays glued to the
- * notch while the camera moves.
+ * A MacBook's display, laid out in points (the world units here), with a
+ * camera that frames it. The camera and the light sensor beside it sit in
+ * the bezel above the screen, as on the website; no notch, since the pet
+ * can live anywhere on the screen. Everything that belongs to the laptop
+ * (pet, hand, callouts) is placed in these same points so it stays glued to
+ * the screen while the camera moves.
  */
 export const SCREEN_W = 1512;
 export const SCREEN_H = 982;
-export const NOTCH_W = 200;
-export const NOTCH_H = 34;
-export const NOTCH_CX = SCREEN_W / 2;
-/** The pet window hangs just under the notch, centred on it. */
-export const PET_X = NOTCH_CX - CANVAS_W / 2;
-export const PET_Y = NOTCH_H;
-/** The camera and, beside it, the ambient light sensor. */
-export const CAMERA = { x: NOTCH_CX, y: 16 };
-export const SENSOR = { x: NOTCH_CX + 22, y: 16 };
+export const MENU_H = 30;
+export const SCREEN_CX = SCREEN_W / 2;
+/** The pet's window sits on the desktop just under the menu bar, centred. */
+export const PET_X = SCREEN_CX - CANVAS_W / 2;
+export const PET_Y = MENU_H + 4;
 
 const LID = 22;
+/** The camera and, beside it, the ambient light sensor, in the top bezel. */
+export const CAMERA = { x: SCREEN_CX, y: -LID / 2 };
+export const SENSOR = { x: SCREEN_CX + 26, y: -LID / 2 };
 
 export type Camera = { zoom: number; cy: number; cx?: number };
 
-/** The close-up on the notch that the hand scenes share. */
-export const CLOSE_CAMERA: Camera = { zoom: 2.4, cy: 182 };
+/**
+ * The close-up on the sensor and the pet that the petting scenes share. The
+ * portrait frame is narrower and taller, so it frames wider and lower: the
+ * hand reaching down from above the lid has room, and the cards sit either
+ * side of the pet.
+ */
+export const closeCamera = (portrait: boolean): Camera =>
+  portrait ? { zoom: 2.0, cy: 240 } : { zoom: 2.4, cy: 182 };
 
-const NotchShape: React.FC = () => {
-  const w = NOTCH_W;
-  const h = NOTCH_H;
-  const r = 12;
-  const f = 7;
-  return (
-    <svg
-      width={w + 2 * f}
-      height={h}
-      viewBox={`${-f} 0 ${w + 2 * f} ${h}`}
-      style={{ position: "absolute", left: NOTCH_CX - w / 2 - f, top: 0, overflow: "visible" }}
-    >
-      <path
-        d={`M ${-f} 0 Q 0 0 0 ${f} L 0 ${h - r} Q 0 ${h} ${r} ${h} L ${w - r} ${h} Q ${w} ${h} ${w} ${h - r} L ${w} ${f} Q ${w} 0 ${w + f} 0 Z`}
-        fill={colors.bezel}
-      />
-      {/* camera lens */}
-      <circle cx={w / 2} cy={CAMERA.y} r={5.2} fill="#0B0D14" />
-      <circle cx={w / 2} cy={CAMERA.y} r={3} fill="#131A2E" />
-      <circle cx={w / 2 - 1.2} cy={CAMERA.y - 1.2} r={1} fill="rgba(140,170,255,0.35)" />
-      {/* ambient light sensor */}
-      <circle cx={w / 2 + 22} cy={SENSOR.y} r={2.2} fill="#15161A" />
-    </svg>
-  );
+/** Where a stage point lands in the frame for a camera, in pixels. */
+export const toFrame = (p: { x: number; y: number }, camera: Camera, size: { width: number; height: number }) => {
+  const { zoom, cy, cx = SCREEN_CX } = camera;
+  return { x: size.width / 2 + (p.x - cx) * zoom, y: size.height / 2 + (p.y - cy) * zoom };
 };
+
+const BezelEyes: React.FC = () => (
+  <svg
+    width={80}
+    height={LID}
+    viewBox={`-40 ${-LID} 80 ${LID}`}
+    style={{ position: "absolute", left: CAMERA.x - 40, top: -LID, overflow: "visible" }}
+  >
+    {/* camera lens */}
+    <circle cx={0} cy={CAMERA.y} r={5.2} fill="#0B0D14" />
+    <circle cx={0} cy={CAMERA.y} r={3} fill="#131A2E" />
+    <circle cx={-1.2} cy={CAMERA.y - 1.2} r={1} fill="rgba(140,170,255,0.35)" />
+    {/* ambient light sensor */}
+    <circle cx={SENSOR.x - CAMERA.x} cy={SENSOR.y} r={2.4} fill="#1A1B20" />
+  </svg>
+);
 
 const MenuBar: React.FC = () => {
   const item: React.CSSProperties = { marginRight: 22, fontWeight: 500 };
@@ -64,7 +68,7 @@ const MenuBar: React.FC = () => {
         left: 0,
         top: 0,
         width: SCREEN_W,
-        height: NOTCH_H,
+        height: MENU_H,
         background: "rgba(14, 10, 22, 0.5)",
         display: "flex",
         alignItems: "center",
@@ -95,16 +99,17 @@ const MenuBar: React.FC = () => {
   );
 };
 
-export const NotchStage: React.FC<{
+export const MacStage: React.FC<{
   camera: Camera;
-  /** Sits in the pet window, 400x240 pt under the notch, clipped to the screen. */
+  /** Sits in the pet's window, 400x240 pt on the desktop, clipped to the screen. */
   pet?: React.ReactNode;
   /** 0..1: how much light is kept off the top of the screen (a hand's shadow). */
   dim?: number;
   /** Drawn above the laptop, in screen points (hand, callouts). */
   overlay?: React.ReactNode;
 }> = ({ camera, pet, dim = 0, overlay }) => {
-  const { zoom, cy, cx = NOTCH_CX } = camera;
+  const { width, height } = useLayout();
+  const { zoom, cy, cx = SCREEN_CX } = camera;
   return (
     <AbsoluteFill style={{ background: sceneBackground, overflow: "hidden" }}>
       <div
@@ -115,7 +120,7 @@ export const NotchStage: React.FC<{
           width: SCREEN_W,
           height: SCREEN_H,
           transformOrigin: "0 0",
-          transform: `translate(${960 - cx * zoom}px, ${540 - cy * zoom}px) scale(${zoom})`,
+          transform: `translate(${width / 2 - cx * zoom}px, ${height / 2 - cy * zoom}px) scale(${zoom})`,
         }}
       >
         {/* the base, seen edge-on below the lid */}
@@ -157,6 +162,7 @@ export const NotchStage: React.FC<{
               "0 0 0 2.5px #3B3B41, 0 0 0 3.5px #1A1A1D, 0 40px 120px rgba(0,0,0,0.7)",
           }}
         />
+        <BezelEyes />
         <div
           style={{
             position: "absolute",
@@ -187,11 +193,10 @@ export const NotchStage: React.FC<{
               style={{
                 position: "absolute",
                 inset: 0,
-                background: `radial-gradient(ellipse 420px 320px at ${NOTCH_CX}px 0px, rgba(0,0,0,${0.78 * dim}), rgba(0,0,0,${0.35 * dim}) 55%, rgba(0,0,0,${0.12 * dim}) 100%)`,
+                background: `radial-gradient(ellipse 420px 320px at ${SENSOR.x}px 0px, rgba(0,0,0,${0.78 * dim}), rgba(0,0,0,${0.35 * dim}) 55%, rgba(0,0,0,${0.12 * dim}) 100%)`,
               }}
             />
           ) : null}
-          <NotchShape />
         </div>
         {overlay}
       </div>

@@ -10,6 +10,7 @@ import {
 import { AppIcon } from "../components/AppIcon";
 import { useStaticImage } from "../components/manifest";
 import { PlaceholderPet } from "../components/PlaceholderPet";
+import { useLayout } from "../layout";
 import { colors, fontFamily, sceneBackground } from "../theme";
 import { BEATS } from "../timings";
 import { MUSIC, hasMusic } from "../audio";
@@ -124,6 +125,7 @@ const MyCatNote: React.FC = () => {
 
 export const Outro: React.FC = () => {
   const frame = useCurrentFrame();
+  const { portrait } = useLayout();
   return (
     <AbsoluteFill
       style={{
@@ -153,13 +155,13 @@ export const Outro: React.FC = () => {
             filter: "drop-shadow(0 24px 50px rgba(0,0,0,0.5))",
           }}
         >
-          <AppIcon size={220} />
+          <AppIcon size={portrait ? 240 : 190} />
         </div>
         <Interactive.Div
           name="Outro title"
           style={{
-            marginTop: 36,
-            fontSize: 150,
+            marginTop: 32,
+            fontSize: portrait ? 150 : 140,
             fontWeight: 800,
             letterSpacing: "-0.05em",
             lineHeight: 1,
@@ -170,16 +172,16 @@ export const Outro: React.FC = () => {
             }),
           }}
         >
-          mac pets
+          Mac Pets
         </Interactive.Div>
         <Interactive.Div
-          name="Outro sub"
+          name="Outro download"
           style={{
-            marginTop: 24,
-            fontSize: 52,
-            fontWeight: 500,
-            letterSpacing: "-0.015em",
-            color: colors.inkSoft,
+            marginTop: 30,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 14,
             opacity: interpolate(frame, [b.sub, b.sub + 18], [0, 1], clamp),
             translate: interpolate(frame, [b.sub, b.sub + 36], ["0px 30px", "0px 0px"], {
               ...clamp,
@@ -187,9 +189,25 @@ export const Outro: React.FC = () => {
             }),
           }}
         >
-          Menu bar app for macOS · Cats and dogs welcome
+          <div
+            style={{
+              padding: "16px 40px",
+              borderRadius: 999,
+              background: colors.berry,
+              color: "#fff",
+              fontSize: portrait ? 50 : 48,
+              fontWeight: 700,
+              letterSpacing: "-0.01em",
+              boxShadow: "0 18px 50px rgba(232, 99, 125, 0.35)",
+            }}
+          >
+            macpets-site.vercel.app
+          </div>
+          <div style={{ fontSize: portrait ? 34 : 32, fontWeight: 500, color: colors.inkSoft }}>
+            For Apple silicon MacBooks
+          </div>
         </Interactive.Div>
-        <div style={{ display: "flex", gap: 40, marginTop: 70, alignItems: "flex-end" }}>
+        <div style={{ display: "flex", gap: 40, marginTop: portrait ? 90 : 50, alignItems: "flex-end" }}>
           <LineupPet still="stills/mochi.png" species="cat" delay={0} />
           <LineupPet still="stills/dog-cutout.png" species="dog" delay={8} />
           <div style={{ position: "relative" }}>

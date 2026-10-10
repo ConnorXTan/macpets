@@ -8,20 +8,21 @@
  * with different segment lengths only need the beats below nudged, if at all.
  */
 export const FPS = 60;
-export const WIDTH = 1920;
-export const HEIGHT = 1080;
+
+/** The two cuts: landscape for the website and YouTube, portrait for Reels, TikTok and Shorts. */
+export const LANDSCAPE = { width: 1920, height: 1080 };
+export const PORTRAIT = { width: 1080, height: 1920 };
 
 /** Crossfade between scenes. */
 export const TRANSITION = 20;
 
-/** Scene lengths, in the order they play. */
+/** Scene lengths, in the order they play: about 29 seconds in all. */
 export const SCENES = {
-  hook: 240,
-  hand: 480,
-  ownHand: 400,
-  moods: 330,
-  ownPet: 510,
-  outro: 250,
+  hook: 210,
+  pet: 450,
+  ownPet: 420,
+  friends: 420,
+  outro: 300,
 };
 
 export type SceneName = keyof typeof SCENES;
@@ -40,48 +41,45 @@ export const TOTAL_DURATION =
 
 export const BEATS = {
   hook: {
-    /** The pet slides down out of the notch. */
-    peek: 70,
-    title: 100,
+    /** The pet pops onto the desktop. */
+    pop: 52,
+    title: 78,
   },
-  hand: {
+  pet: {
     /** Camera push-in from the hook's framing to the close-up. */
-    zoomEnd: 70,
-    sensorCallout: 62,
-    handIn: 150,
-    /** Light level crosses the threshold: petting starts. */
-    dark: 190,
-    handOut: 390,
-    glow: 412,
-  },
-  ownHand: {
-    title: 6,
-    cameraIn: 20,
-    /** The hand lines up: the guide turns green, then 3-2-1. */
-    ready: 90,
-    shutter: 200,
-    painted: 222,
-    fan: 280,
-  },
-  moods: {
-    title: 0,
-    cards: 24,
-    stagger: 14,
+    zoomEnd: 60,
+    sensorCallout: 50,
+    handIn: 116,
+    /** Light level crosses the line: petting starts. */
+    dark: 156,
+    handOut: 356,
+    glow: 378,
   },
   ownPet: {
-    photoIn: 10,
-    scan: 60,
-    scanEnd: 115,
-    lift: 110,
-    badge: 150,
-    toNotch: 255,
-    /** The hand cups the notch over the dog; relative to toNotch. */
+    photoIn: 6,
+    scan: 40,
+    scanEnd: 90,
+    lift: 86,
+    badge: 116,
+    /** The cut-out moves onto the Mac. */
+    toMac: 196,
+    /** The hand covers the sensor over the dog; relative to toMac. */
     dog: {
-      handIn: 36,
-      dark: 76,
-      handOut: 190,
-      glow: 212,
+      handIn: 26,
+      dark: 58,
+      handOut: 176,
+      glow: 194,
     },
+  },
+  friends: {
+    board: 4,
+    /** Your XP counts up past the friend in first place. */
+    climb: 56,
+    climbEnd: 196,
+    /** The rows trade places. */
+    swap: 186,
+    request: 246,
+    accept: 296,
   },
   outro: {
     icon: 12,

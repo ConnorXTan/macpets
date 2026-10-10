@@ -13,16 +13,21 @@ import { CuppedHand, handCover, handStroke, lightLevel } from "../components/Han
 import { Check, Paw } from "../components/Icons";
 import { LightMeter } from "../components/LightMeter";
 import { useStaticImage } from "../components/manifest";
-import { CLOSE_CAMERA, NotchStage } from "../components/NotchStage";
+import { MacStage, closeCamera } from "../components/MacStage";
 import { PettedPet } from "../components/PettedPet";
 import { PlaceholderPet } from "../components/PlaceholderPet";
+import { useLayout } from "../layout";
 import { colors, fontFamily, sceneBackground } from "../theme";
 import { BEATS, SCENES } from "../timings";
 
 const b = BEATS.ownPet;
 const ease = Easing.bezier(0.16, 1, 0.3, 1);
 const PHOTO = 600;
-const CARD = { left: 250, top: 210 };
+/** The photo card: left of the words in landscape, above them in portrait. */
+const useCard = () => {
+  const { portrait, width } = useLayout();
+  return portrait ? { left: (width - PHOTO) / 2, top: 330 } : { left: 250, top: 210 };
+};
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
@@ -53,6 +58,8 @@ const Cutout: React.FC<{ src: string | null | undefined }> = ({ src }) =>
 
 const PhotoToCutout: React.FC = () => {
   const frame = useCurrentFrame();
+  const { portrait } = useLayout();
+  const CARD = useCard();
   const photo = useStaticImage("stills/dog-photo.png");
   const cutout = useStaticImage("stills/dog-cutout.png");
   const scanY = interpolate(frame, [b.scan, b.scanEnd], [0, PHOTO], {
@@ -178,11 +185,17 @@ const PhotoToCutout: React.FC = () => {
       </div>
 
       {/* the words */}
-      <div style={{ position: "absolute", left: 1010, top: 290, width: 800, color: colors.ink }}>
+      <div
+        style={
+          portrait
+            ? { position: "absolute", left: 60, right: 60, top: 1040, color: colors.ink, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }
+            : { position: "absolute", left: 1010, top: 290, width: 800, color: colors.ink }
+        }
+      >
         <Interactive.Div
           name="Own pet title"
           style={{
-            fontSize: 100,
+            fontSize: portrait ? 92 : 100,
             fontWeight: 700,
             letterSpacing: "-0.04em",
             lineHeight: 1.02,
@@ -193,20 +206,21 @@ const PhotoToCutout: React.FC = () => {
             }),
           }}
         >
-          Your own pet
+          Bring your own pet
         </Interactive.Div>
         <Interactive.Div
           name="Own pet sub"
           style={{
             marginTop: 22,
-            fontSize: 48,
+            fontSize: portrait ? 44 : 48,
             fontWeight: 500,
             lineHeight: 1.2,
+            textWrap: "balance",
             color: colors.inkSoft,
             opacity: interpolate(frame, [b.scan, b.scan + 20], [0, 1], clamp),
           }}
         >
-          Import a photo. Vision lifts it off the background.
+          Import a photo of your cat or dog. The background comes off by itself.
         </Interactive.Div>
         <div
           style={{
@@ -254,17 +268,18 @@ const PhotoToCutout: React.FC = () => {
   );
 };
 
-/** The dog, now under the notch, petted the same way: a hand over the sensor. */
-const DogUnderNotch: React.FC = () => {
+/** The dog, now on the Mac, petted the same way: a hand over the sensor. */
+const DogOnMac: React.FC = () => {
   const frame = useCurrentFrame();
+  const { portrait } = useLayout();
   const d = b.dog;
   const cover = handCover(frame, d);
   return (
     <>
-      <NotchStage
+      <MacStage
         camera={{
-          zoom: interpolate(frame, [0, 60], [2.1, CLOSE_CAMERA.zoom], { ...clamp, easing: ease }),
-          cy: CLOSE_CAMERA.cy,
+          zoom: interpolate(frame, [0, 60], [closeCamera(portrait).zoom - 0.3, closeCamera(portrait).zoom], { ...clamp, easing: ease }),
+          cy: closeCamera(portrait).cy,
         }}
         dim={cover * 0.85}
         pet={<PettedPet clip="dog" pettedAt={d.dark} glowAt={d.glow} />}
@@ -274,14 +289,12 @@ const DogUnderNotch: React.FC = () => {
         level={lightLevel(frame, d)}
         style={{
           position: "absolute",
-          right: 70,
-          top: 200,
+          ...(portrait ? { right: 40, top: 640, transformOrigin: "top right" } : { right: 70, top: 200, transformOrigin: "top right" }),
           scale: "0.72",
-          transformOrigin: "top right",
           opacity: interpolate(frame, [d.handIn - 20, d.handIn], [0, 1], clamp),
         }}
       />
-      <Caption title="…and it moves in" sub="right under your notch" enterAt={20} />
+      <Caption title="…and it moves in" sub="Pet it the same way" enterAt={20} />
     </>
   );
 };
@@ -290,18 +303,18 @@ export const OwnPet: React.FC = () => {
   const frame = useCurrentFrame();
   return (
     <AbsoluteFill style={{ background: colors.bg }}>
-      <Sequence durationInFrames={b.toNotch + 24} premountFor={30}>
+      <Sequence durationInFrames={b.toMac + 24} premountFor={30}>
         <PhotoToCutout />
       </Sequence>
       <Sequence
-        from={b.toNotch}
-        durationInFrames={SCENES.ownPet - b.toNotch}
+        from={b.toMac}
+        durationInFrames={SCENES.ownPet - b.toMac}
         premountFor={30}
         style={{
-          opacity: interpolate(frame, [b.toNotch, b.toNotch + 24], [0, 1], clamp),
+          opacity: interpolate(frame, [b.toMac, b.toMac + 24], [0, 1], clamp),
         }}
       >
-        <DogUnderNotch />
+        <DogOnMac />
       </Sequence>
       <PhotoCredit />
     </AbsoluteFill>
