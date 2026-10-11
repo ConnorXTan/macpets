@@ -51,12 +51,13 @@ export const WRIST = 0.22;
 /** The smallest height that keeps the hand's faded wrist off the top of the frame for a fingertip at tipY. */
 export const handHeightFor = (tipY: number) => Math.ceil(tipY / (TIP.y - WRIST));
 
-export const PaintedHand: React.FC<{ tipX: number; tipY: number; height: number; cover: number; glide?: number }> = ({
+export const PaintedHand: React.FC<{ tipX: number; tipY: number; height: number; cover: number; glide?: number; shadow?: string }> = ({
   tipX,
   tipY,
   height,
   cover,
   glide = 0,
+  shadow = "rgba(29, 53, 87, 0.45)",
 }) => {
   const width = height * ASPECT;
   const reach = height * 0.07;
@@ -70,7 +71,7 @@ export const PaintedHand: React.FC<{ tipX: number; tipY: number; height: number;
         top: tipY - TIP.y * height + y,
         width,
         height,
-        filter: "drop-shadow(0 14px 18px rgba(29, 53, 87, 0.45))",
+        filter: `drop-shadow(0 14px 18px ${shadow})`,
       }}
     />
   );
