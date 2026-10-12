@@ -3,19 +3,23 @@ import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "rem
 import { useLayout } from "../../layout";
 import { Hearts } from "../components/Hearts";
 import { Print, printBox } from "../components/Print";
-import { Heading, MarkerArrow } from "../components/Type";
+import { Heading, MarkerArrow, Note, headAt } from "../components/Type";
 import { BEATS, SCENES } from "../timings";
 import { clamp, door } from "../world";
 
 const b = BEATS.photo;
+
+/** Louie's photo is 3:4, framed a little above centre; the bottom of his front paw sits about here in it. */
+const PHOTO = { aspect: 4 / 3, focusY: 0.24, paw: { x: 0.68, y: 0.515 } };
 
 /** Louie's cut-out is 640 x 374; his head sits about here in it. */
 const CUTOUT = { aspect: 374 / 640, head: { x: 0.78, y: 0.16 } };
 
 /**
  * Bring your own cat or dog: the website's photo-to-pet pair. The owner's
- * cat Louie in a photo, a marker arrow, and Louie cut out on the second
- * print, developing like an instant photo, then purring.
+ * cat Louie in a photo, "my cat :3" written on the floor beside him in
+ * white paint pen, a marker arrow, and Louie cut out on the second print,
+ * developing like an instant photo, then purring.
  */
 export const Photo: React.FC = () => {
   const frame = useCurrentFrame();
@@ -27,6 +31,7 @@ export const Photo: React.FC = () => {
         mac: { x: 440, y: 1024, window: 400 },
         arrow: { x: 650, y: 640, w: 260, h: 330 },
         caption: 44,
+        note: 44,
       }
     : {
         width: 500,
@@ -34,8 +39,17 @@ export const Photo: React.FC = () => {
         mac: { x: 1090, y: 330, window: 494 },
         arrow: { x: 838, y: 470, w: 240, h: 130 },
         caption: 42,
+        note: 48,
       };
   const box = printBox(L.width, L.photo.window);
+  // "my cat :3" on the floor down and left of Louie's paw, a little arrow hooking up to it.
+  const n = L.note;
+  const shown = box.windowWidth * PHOTO.aspect;
+  const paw = { x: box.windowWidth * PHOTO.paw.x, y: (L.photo.window - shown) * PHOTO.focusY + shown * PHOTO.paw.y };
+  const noteTop = paw.y + n * 1.2;
+  const from = { x: paw.x - n * 0.45, y: noteTop + n * 0.5 };
+  const tip = { x: paw.x + n * 0.15, y: paw.y + n * 0.3 };
+  const bend = { x: tip.x + n * 0.35, y: tip.y + n * 0.85 };
   const develop = interpolate(frame - b.develop, [0, 70], [0, 1], clamp);
   const cut = { w: box.windowWidth * 0.94 };
   const cutTop = (L.mac.window - cut.w * CUTOUT.aspect) / 2;
@@ -71,7 +85,20 @@ export const Photo: React.FC = () => {
       >
         <Img
           src={staticFile("img/louie-photo.jpg")}
-          style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 24%" }}
+          style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `50% ${PHOTO.focusY * 100}%` }}
+        />
+        <Note at={b.cat} size={n} color={door.paper} style={{ right: box.windowWidth - (paw.x - n * 0.75), top: noteTop }}>
+          my cat :3
+        </Note>
+        <MarkerArrow
+          at={b.cat + 14}
+          width={box.windowWidth}
+          height={L.photo.window}
+          stroke={5}
+          color={door.paper}
+          d={`M ${from.x} ${from.y} C ${from.x + n * 0.75} ${from.y + n * 0.1}, ${bend.x} ${bend.y}, ${tip.x} ${tip.y}`}
+          head={headAt(tip, bend, n * 0.42)}
+          style={{ left: 0, top: 0 }}
         />
       </Print>
       {portrait ? (

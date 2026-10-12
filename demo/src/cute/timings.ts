@@ -16,8 +16,8 @@ export const TURN = 30;
 export const SCENES = {
   hello: 216,
   pet: 336,
-  moods: 246,
-  photo: 246,
+  moods: 222,
+  photo: 270,
   outro: 276,
 };
 
@@ -62,11 +62,13 @@ export const BEATS = {
   photo: {
     title: 14,
     photo: 22,
-    arrow: 52,
-    mac: 66,
+    /** "my cat :3" written on the photo, with a little arrow to Louie. */
+    cat: 60,
+    arrow: 84,
+    mac: 98,
     /** Louie develops on the second print, like an instant photo. */
-    develop: 86,
-    hearts: 150,
+    develop: 118,
+    hearts: 182,
   },
   outro: {
     trail: 14,
