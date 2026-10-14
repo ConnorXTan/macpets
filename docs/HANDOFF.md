@@ -25,7 +25,8 @@ online game: accounts, pet XP and levels (phase 1), friends and leaderboards
   alone. Publishable key: `sb_publishable_pyNHWaomB4yDvF1rWTdq-w_Tx8D6J5o`.
 - `main` holds phase 2 (merged `10aa5d2` and the commits around it), ahead
   of `origin/main` and **not pushed**. The phase 2 migration is applied to the
-  local stack.
+  local stack. `20261014120000_afk_tenth` (AFK XP at a tenth) is applied
+  locally only, **not to the cloud** yet.
 
 ## Running it
 
@@ -131,7 +132,8 @@ codes land here; no real email is sent locally).
   its server already has him).
 - **No daily XP cap.** Taping the sensor and AFK petting are fine.
 - **Five-minute pets:** full XP for 5 minutes of continuous petting, then
-  half until the hand lifts for 3 s; the next petting starts a fresh 5 minutes.
+  a tenth until the hand lifts for 3 s; the next petting starts a fresh 5
+  minutes (it was half until 2026-10-14, the owner's call).
 - XP is refused only for pointer petting that moves like a program
   (`StrokeCheck`) and while nobody can be at the Mac: screen locked, display
   asleep, screensaver (`Presence`).
@@ -143,7 +145,7 @@ codes land here; no real email is sent locally).
   of dark the pet is petted, AFK after five minutes like tape, until the room
   is over 15 lux. The owner tried a flat lux line first and went back.
   **After five minutes covered, AFK or a darker room** (2026-10-07): under
-  10% of the room is still a hand (AFK, keeps petting at half XP; a cupped
+  10% of the room is still a hand (AFK, keeps petting at 1/10 XP; a cupped
   hand measured 3%); between 10% and 30% for 10 s is the room grown darker
   under a pet that was never a hand, so the room is learned again and the
   pet let go, unless it's learned under 10 lux: then it stays petted, AFK.
@@ -179,7 +181,7 @@ codes land here; no real email is sent locally).
 - **Backend** (`supabase/`): 10 migrations, Edge Function `delete-account`,
   email templates, pgTAP tests. Server owns XP: `report_petting` clamps every
   report to real time with a streak budget, refuses reports under 5 s apart
-  (`too_soon`), pays full XP for 5 minutes of petting at a time and half after
+  (`too_soon`), pays full XP for 5 minutes of petting at a time and a tenth after
   that until the hand lifts for 3 s (AFK detection), carries fractions. Password
   sign-ins blocked by a Custom Access Token hook; profile made on email
   confirmation; 50 photo pets max; pictures only for real pets; default
