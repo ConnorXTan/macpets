@@ -25,8 +25,8 @@ online game: accounts, pet XP and levels (phase 1), friends and leaderboards
   alone. Publishable key: `sb_publishable_pyNHWaomB4yDvF1rWTdq-w_Tx8D6J5o`.
 - `main` holds phase 2 (merged `10aa5d2` and the commits around it), ahead
   of `origin/main` and **not pushed**. The phase 2 migration is applied to the
-  local stack. `20261014120000_afk_tenth` (AFK XP at a tenth) is applied
-  locally only, **not to the cloud** yet.
+  local stack. `20261014120000_afk_tenth` (AFK XP at a tenth) is on the
+  local stack and the cloud (2026-10-14, with version 0.12).
 
 ## Running it
 
