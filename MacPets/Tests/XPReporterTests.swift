@@ -108,17 +108,17 @@ final class XPReporterTests: XCTestCase {
         XCTAssertEqual(backend.xp[pet], 5)
     }
 
-    func testTheGuessHalvesAfterFiveMinutesLikeTheServer() async {
+    func testTheGuessDropsToATenthAfterFiveMinutesLikeTheServer() async {
         await run(700, petted: true)
-        // 300 s at a point a second, then 400 s at half.
-        XCTAssertEqual(gained, 500)
+        // 300 s at a point a second, then 400 s at a tenth.
+        XCTAssertEqual(gained, 340)
     }
 
     func testTheGuessIsSplitAtTheThresholdsLikeTheServer() {
         XCTAssertEqual(XPReporter.xp(from: 0, to: 60), 60)
-        XCTAssertEqual(XPReporter.xp(from: 270, to: 330), 45, "30 s at 1.0, 30 s at 0.5")
-        XCTAssertEqual(XPReporter.xp(from: 5000, to: 5060), 30, "half however long it goes on")
-        XCTAssertEqual(XPReporter.xp(from: 200, to: 1000), 100 + 350)
+        XCTAssertEqual(XPReporter.xp(from: 270, to: 330), 33, accuracy: 1e-9, "30 s at 1.0, 30 s at 0.1")
+        XCTAssertEqual(XPReporter.xp(from: 5000, to: 5060), 6, accuracy: 1e-9, "a tenth however long it goes on")
+        XCTAssertEqual(XPReporter.xp(from: 200, to: 1000), 100 + 70, accuracy: 1e-9)
     }
 
     func testALiftedHandStartsAFreshFiveMinutes() async {
@@ -130,27 +130,27 @@ final class XPReporterTests: XCTestCase {
         await run(10, petted: true)
         // 3.5 s without petting since the last report: a break, as the server
         // will see it, though no single lift reached 3 s.
-        XCTAssertEqual(gained, 310, "300, then 0.5 s at half, then 10 s at full")
+        XCTAssertEqual(gained, 310, "300, then 0.5 s at a tenth, then 10 s at full")
     }
 
-    func testHalvedShowsAfterFiveMinutesAndClearsOnALift() async {
+    func testAFKShowsAfterFiveMinutesAndClearsOnALift() async {
         await run(299, petted: true)
-        XCTAssertFalse(reporter.halved)
+        XCTAssertFalse(reporter.afk)
         await run(2, petted: true)
-        XCTAssertTrue(reporter.halved, "five minutes without a break")
+        XCTAssertTrue(reporter.afk, "five minutes without a break")
         await run(2, petted: false)
-        XCTAssertTrue(reporter.halved, "a 2 s pause isn't a lift")
+        XCTAssertTrue(reporter.afk, "a 2 s pause isn't a lift")
         await run(1.1, petted: false)
-        XCTAssertFalse(reporter.halved, "3 s off the notch resets it")
+        XCTAssertFalse(reporter.afk, "3 s off the notch resets it")
         await run(10, petted: true)
-        XCTAssertFalse(reporter.halved)
+        XCTAssertFalse(reporter.afk)
     }
 
-    func testAPauseUnderThreeSecondsKeepsTheHalfRate() async {
+    func testAPauseUnderThreeSecondsKeepsTheAFKRate() async {
         await run(305, petted: true)
         await run(2, petted: false) // under the 10 s gap: nothing sent yet
         await run(10, petted: true)
-        XCTAssertEqual(gained, 307, "300 + 5 s at half + 10 s at half")
+        XCTAssertEqual(gained, 301, "300 + 5 s at a tenth + 10 s at a tenth")
     }
 
     func testOfflinePettingStopsTheGuessUntilAReportGetsThrough() async {

@@ -29,11 +29,12 @@ public final class XPReporter: ObservableObject {
     /// sleep doesn't count the nap as petting.
     static let maxTickGap: TimeInterval = 0.5
     /// The server's streak rules: five minutes of petting (`fullUntil`) earn
-    /// in full, then half until the hand lifts; this long without petting
+    /// in full, then `afkRate` until the hand lifts; this long without petting
     /// between two reports (a lifted hand) is a break, and the next petting
     /// starts a fresh five minutes. A report crossing the line is split there.
     static let streakGap: TimeInterval = 3
     static let fullUntil: TimeInterval = 300
+    static let afkRate = 0.1
 
     /// What the last report earned, one row per pet.
     @Published public private(set) var latest: [PettingResult] = []
@@ -41,9 +42,9 @@ public final class XPReporter: ObservableObject {
     /// In whole points, so views redraw once a point rather than ten times a
     /// second.
     @Published public private(set) var liveXP: Double = 0
-    /// Five minutes of petting without a break: XP comes at half until the
-    /// hand lifts for `streakGap` (the server's rule, mirrored for the UI).
-    @Published public private(set) var halved = false
+    /// Five minutes of petting without a break: XP comes at `afkRate` until
+    /// the hand lifts for `streakGap` (the server's rule, mirrored for the UI).
+    @Published public private(set) var afk = false
     /// Called with each report's results.
     public var onReport: (([PettingResult]) -> Void)?
     /// Called for each whole point of live XP, as it's earned.
@@ -107,7 +108,7 @@ public final class XPReporter: ObservableObject {
         }
 
         let afk = streakSoFar + pettedSeconds > Self.fullUntil
-        if afk != halved { halved = afk }
+        if afk != self.afk { self.afk = afk }
 
         guard pettedSeconds >= 1 else { return }
         // Long petting goes out every `interval`; the rest once the hand
@@ -133,18 +134,21 @@ public final class XPReporter: ObservableObject {
         let xp = Self.xp(from: end - dt, to: end)
         guessed += xp
         publishLive(guessed + guessedInFlight)
-        let before = Int(earned)
+        // The same hair of slack as `publishLive`: a tenth a second, summed
+        // tick by tick, lands just under each whole point.
+        let before = Int(earned + 1e-6)
         earned += xp
-        if Int(earned) > before { onGain?(Int(earned) - before) }
+        let after = Int(earned + 1e-6)
+        if after > before { onGain?(after - before) }
     }
 
     /// The server's XP for streak seconds `start` to `end`: 1 per second up
-    /// to `fullUntil`, 0.5 beyond.
+    /// to `fullUntil`, `afkRate` beyond.
     static func xp(from start: TimeInterval, to end: TimeInterval) -> Double {
         func overlap(_ low: TimeInterval, _ high: TimeInterval) -> TimeInterval {
             max(0, min(end, high) - max(start, low))
         }
-        return overlap(0, fullUntil) + 0.5 * overlap(fullUntil, .infinity)
+        return overlap(0, fullUntil) + afkRate * overlap(fullUntil, .infinity)
     }
 
     /// Sends the whole petted seconds so far, keeping the fraction for the
@@ -229,6 +233,6 @@ public final class XPReporter: ObservableObject {
         guessedInFlight = 0
         guessing = true
         liveXP = 0
-        halved = false
+        afk = false
     }
 }

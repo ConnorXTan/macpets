@@ -44,7 +44,7 @@ struct MenuView: View {
         VStack(spacing: 0) {
             header
             VStack(alignment: .leading, spacing: 14) {
-                if xp.halved {
+                if xp.afk {
                     AFKNotice(dark: sensor.status == .dark)
                         .transition(.opacity)
                 }
@@ -225,7 +225,7 @@ struct MenuView: View {
     }
 }
 
-/// Petted five minutes without a break: XP comes at half until the hand
+/// Petted five minutes without a break: XP comes at a tenth until the hand
 /// lifts. Amber, not alarm red: nothing's wrong, it's just a heads-up. In a
 /// room too dark to feel a hand, the dark is the hand, so light lifts it.
 private struct AFKNotice: View {
@@ -237,7 +237,7 @@ private struct AFKNotice: View {
                 .font(.system(size: 13, weight: .semibold))
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
-                Text("AFK detected, XP gains halved")
+                Text("AFK detected, XP cut to 1/10")
                     .font(Theme.rounded(12, .bold))
                 Text(dark ? "It's dark, so it counts as AFK. Turn a light on to reset."
                           : "Lift your hand for 3 seconds to reset.")
