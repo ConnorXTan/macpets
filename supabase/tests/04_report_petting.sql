@@ -110,20 +110,20 @@ select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 240
 select is(tests.gain(60), 60, 'streak 240 -> 300: full rate for the first 5 minutes');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 300, 'streak_seconds is now 300');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 300);
-select is(tests.gain(60), 30, 'streak 300 -> 360: half after 5 minutes');
+select is(tests.gain(60), 6, 'streak 300 -> 360: a tenth after 5 minutes');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 5000);
-select is(tests.gain(60), 30, 'still half long after: no lower rate');
+select is(tests.gain(60), 6, 'still a tenth long after: no lower rate');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '60 seconds', 270);
-select is(tests.gain(60), 45, 'a report crossing 300 is split: 30 s at 1.0 + 30 s at 0.5');
+select is(tests.gain(60), 33, 'a report crossing 300 is split: 30 s at 1.0 + 30 s at 0.1');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '25 seconds', 310);
-select is(tests.gain(25), 12, 'half applies to the credited seconds, rounded down (25 x 0.5)');
+select is(tests.gain(25), 2, 'a tenth applies to the credited seconds, rounded down (25 x 0.1)');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).xp_fraction, 0.5::numeric, 'the half XP left over is kept for the next report');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '25 seconds', 335, 0, (clock_timestamp() at time zone 'utc')::date, 0.5);
-select is(tests.gain(25), 13, 'a carried half makes the next report whole (25 x 0.5 + 0.5)');
+select is(tests.gain(25), 3, 'a carried half makes the next report whole (25 x 0.1 + 0.5)');
 
 -- ---------------------------------------------------------------- breaks (a lifted hand)
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '62 seconds', 5000);
-select is(tests.gain(60), 30, 'under 3 s without petting is no break: still half');
+select is(tests.gain(60), 6, 'under 3 s without petting is no break: still a tenth');
 select is((tests.state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')).streak_seconds, 5060, 'streak_seconds grew to 5060');
 select tests.set_state('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '63.5 seconds', 5000);
 select is(tests.gain(60), 60, 'a 3 s lift resets: the next 5 minutes earn in full again');
