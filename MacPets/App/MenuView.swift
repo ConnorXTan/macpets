@@ -239,7 +239,7 @@ private struct AFKNotice: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("AFK detected, XP cut to 1/10")
                     .font(Theme.rounded(12, .bold))
-                Text(dark ? "It's dark, so it counts as AFK. Turn a light on to reset."
+                Text(dark ? "Turn a light on to reset."
                           : "Lift your hand for 3 seconds to reset.")
                     .font(Theme.rounded(11, .medium))
                     .foregroundStyle(Theme.inkSoft)
