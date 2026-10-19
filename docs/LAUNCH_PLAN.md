@@ -15,6 +15,55 @@ Decided (2026-10-06):
   can't serve it).
 - Order: website → friend test → coin store → auto-updates (Sparkle).
 
+## 1.0, free (decided 2026-10-19)
+
+The owner is launching 1.0 to the public **free**: the coin store (Track B)
+becomes a later update. Tracks A and C below are done apart from A7 (the
+domain). What 1.0 still needs, without a domain or an app email yet unless
+marked:
+
+**Done on branch `1.0-prep` (2026-10-19, not yet released):**
+
+- End-to-end tests green: the local edge runtime had stopped (503 on
+  `delete-account`), and random hex test usernames tripped the username rules.
+- The sensor rests while the lid is shut on an external display; it read the
+  dark as a hand and petted all day.
+- Settings → Account → Help: a device report and a one-minute guided sensor
+  test that grades the sensor and saves a recording to send.
+- How to Pet, once after a first sign-in on a Mac.
+- `docs/DEVICE_TESTING.md`: what testers do, how to read results, the Macs
+  and setups to cover.
+
+**App, still to do:**
+
+- Crash reporting. Apple sends nothing for apps outside the App Store.
+  Choice for the owner: Sentry (a free account; best tooling), or the app
+  finding its own crash reports in `~/Library/Logs/DiagnosticReports` and
+  uploading them to Supabase (no new account; a table, a migration, more work).
+- Release 0.13 with the work above, so testers have the Help card.
+- Device testing runs on other Macs and on macOS 14 and 15
+  (`docs/DEVICE_TESTING.md`), then fixes for what they find.
+- Feature freeze, then a bug pass.
+
+**Website (no domain needed):** the demo video on the landing page (the
+fridge-door cut in `demo/out`, once the owner approves it), Vercel Web
+Analytics, removing the create-next-app leftovers in `public/`, hiding the
+refunds page until there's a store.
+
+**Needs the owner:**
+
+- A domain, then Resend for sign-in email (A7). The personal Gmail sends
+  30 an hour, and anyone can make it send codes to any address, which risks
+  Google locking the account. Then `support@<domain>` as the site's contact
+  (`src/lib/site.ts`) and `site_url` in Supabase.
+- Supabase Pro, or at least usage alerts and manual backups: the Free plan
+  has no backups, 1 GB of storage (pet pictures) and 5 GB egress.
+- A backup of the Sparkle EdDSA key (`docs/HANDOFF.md`, "Updates").
+
+**Launch:** a private beta (a waitlist, 50–100 people, a week or two of
+watching crashes and the first run), a press kit (icon, screenshots, video,
+a paragraph, the download link), then 1.0: version, changelog, launch posts.
+
 ## Track A: the website (`macpets-site`)
 
 **Status 2026-10-07: A1–A6 done.** Live at https://macpets-site.vercel.app

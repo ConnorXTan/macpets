@@ -311,6 +311,20 @@ enum DemoRenderer {
         let panel = MenuView(model: model, store: store, sensor: model.sensor, account: account, sync: sync, xp: xp)
         renderOffscreen(panel, size: NSHostingView(rootView: panel).fittingSize,
                         to: stills.appendingPathComponent("menu-panel.png"))
+        // The how-to-pet guide after a first sign-in: ready, half covered,
+        // petted, and on a Mac whose sensor can't be read.
+        let guides: [(String, LightSensor.Status, Double, Bool, Bool)] = [
+            ("ready", .armed, 85, false, false), ("covering", .covered, 30, false, false),
+            ("petted", .covered, 3, true, false), ("no-sensor", .unavailable("no ALS"), 0, false, false),
+            ("pointer", .lidClosed, 0, false, true),
+        ]
+        for (name, status, lux, petted, pointer) in guides {
+            renderOffscreen(PettingGuideContent(name: model.sprite.name, status: status, lux: lux, room: 85,
+                                                petted: petted, pointerPetting: pointer,
+                                                turnOnPointer: {}, done: {}) {
+                PetView(model: model, petHeight: 84, isPreview: true)
+            }, size: SignInView.size, to: stills.appendingPathComponent("guide-\(name).png"))
+        }
     }
 
     /// Light and dark (`<name>-dark.png`) renders of `view` at `size`.

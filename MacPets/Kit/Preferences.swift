@@ -68,6 +68,8 @@ public enum Preferences {
     public static let petOpacityKey = "petOpacity"
     /// Where the pet was dragged to, "x,y" of its feet; empty under the notch.
     public static let petPositionKey = "petPosition"
+    /// This Mac has had the how-to-pet guide (after its first sign-in).
+    public static let pettingGuideShownKey = "pettingGuideShown"
 
     public static func register(_ defaults: UserDefaults = .standard) {
         defaults.register(defaults: [

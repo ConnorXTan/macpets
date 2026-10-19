@@ -24,6 +24,9 @@ final class Cloud {
     private var watching: AnyCancellable?
     private var heartbeat: Timer?
     private var live: AnyCancellable?
+    /// The sign-in window was needed this run, so a sign-in now is someone
+    /// signing in by hand rather than a saved session coming back.
+    private var signingIn = false
 
     init(model: PetModel) {
         let config = CloudConfig.current()
@@ -74,7 +77,12 @@ final class Cloud {
             sync.activeChanged(model.activePetID)
             Task { await sync.start(owner: owner) }
             Task { await friends.refresh() }
+            // A first sign-in on this Mac learns how to pet.
+            if signingIn { PettingGuideWindow.showOnce(model) }
+            signingIn = false
         } else {
+            signingIn = true
+            PettingGuideWindow.close()
             window?.hide()
             model.stop()
             xp.isEnabled = false

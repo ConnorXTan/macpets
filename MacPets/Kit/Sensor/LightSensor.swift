@@ -23,6 +23,9 @@ public final class LightSensor: ObservableObject {
         case dark
         /// The sensor could not be opened; the text says why.
         case unavailable(String)
+        /// Stopped while the lid is shut: the sensor is in the lid, and would
+        /// read the dark under it as a hand.
+        case lidClosed
     }
 
     @Published public private(set) var status: Status = .off
@@ -51,6 +54,8 @@ public final class LightSensor: ObservableObject {
     private struct Flags {
         var stop = false
         var recalibrate = false
+        /// Takes every reading, dropped ones too, while the sensor test runs.
+        var recorder: SensorRecorder?
     }
 
     /// The live sensor, opened by `start()`.
@@ -88,7 +93,10 @@ public final class LightSensor: ObservableObject {
             }
         }
 
-        flags.withLock { $0 = Flags() }
+        flags.withLock { flags in
+            flags.stop = false
+            flags.recalibrate = false
+        }
         status = .armed
         generation += 1
         let run = generation
@@ -115,6 +123,28 @@ public final class LightSensor: ObservableObject {
         status = .off
         release()
         lastEvent = nil
+    }
+
+    /// Stops while the lid is shut (the app watches the lid); `start()` it
+    /// again once the lid opens.
+    public func stopForClosedLid() {
+        stop()
+        status = .lidClosed
+    }
+
+    /// Writes every reading the sensor takes from now on to `recorder`,
+    /// until `stopRecording()`. A stopped sensor takes none until it starts.
+    public func startRecording(_ recorder: SensorRecorder) {
+        flags.withLock { $0.recorder = recorder }
+    }
+
+    /// Stops writing readings and closes the recording.
+    public func stopRecording() {
+        let recorder = flags.withLock { flags in
+            defer { flags.recorder = nil }
+            return flags.recorder
+        }
+        recorder?.close()
     }
 
     /// Forgets the room's light and learns it again from the next readings,
@@ -155,6 +185,7 @@ public final class LightSensor: ObservableObject {
                 publish(status: .off, lux: nil, room: nil, event: nil, generation: generation)
                 return
             }
+            flags.withLock { $0.recorder?.write(timeMs: sample.timeMs, lux: sample.lux) }
             if sample.lux < 0 { continue } // dropped read; nothing new to say
 
             let event = threshold.read(sample.lux)

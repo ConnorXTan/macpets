@@ -48,7 +48,7 @@ struct SettingsView: View {
                     case .petting: PettingRoom(model: model, sensor: model.sensor, hands: model.hands)
                     case .friends: FriendsRoom(friends: friends, account: account, myPicture: model.sprite.image,
                                                open: openFriend)
-                    case .account: AccountRoom(account: account, updates: updates)
+                    case .account: AccountRoom(account: account, updates: updates, model: model)
                     }
                 }
                 .padding(.horizontal, 2)
@@ -612,13 +612,16 @@ private struct AdoptTile: View {
 
 // MARK: Account
 
-/// You: your name on the server, and the way out.
+/// You: your name on the server, help for when something's off, and the
+/// way out.
 private struct AccountRoom: View {
     @ObservedObject var account: Account
     @ObservedObject var updates: Updates
+    let model: PetModel
     @State private var renaming = false
     @State private var newName = ""
     @State private var confirmingDelete = false
+    @State private var copied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -642,6 +645,16 @@ private struct AccountRoom: View {
                         .font(Theme.rounded(13, .medium).monospacedDigit())
                         .foregroundStyle(Theme.inkSoft)
                 }
+            }
+
+            Card(title: "Help") {
+                RoomRow(symbol: "laptopcomputer", title: "Device report",
+                        caption: "This Mac, its screens and the light sensor, to paste in a message") {
+                    Button(copied ? "Copied" : "Copy") { copyReport() }
+                        .buttonStyle(SoftButtonStyle())
+                }
+                Divider().overlay(Theme.line)
+                SensorTestRows(run: model.sensorTest, sensor: model.sensor)
             }
 
             HStack {
@@ -677,5 +690,72 @@ private struct AccountRoom: View {
             Text("Your username, your pets' XP and their pictures are removed from the server for good. "
                 + "Pets on this Mac stay.")
         }
+    }
+
+    private func copyReport() {
+        let report = DeviceReport.current(model: model, account: account, updates: updates)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(report.text, forType: .string)
+        copied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
+    }
+}
+
+/// The sensor test: Start, then the prompt to follow and a minute's
+/// progress, then how this Mac did and its recording to save.
+private struct SensorTestRows: View {
+    @ObservedObject var run: SensorTestRun
+    @ObservedObject var sensor: LightSensor
+
+    var body: some View {
+        switch run.phase {
+        case .idle:
+            RoomRow(symbol: "sun.max.fill", title: "Sensor test", caption: idleCaption) {
+                Button("Start") { run.start() }
+                    .buttonStyle(SoftButtonStyle())
+                    .disabled(!run.canStart)
+            }
+        case .failed(let why):
+            RoomRow(symbol: "exclamationmark.circle.fill", title: "Sensor test", caption: why) {
+                Button("Start") { run.start() }
+                    .buttonStyle(SoftButtonStyle())
+                    .disabled(!run.canStart)
+            }
+        case .running(let since):
+            RoomRow(symbol: "sun.max.fill", title: "Sensor test") {
+                Button("Stop") { run.cancel() }
+                    .buttonStyle(SoftButtonStyle())
+            }
+            TimelineView(.periodic(from: since, by: 0.25)) { context in
+                let elapsed = context.date.timeIntervalSince(since)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(SensorTest.step(at: elapsed)?.prompt ?? "Reading it back…")
+                        .font(Theme.rounded(16, .semibold))
+                        .foregroundStyle(Theme.ink)
+                    ProgressView(value: min(elapsed, SensorTest.seconds), total: SensorTest.seconds)
+                        .tint(Theme.berry)
+                    Text("\(Int(max(0, SensorTest.seconds - elapsed).rounded(.up))) seconds left")
+                        .font(Theme.rounded(12).monospacedDigit())
+                        .foregroundStyle(Theme.inkSoft)
+                }
+                .padding(.leading, 42)
+            }
+        case .done(let result):
+            RoomRow(symbol: result.allPassed ? "checkmark.circle.fill" : "exclamationmark.circle.fill",
+                    title: result.allPassed ? "Sensor test passed" : "Sensor test", caption: result.summary) {
+                HStack(spacing: 8) {
+                    Button("Again") { run.reset() }
+                        .buttonStyle(SoftButtonStyle())
+                    Button("Save…") { run.save() }
+                        .buttonStyle(SoftButtonStyle(prominent: true))
+                }
+            }
+        }
+    }
+
+    private var idleCaption: String {
+        if let trouble = SensorStatusText.trouble(sensor.status) { return trouble }
+        if sensor.status == .off { return "Turn on Cover the sensor in Petting first" }
+        return "A minute of covering and letting go, to see how this Mac's sensor does"
     }
 }

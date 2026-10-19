@@ -11,6 +11,8 @@ your hand is petting it.
   Settings → Pet) and Vision lifts the animal off the background. It also
   tells cats from dogs, and keeps only the animal when someone's holding it.
 - **Purr** (off by default), only while a hand is on it: pick from four recorded cats in Settings → Petting. Each pet picks the purr up where the last one stopped.
+- **First sign-in** on a Mac opens How to Pet: the live pet, a meter that fills as you cover the sensor, and pointer petting offered where the sensor can't help. With the lid shut on an external display the sensor rests ("Lid closed"): it's in the lid and would read the dark as a hand.
+- **Help** (Settings → Account): a device report to copy (the Mac, its screens, what the sensor reads) and a one-minute guided sensor test that grades this Mac's sensor and saves a recording. For testing on other Macs: see `docs/DEVICE_TESTING.md`.
 
 ## Build
 
@@ -20,6 +22,7 @@ make run      # build and open it
 swift build   # debug binary, .build/debug/MacPets
 swift test    # PetKit unit tests
 make test     # the C sensor engine's tests
+scripts/sensor-test.sh <file.lstrace>   # grade a sensor test someone saved
 ```
 
 Needs macOS 14+. Macs without an ambient light sensor can switch on pointer petting in Settings instead.
@@ -45,6 +48,7 @@ stack by default, or the cloud project with
 | `MacPets/Resources/Sounds` | the purr recordings |
 | `tools/mkicon.swift` | draws the app icon |
 | `docs/SIGNAL.md` | where the detector's thresholds come from |
+| `docs/DEVICE_TESTING.md` | trying it on other Macs: what testers do, how to read their sensor tests, results |
 
 Pets are stored in `~/Library/Application Support/MacPets/pets`
 (override with `MACPETS_PETS_DIR`). Release builds keep the sign-in in the
