@@ -8,6 +8,7 @@
 #   make demo       replay the committed fixtures through the detector
 #   make traces     regenerate the fixtures in tests/traces
 #   make ci         warnings-as-errors build plus tests
+#   make check      everything CI runs, on a copy (scripts/check.sh)
 #   make install    install to $(PREFIX)/bin  (default /usr/local)
 #   make app        build/MacPets.app, the pet (Swift)
 #   make swift-test the Swift unit tests (the C suite is `make test`)
@@ -59,7 +60,7 @@ TEST_BIN := $(patsubst tests/%.c,$(BUILD)/%,$(TEST_SRC))
 TRACES := idle tap double_tap hold walk_past drift dark office_session
 TRACE_FILES := $(patsubst %,tests/traces/%.lstrace,$(TRACES))
 
-.PHONY: all test demo traces ci clean install uninstall help app run cloud-app release publish swift swift-test icon demo-frames
+.PHONY: all test demo traces ci check clean install uninstall help app run cloud-app release publish swift swift-test icon demo-frames
 
 all: $(BUILD)/lightswitch
 
@@ -124,6 +125,11 @@ ci:
 	$(MAKE) clean
 	$(MAKE) CFLAGS="-O2 -g -Werror" all test
 	$(MAKE) CFLAGS="-O2 -g -Werror" $(BUILD)/lstrace-synth
+
+# Everything .github/workflows/ci.yml runs, on copies under .build/check
+# (never here: `make ci` deletes build/). The pre-push hook runs it too.
+check:
+	scripts/check.sh
 
 install: $(BUILD)/lightswitch
 	install -d $(DESTDIR)$(PREFIX)/bin
