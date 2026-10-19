@@ -16,6 +16,9 @@ dmg=$PWD/build/release/MacPets.dmg
 site=${SITE_DIR:-$PWD/../macpets-site}
 
 [[ -f $zip && -f $dmg ]] || { echo "no $zip or $dmg: run make release first"; exit 1; }
+# Its output is filtered for the uploaded URL below, which would hide a
+# "command not found" behind "upload failed".
+command -v vercel >/dev/null || { echo "no vercel CLI on PATH: it's installed under Node 24 here (nvm use 24)"; exit 1; }
 spctl --assess --type execute "$app" 2>/dev/null || { echo "$app isn't notarized: run make release"; exit 1; }
 spctl --assess --type open --context context:primary-signature "$dmg" 2>/dev/null \
   || { echo "$dmg isn't notarized: run make release"; exit 1; }
