@@ -1,7 +1,8 @@
 # Handoff
 
-State of Mac Pets as of 2026-10-06, for the next session picking it up.
-Read this, then `README.md` and `docs/BACKEND_PLAN.md` (the backend
+State of Mac Pets as of 2026-10-06, updated 2026-10-19 (getting ready for a
+free 1.0), for the next session picking it up. Read this, then `README.md`,
+`docs/LAUNCH_PLAN.md` ("1.0, free") and `docs/BACKEND_PLAN.md` (the backend
 contract and every decision behind it).
 
 ## What it is
@@ -23,10 +24,14 @@ online game: accounts, pet XP and levels (phase 1), friends and leaderboards
   connorxtan@gmail.com (sender "Mac Pets", 30 emails/hour), set through the
   Management API, so it isn't in `config.toml` and `config push` leaves it
   alone. Publishable key: `sb_publishable_pyNHWaomB4yDvF1rWTdq-w_Tx8D6J5o`.
-- `main` holds phase 2 (merged `10aa5d2` and the commits around it), ahead
-  of `origin/main` and **not pushed**. The phase 2 migration is applied to the
-  local stack. `20261014120000_afk_tenth` (AFK XP at a tenth) is on the
-  local stack and the cloud (2026-10-14, with version 0.12).
+- `main` is pushed and is version 0.12 (2026-10-14). Every migration through
+  `20261014120000_afk_tenth` (AFK XP at a tenth) is on the local stack and
+  the cloud.
+- **Branch `1.0-prep`** (2026-10-19, not pushed, not released): end-to-end
+  tests green again, the sensor rests while the lid is shut, Settings →
+  Account → Help (device report, sensor test), and the How to Pet guide
+  after a first sign-in. Needs a release (0.13) before testers can use the
+  Help card; see `docs/DEVICE_TESTING.md`.
 
 ## Running it
 
@@ -35,11 +40,15 @@ cd /Users/connortan/Documents/GitHub/macpets
 export PATH="$PATH:$HOME/.docker/bin" DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"  # non-login shells
 supabase start                     # local stack (Docker Desktop must be running)
 make app && pkill -x MacPets; open build/MacPets.app
-swift test                         # 201 tests (3 end-to-end ones skip without the flag below)
+swift test                         # 246 tests (4 skip: 3 end-to-end ones without the flag below, and the sensor test grader)
 MACPETS_INTEGRATION=1 swift test --filter CloudIntegrationTests   # end to end vs local stack (3 tests)
 supabase test db && supabase db lint                              # 459 pgTAP checks
-MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab (Friends with made-up friends), friends-full, the menu panel, xp bursts
+MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab (Friends with made-up friends), friends-full, the menu panel, xp bursts, the How to Pet guide in each state
+scripts/sensor-test.sh <file.lstrace>                             # grade a tester's sensor test, step by step
 ```
+
+The Supabase CLI isn't on PATH on this Mac: it lives in the npx cache
+(`~/.npm/_npx/*/node_modules/.bin/supabase`), or run `npx supabase …`.
 
 Local URLs: API http://127.0.0.1:54321, Studio :54323, Mailpit :54324 (sign-in
 codes land here; no real email is sent locally).
@@ -200,11 +209,35 @@ codes land here; no real email is sent locally).
   checked by hand before ImageIO), and `FriendsView.swift` (board, add by
   username, requests, friends with their pets, blocked). The Friends pill
   counts waiting requests; the retry heartbeat (2 min) refreshes them.
+- **Getting ready for 1.0** (2026-10-19, branch `1.0-prep`):
+  - The light sensor rests while the lid is shut with the Mac awake on
+    another display (`Presence.lidClosed` from the power manager's
+    `AppleClamshellState`, checked on screen changes and wake;
+    `LightSensor.stopForClosedLid()`, status `.lidClosed`, "Lid closed"). It
+    used to read the dark under the lid as a hand and pet (and earn XP) all
+    day in clamshell mode.
+  - **Settings → Account → Help**: "Device report" copies the Mac, macOS,
+    screens (notch height, built-in), lid, sensor status and lux, ways to pet
+    and username (`DeviceReport`, gathered in `DeviceReport+Mac.swift`).
+    "Sensor test" is a minute of prompts (`SensorTest.steps`) while every
+    reading is recorded (`SensorRecorder`, the `tests/traces` format, via
+    `LightSensor.startRecording`), graded through `RoomThreshold`
+    (`SensorTest.grade`: per step petted share, hand share, lean share,
+    updates a second), then saved where the tester picks
+    (`SensorTestRun`, kept by `PetModel` so closing Settings doesn't lose it).
+  - **How to Pet** (`PettingGuide.swift`): after a sign-in by hand (not a
+    restored session), once per Mac (`Preferences.pettingGuideShownKey`): the
+    live pet, `ShadeMeter`, "That's it!" once the pet is petted; offers
+    pointer petting where the sensor can't help.
 - A security review and a cheating review were run and their findings fixed;
   reports were in the previous session's scratchpad (gone). Summary is in the
   git log around `bb33ecb`.
 
 ## Next up (in the owner's likely order)
+
+**2026-10-19: the owner is launching 1.0 free, with the store as a later
+update.** The 1.0 checklist is in `docs/LAUNCH_PLAN.md` ("1.0, free"); it
+supersedes the order below where they differ (the coin store moves after 1.0).
 
 Done since this list was written: the website (macpets-site), Developer ID
 signing and notarization, Sparkle updates (5-minute new-version watch since
@@ -248,12 +281,26 @@ is connorxtan@gmail.com). See `docs/LAUNCH_PLAN.md` for what's next.
 - Turn on the macOS firewall: Docker Desktop publishes the local stack on all
   interfaces (it ignores the daemon `ip` setting), so Mailpit and Studio are
   reachable on the Wi-Fi.
-- Buy a domain, set up Resend (real sign-in email), join the Apple Developer
-  Program (Developer ID + notarization; builds are currently signed with the
-  free Apple Development cert, which is fine locally only).
+- Buy a domain, set up Resend (real sign-in email). (The Apple Developer
+  Program is done: releases are Developer ID signed and notarized since 0.1.)
+- Back up the Sparkle EdDSA key (see "Updates" above) if not done yet;
+  nothing records that it was.
 
 ## Gotchas
 
+- **The local edge runtime can stop on its own** while the rest of the stack
+  keeps running (`supabase_edge_runtime_macpets` exited with SIGTERM around
+  2026-10-12). Every Edge Function call then answers 503, so deleting an
+  account fails; the end-to-end tests now say so up front. Fix:
+  `docker start supabase_edge_runtime_macpets`.
+- End-to-end test usernames are random letters from `hjqrvz` only
+  (`CloudIntegrationTests.tag()`): hex tags tripped the username rules now
+  and then (`fa9…` reads as fag after digits become letters, `a55` as ass,
+  seven digits as a phone number). 200,000 such names checked clean against
+  the rules on 2026-10-19.
+- UI scripting the app (`osascript` / System Events) finds processes by
+  name: with the bundled app and a debug build both running, "MacPets"
+  means whichever came first. Quit one.
 - **Hosted Storage labels a signed-in download `object.get_authenticated_info`**;
   the local stack says `storage.object.get_authenticated`. A storage policy
   that checks the operation must accept both (`allow_any_operation`), or it
