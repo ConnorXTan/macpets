@@ -35,6 +35,8 @@ final class PetModel: ObservableObject {
     let hands: HandStore
     let sensor: LightSensor
     let purr = Purr()
+    /// The guided sensor test, kept here so it outlives the Settings window.
+    private(set) lazy var sensorTest = SensorTestRun(sensor: sensor)
     /// Told about imports, renames and deletes, to keep the server in step.
     var sync: PetSync?
     /// Counts petted time towards XP.
@@ -60,6 +62,9 @@ final class PetModel: ObservableObject {
     @Published private(set) var importingHand = false
     @Published var importError: String?
     @Published var loginItemError: String?
+
+    /// The lid is shut with the Mac awake on another display.
+    var lidClosed: Bool { presence.lidClosed }
 
     /// How glum the pet looks right now; see `Mood.gloom`.
     var gloom: Double { Mood(happiness: happiness).gloom }

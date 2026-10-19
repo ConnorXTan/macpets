@@ -109,6 +109,25 @@ final class SensorTestTests: XCTestCase {
         XCTAssertTrue(try String(contentsOf: url, encoding: .utf8).contains("# note: test"))
     }
 
+    /// A tester's saved recording, graded here step by step:
+    /// `scripts/sensor-test.sh <file.lstrace>`.
+    func testATestersRecording() throws {
+        guard let path = ProcessInfo.processInfo.environment["MACPETS_TRACE"] else {
+            throw XCTSkip("set MACPETS_TRACE to a recording, or run scripts/sensor-test.sh")
+        }
+        let result = try SensorTest.grade(traceAt: path)
+        let head = (try String(contentsOfFile: path, encoding: .utf8)).split(separator: "\n").prefix(2)
+        var lines = ["", "Sensor test: \(path)"] + head.map { "  \($0)" }
+        for step in result.steps {
+            let mark = step.passed ? "ok  " : "FAIL"
+            let petted = "\(Int((step.petted * 100).rounded()))% petted".padding(toLength: 12, withPad: " ", startingAt: 0)
+            let span = "\(Int(step.step.start))–\(Int(step.step.end)) s".padding(toLength: 9, withPad: " ", startingAt: 0)
+            lines.append("  \(mark) \(span) \(petted) \(step.step.prompt)")
+        }
+        lines.append("  " + result.summary)
+        print(lines.joined(separator: "\n"))
+    }
+
     func testGradingATraceFile() throws {
         let readings = Self.scripted(room: 85, hand: 2.5, lean: 68)
         let path = try SensorEngineTests.writeTrace(readings.map(\.lux))
