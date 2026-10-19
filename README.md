@@ -23,7 +23,13 @@ swift build   # debug binary, .build/debug/MacPets
 swift test    # PetKit unit tests
 make test     # the C sensor engine's tests
 scripts/sensor-test.sh <file.lstrace>   # grade a sensor test someone saved
+make check    # everything CI runs, on copies under .build/check (Linux jobs need Docker)
 ```
+
+`git push` runs `make check` on what's being pushed and stops on a failure
+(`git push --no-verify` skips it). Turn the hook on once per clone with
+`git config core.hooksPath .githooks`. Don't run `make ci` in the repo
+itself: it starts with `make clean`, which deletes `build/`.
 
 Needs macOS 14+. Macs without an ambient light sensor can switch on pointer petting in Settings instead.
 

@@ -45,6 +45,7 @@ MACPETS_INTEGRATION=1 swift test --filter CloudIntegrationTests   # end to end v
 supabase test db && supabase db lint                              # 459 pgTAP checks
 MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab (Friends with made-up friends), friends-full, the menu panel, xp bursts, the How to Pet guide in each state
 scripts/sensor-test.sh <file.lstrace>                             # grade a tester's sensor test, step by step
+make check                         # everything CI runs, on copies under .build/check; the pre-push hook runs it
 ```
 
 The Supabase CLI isn't on PATH on this Mac: it lives in the npx cache
@@ -58,6 +59,10 @@ codes land here; no real email is sent locally).
 - **Commit after every logical unit.** Messages are one lowercase line,
   4–7 words, no prefix, no period ("live xp, reports when petting stops").
   Commit only; push only when asked.
+- **`git push` runs `make check` first** (`.githooks/pre-push`, on since
+  2026-10-19 with `git config core.hooksPath .githooks`): the same jobs as
+  CI, on the commit being pushed, in copies under `.build/check`. A failure
+  stops the push; fix it rather than `--no-verify`.
 - **After every change, rebuild and relaunch the app** (`make app && pkill -x
   MacPets; open build/MacPets.app`). The owner runs the bundled app and wants
   to see changes live.
@@ -288,6 +293,14 @@ is connorxtan@gmail.com). See `docs/LAUNCH_PLAN.md` for what's next.
 
 ## Gotchas
 
+- **Never `make ci` in the repo**: it starts with `make clean`, which
+  deletes `build/` (the running app, `build/release` with the notarized
+  build, `build/cloud`). `make check` runs it on a copy.
+- **CI's Xcode is older than this Mac's** (Xcode 27.1 here, Swift 6.4; the
+  runner is `macos-26-arm64`): an inferred one-line closure passed here and
+  failed CI as "unable to type-check this expression in reasonable time"
+  (fixed `2acfdc0`; it takes ~500 ms here). `make check` fails on any
+  expression over 200 ms; give those explicit types.
 - **Node 16 is the shell default here (nvm), but the Vercel CLI and the
   site's lint and build need Node 24**: `make publish` and `npx eslint` /
   `next build` in macpets-site fail under 16 (`publish.sh` now says so).
