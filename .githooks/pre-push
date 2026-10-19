@@ -1,0 +1,18 @@
+#!/bin/zsh
+# Runs scripts/check.sh (what CI runs) on each commit being pushed; a failure
+# stops the push. Skip it once with `git push --no-verify`.
+#
+# Git only uses this folder once per clone:
+#   git config core.hooksPath .githooks
+set -euo pipefail
+
+zero=0000000000000000000000000000000000000000
+checked=()
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # Deleting a remote branch pushes nothing to check.
+  [[ $local_sha == $zero ]] && continue
+  (( ${checked[(Ie)$local_sha]} )) && continue
+  checked+=($local_sha)
+  # Its own stdin, or the build tools could read the refs git sends here.
+  "$(git rev-parse --show-toplevel)/scripts/check.sh" $local_sha </dev/null
+done
