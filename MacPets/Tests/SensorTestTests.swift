@@ -75,7 +75,11 @@ final class SensorTestTests: XCTestCase {
 
     /// The sensor refreshing in whole lux twice a second, polled ten times.
     func testUpdatesCountChangesNotPolls() {
-        let readings = (0..<100).map { i in (Double(i) / 10, Double(80 + (i / 5) % 2)) }
+        // Typed step by step: CI's older compiler gives up inferring the one-liner.
+        let readings: [(seconds: Double, lux: Double)] = (0..<100).map { (i: Int) -> (seconds: Double, lux: Double) in
+            let lux: Int = 80 + (i / 5) % 2
+            return (Double(i) / 10, Double(lux))
+        }
         XCTAssertEqual(SensorTest.grade(readings).updatesPerSecond, 19 / 9.9, accuracy: 0.01)
     }
 
