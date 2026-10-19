@@ -111,4 +111,4 @@ launches, signs in and draws on 14 and 15, and shows the no-sensor path
 
 | Date | Mac | macOS | Sensor test | Hand | Lean | Updates/s | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-10-19 | Mac17,2, M5 | 26.6.2 | hands-off steps only (nobody covered) | – | 89% | 2.0 | pipeline check; 20 lux room |
+| 2026-10-19 | Mac17,2, M5 | 26.6.2 | hands-off steps only (nobody covered) | – | 89% | 2.0 | pipeline check; 20 lux room. Lid shut on an external display: "Lid closed" shown (owner) |
