@@ -89,7 +89,12 @@ final class PetModel: ObservableObject {
     private var lastSave = Date()
     private var timer: Timer?
     private var defaultsObserver: NSObjectProtocol?
-    private var appliedSensor: Bool?
+    private var appliedSensor: SensorWanted?
+
+    /// Whether the light sensor should be running.
+    private enum SensorWanted {
+        case on, off, lidClosed
+    }
     /// The hand preference `hand` was loaded for.
     private var appliedHand: HandChoice?
     /// Painting the chosen hand's curl stages.
@@ -119,6 +124,10 @@ final class PetModel: ObservableObject {
         guard timer == nil else { return }
         sensor.onCover = { [weak self] in MainActor.assumeIsolated { self?.handOn = true } }
         sensor.onUncover = { [weak self] in MainActor.assumeIsolated { self?.handOn = false } }
+        // The room may be nothing like it was when the lid closed.
+        presence.onWake = { [weak self] in self?.sensor.recalibrate() }
+        presence.onLid = { [weak self] in self?.applySensor() }
+        presence.start()
         applyPreferences()
         defaultsObserver = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
@@ -128,9 +137,6 @@ final class PetModel: ObservableObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        // The room may be nothing like it was when the lid closed.
-        presence.onWake = { [weak self] in self?.sensor.recalibrate() }
-        presence.start()
     }
 
     func stop() {
@@ -152,13 +158,24 @@ final class PetModel: ObservableObject {
     /// Picks up changes made through `@AppStorage` in the menu or Settings.
     func applyPreferences() {
         if Preferences.hand != appliedHand { loadHand() }
-        let wanted = Preferences.sensorEnabled
+        applySensor()
+    }
+
+    /// The sensor runs while Cover the sensor is on, except with the lid
+    /// shut on another display: the sensor is in the lid, and the dark under
+    /// it would count as a hand all day.
+    private func applySensor() {
+        let wanted: SensorWanted = !Preferences.sensorEnabled ? .off : presence.lidClosed ? .lidClosed : .on
         guard wanted != appliedSensor else { return }
         appliedSensor = wanted
-        if wanted {
+        switch wanted {
+        case .on:
             sensor.start()
-        } else {
+        case .off:
             sensor.stop()
+            handOn = false
+        case .lidClosed:
+            sensor.stopForClosedLid()
             handOn = false
         }
     }

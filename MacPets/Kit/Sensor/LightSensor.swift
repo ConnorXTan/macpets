@@ -23,6 +23,9 @@ public final class LightSensor: ObservableObject {
         case dark
         /// The sensor could not be opened; the text says why.
         case unavailable(String)
+        /// Stopped while the lid is shut: the sensor is in the lid, and would
+        /// read the dark under it as a hand.
+        case lidClosed
     }
 
     @Published public private(set) var status: Status = .off
@@ -115,6 +118,13 @@ public final class LightSensor: ObservableObject {
         status = .off
         release()
         lastEvent = nil
+    }
+
+    /// Stops while the lid is shut (the app watches the lid); `start()` it
+    /// again once the lid opens.
+    public func stopForClosedLid() {
+        stop()
+        status = .lidClosed
     }
 
     /// Forgets the room's light and learns it again from the next readings,
