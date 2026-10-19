@@ -208,7 +208,7 @@ private struct Cushion: View {
     }
 }
 
-private struct Heading: View {
+struct Heading: View {
     let title: String
     let caption: String
 
@@ -246,7 +246,7 @@ private struct RoomField<Content: View>: View {
 }
 
 /// The step's one big button: berry, full width, Return presses it.
-private struct PrimaryButton: View {
+struct PrimaryButton: View {
     let title: String
     let busyTitle: String
     let busy: Bool
@@ -265,7 +265,7 @@ private struct PrimaryButton: View {
 }
 
 /// A quiet berry text button for the way back.
-private struct LinkButton: View {
+struct LinkButton: View {
     let title: String
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
