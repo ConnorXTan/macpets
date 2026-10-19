@@ -28,7 +28,8 @@ other setups. Started 2026-10-19.
 
 ## What a tester does
 
-Needs a build with the Help card (after 0.12). The tester:
+Needs 0.13 or later (published 2026-10-19), which has the Help card. The
+tester:
 
 1. Downloads Mac Pets from the site, opens it, signs in. A first sign-in on
    that Mac shows the **How to Pet** window: does covering the sensor fill

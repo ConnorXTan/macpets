@@ -22,7 +22,7 @@ becomes a later update. Tracks A and C below are done apart from A7 (the
 domain). What 1.0 still needs, without a domain or an app email yet unless
 marked:
 
-**Done on branch `1.0-prep` (2026-10-19, not yet released):**
+**Done, released as 0.13 (2026-10-19):**
 
 - End-to-end tests green: the local edge runtime had stopped (503 on
   `delete-account`), and random hex test usernames tripped the username rules.
@@ -37,10 +37,10 @@ marked:
 **App, still to do:**
 
 - Crash reporting. Apple sends nothing for apps outside the App Store.
-  Choice for the owner: Sentry (a free account; best tooling), or the app
-  finding its own crash reports in `~/Library/Logs/DiagnosticReports` and
-  uploading them to Supabase (no new account; a table, a migration, more work).
-- Release 0.13 with the work above, so testers have the Help card.
+  Choice for the owner: Sentry (a free account for the owner only, any
+  email; users never see it; best tooling), or the app finding its own crash
+  reports in `~/Library/Logs/DiagnosticReports` and uploading them to
+  Supabase (no new account; a table, a migration, more work).
 - Device testing runs on other Macs and on macOS 14 and 15
   (`docs/DEVICE_TESTING.md`), then fixes for what they find.
 - Feature freeze, then a bug pass.

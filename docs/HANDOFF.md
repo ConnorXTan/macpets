@@ -24,14 +24,14 @@ online game: accounts, pet XP and levels (phase 1), friends and leaderboards
   connorxtan@gmail.com (sender "Mac Pets", 30 emails/hour), set through the
   Management API, so it isn't in `config.toml` and `config push` leaves it
   alone. Publishable key: `sb_publishable_pyNHWaomB4yDvF1rWTdq-w_Tx8D6J5o`.
-- `main` is pushed and is version 0.12 (2026-10-14). Every migration through
-  `20261014120000_afk_tenth` (AFK XP at a tenth) is on the local stack and
-  the cloud.
-- **Branch `1.0-prep`** (2026-10-19, not pushed, not released): end-to-end
+- `main` is pushed and is **version 0.13** (published 2026-10-19). Every
+  migration through `20261014120000_afk_tenth` (AFK XP at a tenth) is on the
+  local stack and the cloud; 0.13 needed no server change.
+- 0.13 is branch `1.0-prep` merged (`9076037`, version `ddab7ea`): end-to-end
   tests green again, the sensor rests while the lid is shut, Settings →
   Account → Help (device report, sensor test), and the How to Pet guide
-  after a first sign-in. Needs a release (0.13) before testers can use the
-  Help card; see `docs/DEVICE_TESTING.md`.
+  after a first sign-in. Testers can use the Help card now; see
+  `docs/DEVICE_TESTING.md`.
 
 ## Running it
 
@@ -209,7 +209,7 @@ codes land here; no real email is sent locally).
   checked by hand before ImageIO), and `FriendsView.swift` (board, add by
   username, requests, friends with their pets, blocked). The Friends pill
   counts waiting requests; the retry heartbeat (2 min) refreshes them.
-- **Getting ready for 1.0** (2026-10-19, branch `1.0-prep`):
+- **Getting ready for 1.0** (2026-10-19, released as 0.13):
   - The light sensor rests while the lid is shut with the Mac awake on
     another display (`Presence.lidClosed` from the power manager's
     `AppleClamshellState`, checked on screen changes and wake;
@@ -288,6 +288,10 @@ is connorxtan@gmail.com). See `docs/LAUNCH_PLAN.md` for what's next.
 
 ## Gotchas
 
+- **Node 16 is the shell default here (nvm), but the Vercel CLI and the
+  site's lint and build need Node 24**: `make publish` and `npx eslint` /
+  `next build` in macpets-site fail under 16 (`publish.sh` now says so).
+  `nvm use 24`, or put `~/.nvm/versions/node/v24.15.0/bin` first on PATH.
 - **The local edge runtime can stop on its own** while the rest of the stack
   keeps running (`supabase_edge_runtime_macpets` exited with SIGTERM around
   2026-10-12). Every Edge Function call then answers 503, so deleting an
