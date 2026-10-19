@@ -21,6 +21,17 @@ final class CloudIntegrationTests: XCTestCase {
                           "set MACPETS_INTEGRATION=1 with the local stack running")
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("cloud-it-\(UUID().uuidString)")
         backend = SupabaseBackend(config: .local, storage: FileSessionStorage(directory: dir))
+
+        // Deleting an account goes through an Edge Function. The edge runtime
+        // can stop on its own while the rest of the stack runs on, and then
+        // every call answers 503, so say so up front.
+        var probe = URLRequest(url: CloudConfig.local.url.appendingPathComponent("functions/v1/delete-account"))
+        probe.httpMethod = "POST"
+        let (_, response) = try await URLSession.shared.data(for: probe)
+        if (response as? HTTPURLResponse)?.statusCode == 503 {
+            throw NSError(domain: "CloudIntegrationTests", code: 503, userInfo: [NSLocalizedDescriptionKey:
+                "the local edge runtime isn't running: docker start supabase_edge_runtime_macpets"])
+        }
     }
 
     override func tearDown() async throws {
@@ -28,7 +39,7 @@ final class CloudIntegrationTests: XCTestCase {
     }
 
     func testSignInPetAndDelete() async throws {
-        let tag = String(UUID().uuidString.prefix(8)).lowercased()
+        let tag = Self.tag()
         let email = "it-\(tag)@macpets.test"
 
         // Signing in: the code arrives in Mailpit.
@@ -131,7 +142,7 @@ final class CloudIntegrationTests: XCTestCase {
     /// one an attacker signed up with before the owner first used the app,
     /// and not one planted with a stolen token.
     func testPasswordsNeverSignIn() async throws {
-        let tag = String(UUID().uuidString.prefix(8)).lowercased()
+        let tag = Self.tag()
 
         // An attacker signs up the victim's address with a password: no session.
         let victimEmail = "it-\(tag)-victim@macpets.test"
@@ -177,7 +188,7 @@ final class CloudIntegrationTests: XCTestCase {
     /// and their picture (a stranger gets neither), the boards, then
     /// removing and blocking.
     func testFriendsAndBoards() async throws {
-        let tag = String(UUID().uuidString.prefix(8)).lowercased()
+        let tag = Self.tag()
         let ann = try await newAccount("fa\(tag)")
         let ben = try await newAccount("fb\(tag)")
         let cat = try await newAccount("fc\(tag)")
@@ -273,6 +284,14 @@ final class CloudIntegrationTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// A random tag for test names, from letters that spell nothing on the
+    /// username list and no phone number, even after `it_`, `fa`, `fb` or
+    /// `fc`. Hex tags tripped the rules now and then: `fa9…` reads as fag,
+    /// `a55` as ass, seven digits as a phone number.
+    private static func tag() -> String {
+        String((0..<10).map { _ in "hjqrvz".randomElement()! })
+    }
 
     /// A signed-in account with a username, through the app's own path.
     private func newAccount(_ name: String) async throws -> (backend: SupabaseBackend, id: UUID, name: String) {
