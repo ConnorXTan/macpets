@@ -13,6 +13,7 @@ your hand is petting it.
 - **Purr** (off by default), only while a hand is on it: pick from four recorded cats in Settings → Petting. Each pet picks the purr up where the last one stopped.
 - **First sign-in** on a Mac opens How to Pet: the live pet, a meter that fills as you cover the sensor, and pointer petting offered where the sensor can't help. With the lid shut on an external display the sensor rests ("Lid closed"): it's in the lid and would read the dark as a hand.
 - **Help** (Settings → Account): a device report to copy (the Mac, its screens, what the sensor reads) and a one-minute guided sensor test that grades this Mac's sensor and saves a recording. For testing on other Macs: see `docs/DEVICE_TESTING.md`.
+- **Move to Applications**: opened from the disk image or Downloads, where it can't update itself, the downloaded app offers to move itself into Applications and reopens from there (the disk image is ejected, the download trashed). Development builds never ask; `MACPETS_APPLICATIONS=<dir>` stands in for Applications to try it.
 
 ## Build
 

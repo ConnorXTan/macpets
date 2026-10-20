@@ -36,6 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // LSUIElement covers the bundle; this covers `swift run`.
         NSApp.setActivationPolicy(.accessory)
+        // Opened from the disk image or Downloads: offers to move, and a move
+        // reopens the app from Applications.
+        if MoveToApplications.offerIfNeeded() { return }
         let window = NotchWindow(model: model)
         self.window = window
         // Shows the pet now if a session was saved, else the sign-in window.

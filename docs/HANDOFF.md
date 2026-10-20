@@ -1,6 +1,6 @@
 # Handoff
 
-State of Mac Pets as of 2026-10-06, updated 2026-10-19 (getting ready for a
+State of Mac Pets as of 2026-10-06, updated 2026-10-20 (getting ready for a
 free 1.0), for the next session picking it up. Read this, then `README.md`,
 `docs/LAUNCH_PLAN.md` ("1.0, free") and `docs/BACKEND_PLAN.md` (the backend
 contract and every decision behind it).
@@ -32,6 +32,7 @@ online game: accounts, pet XP and levels (phase 1), friends and leaderboards
   Account → Help (device report, sensor test), and the How to Pet guide
   after a first sign-in. Testers can use the Help card now; see
   `docs/DEVICE_TESTING.md`.
+- Since 0.13, on `main` and not released: the Move to Applications prompt.
 
 ## Running it
 
@@ -40,7 +41,7 @@ cd /Users/connortan/Documents/GitHub/macpets
 export PATH="$PATH:$HOME/.docker/bin" DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"  # non-login shells
 supabase start                     # local stack (Docker Desktop must be running)
 make app && pkill -x MacPets; open build/MacPets.app
-swift test                         # 246 tests (4 skip: 3 end-to-end ones without the flag below, and the sensor test grader)
+swift test                         # 259 tests (4 skip: 3 end-to-end ones without the flag below, and the sensor test grader)
 MACPETS_INTEGRATION=1 swift test --filter CloudIntegrationTests   # end to end vs local stack (3 tests)
 supabase test db && supabase db lint                              # 459 pgTAP checks
 MACPETS_RENDER_DEMO=/tmp/demo .build/debug/MacPets                # offscreen stills: every Settings tab (Friends with made-up friends), friends-full, the menu panel, xp bursts, the How to Pet guide in each state
@@ -234,6 +235,19 @@ codes land here; no real email is sent locally).
     restored session), once per Mac (`Preferences.pettingGuideShownKey`): the
     live pet, `ShadeMeter`, "That's it!" once the pet is petted; offers
     pointer petting where the sensor can't help.
+- **Move to Applications** (2026-10-20, not released yet): an app opened from
+  the disk image or Downloads can't update (the disk image is read-only, and
+  macOS runs a download from a read-only translocated copy), so at launch,
+  before anything else, the app offers to move itself (`MoveToApplications`,
+  "Don't ask again" in `moveToApplications.dontAsk`). `AppMove` finds the real
+  location (Security's `SecTranslocate…` calls, looked up with `dlsym`),
+  copies into /Applications (else ~/Applications), trashing an older copy
+  after quitting it if it's running, clears the quarantine flag on the copy
+  (as Finder does, or the copy is translocated too), trashes the download or
+  ejects the disk image, and reopens the copy. Only builds with a feed ask.
+  Tested 2026-10-20 from a real disk image and a Downloads-style folder with
+  `MACPETS_APPLICATIONS`, and the translocation lookup against a translocated
+  copy of the notarized 0.13.
 - A security review and a cheating review were run and their findings fixed;
   reports were in the previous session's scratchpad (gone). Summary is in the
   git log around `bb33ecb`.
@@ -257,8 +271,7 @@ signing and notarization, Sparkle updates (5-minute new-version watch since
 3. **Phase 3: coin store** (treats, pet slots, multi-pet layout), merchant of
    record (Paddle / Lemon Squeezy; check they allow in-app currency), legal
    pages, Supabase Pro right before taking money.
-4. Smaller: a "Move to Applications?" prompt for apps opened from Downloads
-   (they can't update), an uninstall section on the support page, reporting
+4. Smaller: an uninstall section on the support page, reporting
    friends' pet pictures, a fixture from the 2026-10-07 dusk trace.
 
 ## The website
@@ -381,3 +394,15 @@ is connorxtan@gmail.com). See `docs/LAUNCH_PLAN.md` for what's next.
   granted only as far as the policy needs.
 - The offscreen renderer draws a thin line at the left end of text fields;
   the real app doesn't. Check UI in the running app before "fixing" it.
+- **Trying the Move to Applications prompt**: only builds with `SUFeedURL`
+  ask, so add one to a copy (`plutil -replace SUFeedURL …`, then
+  `tools/sign-app.sh` again) and open it from a disk image or folder with
+  `open --env MACPETS_APPLICATIONS=<dir> …`. The variable rides along through
+  the relaunch (`open` hands the environment on), so the reopened copy
+  doesn't ask again. The prompt comes to the front over whatever the owner is
+  doing; script the click. A move trashes the replaced copy and the download
+  into the real Trash.
+- Making a translocated copy on purpose (`SecTranslocateCreateSecureDirectoryForURL`)
+  fails with "Operation not permitted"; open a quarantined copy of a
+  notarized build instead (`xattr -w com.apple.quarantine "0081;…;Safari;"`)
+  and macOS translocates it.

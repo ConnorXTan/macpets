@@ -34,6 +34,11 @@ marked:
 - `docs/DEVICE_TESTING.md`: what testers do, how to read results, the Macs
   and setups to cover.
 
+**Done since 0.13 (not released yet):**
+
+- Move to Applications: opened from the disk image or Downloads, the app
+  offers to move itself, since from there it could never update (2026-10-20).
+
 **App, still to do:**
 
 - Crash reporting. Apple sends nothing for apps outside the App Store.
