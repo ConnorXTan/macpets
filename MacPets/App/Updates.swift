@@ -6,8 +6,8 @@ import Sparkle
 /// EdDSA signature matches `SUPublicEDKey` in Info.plist and it's signed by
 /// the same developer.
 ///
-/// A new version shouldn't wait a day to be seen, so every `watchInterval`
-/// (and on launch and waking) a quiet probe reads the appcast too, and the
+/// A new version shouldn't wait a day to be seen, so on launch, on waking and
+/// every `watchInterval` a quiet probe reads the appcast too, and the
 /// first time it finds a build it hasn't announced, the update window opens
 /// as if "Check for Updates…" was chosen. Only once per build: "Remind Me
 /// Later" still means Sparkle's daily reminder, and a skipped version is
@@ -26,8 +26,11 @@ final class Updates: NSObject, ObservableObject {
     /// False while a check or an install is under way.
     @Published private(set) var canCheck = false
 
-    /// How often the probe reads the appcast (the site caches it for a minute).
-    static let watchInterval: TimeInterval = 5 * 60
+    /// How often the probe reads the appcast while the Mac stays awake. Every
+    /// copy of the app asks the site, so this is most of the site's traffic:
+    /// every 5 minutes (0.7 to 0.13) was about 3,600 requests per Mac a month,
+    /// and Vercel's free plan stops at a million. Launch and wake still check.
+    static let watchInterval: TimeInterval = 6 * 60 * 60
     /// The build the probe last opened the update window for.
     private static let announcedKey = "updates.announcedBuild"
     private var watch: Timer?

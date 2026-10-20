@@ -38,6 +38,9 @@ marked:
 
 - Move to Applications: opened from the disk image or Downloads, the app
   offers to move itself, since from there it could never update (2026-10-20).
+- Update checks every 6 hours (plus launch and wake) instead of every 5
+  minutes: at 5 minutes, about 300 everyday users would use up Vercel's free
+  million requests a month (2026-10-20).
 
 **App, still to do:**
 

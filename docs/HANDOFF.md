@@ -32,7 +32,8 @@ online game: accounts, pet XP and levels (phase 1), friends and leaderboards
   Account → Help (device report, sensor test), and the How to Pet guide
   after a first sign-in. Testers can use the Help card now; see
   `docs/DEVICE_TESTING.md`.
-- Since 0.13, on `main` and not released: the Move to Applications prompt.
+- Since 0.13, on `main` and not released: the Move to Applications prompt,
+  and update checks every 6 hours instead of every 5 minutes.
 
 ## Running it
 
@@ -130,7 +131,11 @@ codes land here; no real email is sent locally).
   --account macpets -x <file>`, keep the file somewhere safe (a password
   manager), then delete it. Lose it and installed copies can't be updated.
   `tools/sign-app.sh` signs Sparkle's helpers before the app (no --deep).
-  Keychain signing (codesign, sign_update) fails with -25320 while the Mac
+  Besides Sparkle's daily check, a quiet probe reads the appcast at launch,
+  on wake and every 6 hours (`Updates.watchInterval`; 5 minutes from 0.7 to
+  0.13, cut 2026-10-20: every running copy asks the site, about 3,600
+  requests per Mac a month at 5 minutes, and Vercel's free plan stops at a
+  million requests a month for the whole site). Keychain signing (codesign, sign_update) fails with -25320 while the Mac
   sleeps (dark wake).
 - **Username rules** (2026-10-07, like Roblox's): format, word list,
   reports and review are in `20261008130000_username_rules.sql` (see
@@ -259,8 +264,9 @@ update.** The 1.0 checklist is in `docs/LAUNCH_PLAN.md` ("1.0, free"); it
 supersedes the order below where they differ (the coin store moves after 1.0).
 
 Done since this list was written: the website (macpets-site), Developer ID
-signing and notarization, Sparkle updates (5-minute new-version watch since
-0.7), the disk image download (0.6), restoring pets from the server (0.8).
+signing and notarization, Sparkle updates (a new-version watch since 0.7,
+every 6 hours since 2026-10-20), the disk image download (0.6), restoring
+pets from the server (0.8).
 
 1. **A real sign-in email sender** before sharing widely: a domain plus
    Resend instead of the owner's Gmail (30 emails an hour, and it shows his
