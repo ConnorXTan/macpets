@@ -1,0 +1,601 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    /* frame root — styled by #root only (never a class on the root) */
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+    }
+    /* full-bleed ground: its own clip on the lowest track (cream canvas) */
+    #\30 1-habitat-ground {
+      position: absolute;
+      inset: 0;
+      background: #F1EDE5;
+    }
+    /* the scene: overflow hidden, frame container for cqw; background stays off the world */
+    #\30 1-habitat-stage {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      container-type: size;
+    }
+    /* ONE camera wrapper; the whole MacBook world is authored at its final 1x layout */
+    #\30 1-habitat-world {
+      position: absolute;
+      inset: 0;
+      transform-origin: 50% 50%;
+    }
+    .\30 1-habitat-abs {
+      position: absolute;
+      display: block;
+    }
+    .\30 1-habitat-orn {
+      position: absolute;
+      overflow: visible;
+    }
+    /* ---- illustrated MacBook (sticker-on-paper: 3px charcoal + hard offset) ---- */
+    #\30 1-habitat-lid {
+      background: #FFFFFF;
+      border: 3px solid #3B5245;
+      border-radius: 30px;
+      box-shadow: 6px 6px 0 #3B5245;
+    }
+    #\30 1-habitat-display {
+      background: #F2DDA6;
+      border: 3px solid #3B5245;
+      border-radius: 16px;
+    }
+    #\30 1-habitat-strip {
+      background: #3B5245;
+      border-radius: 0 0 18px 18px;
+    }
+    #\30 1-habitat-lens {
+      background: #3B5245;
+      border: 2px solid #F1EDE5;
+      border-radius: 50%;
+    }
+    #\30 1-habitat-base {
+      background: #FFFFFF;
+      border: 3px solid #3B5245;
+      border-radius: 10px 10px 24px 24px;
+      box-shadow: 6px 6px 0 #3B5245;
+    }
+    /* ---- hw family ink (hand-drawn layer) ---- */
+    .\30 1-habitat-ink {
+      fill: none;
+      stroke: #3B5245;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    /* ---- hw-box-label, framed-header variant: butter cap + white body ---- */
+    .\30 1-habitat-hwbox-boil {
+      position: absolute;
+      inset: 0;
+    }
+    .\30 1-habitat-hwbox-svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #\30 1-habitat-label-title {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-size: 6.5cqw;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: #FFFFFF;
+      text-shadow: 3px 3px 0 #3B5245;
+      white-space: nowrap;
+    }
+    #\30 1-habitat-label-common {
+      position: absolute;
+      left: 0;
+      top: 112px;
+      width: 100%;
+      height: 102px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-size: 4cqw;
+      line-height: 1.2;
+      color: #3B5245;
+      white-space: nowrap;
+    }
+    /* ---- hw-arrow ---- */
+    #\30 1-habitat-arrow-rot {
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .\30 1-habitat-hwarrow {
+      position: absolute;
+      inset: 0;
+    }
+    .\30 1-habitat-hwarrow svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .\30 1-habitat-hwarrow path {
+      fill: none;
+      stroke: #3B5245;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="01-habitat"
+    data-start="0"
+    data-duration="5.547"
+    data-width="1080"
+    data-height="1920"
+  >
+    <!-- track 0: full-bleed cream ground -->
+    <div
+      id="01-habitat-ground"
+      class="clip"
+      data-start="0"
+      data-duration="5.547"
+      data-track-index="0"
+    ></div>
+
+    <!-- track 1: the camera stage — one .world, scaled far in on Mochi's face at frame 0 -->
+    <div
+      id="01-habitat-stage"
+      class="clip"
+      data-start="0"
+      data-duration="5.547"
+      data-track-index="1"
+    >
+      <div id="01-habitat-world">
+        <!-- ornament wreath (behind content): sun TL, stars TR, daisy at the lid's lower-left corner, small daisy BL, star BR -->
+        <svg class="01-habitat-orn" style="left: 34px; top: 58px; width: 116px; height: 116px" viewBox="0 0 116 116" aria-hidden="true">
+          <g fill="none" stroke="#3B5245" stroke-width="2.1" stroke-linecap="round">
+            <path d="M58 6 L58 18" /><path d="M58 98 L58 110" /><path d="M6 58 L18 58" /><path d="M98 58 L110 58" />
+            <path d="M21.2 21.2 L29.7 29.7" /><path d="M86.3 86.3 L94.8 94.8" /><path d="M94.8 21.2 L86.3 29.7" /><path d="M21.2 94.8 L29.7 86.3" />
+          </g>
+          <path d="M58 28.5 C75 27.6 88.2 41 87.6 58.4 C87 75.6 74.2 88.4 57.4 87.8 C40.6 87.2 28 74.6 28.4 57.6 C28.8 41.2 41.6 29.3 58 28.5 Z" fill="#E3B43C" stroke="#3B5245" stroke-width="2.1" stroke-linejoin="round" />
+          <path d="M47 55 Q49 52 51 55 M65 55 Q67 52 69 55 M50 66 Q58 72 66 66" fill="none" stroke="#3B5245" stroke-width="2.1" stroke-linecap="round" />
+        </svg>
+        <svg class="01-habitat-orn" style="left: 910px; top: 76px; width: 72px; height: 72px" viewBox="0 0 72 72" aria-hidden="true">
+          <path d="M36 5 L44.6 25.4 L66.5 27.1 L49.8 41.4 L55 62.8 L36 51.2 L17 62.8 L22.2 41.4 L5.5 27.1 L27.4 25.4 Z" fill="#E6A7B6" stroke="#3B5245" stroke-width="2.1" stroke-linejoin="round" />
+        </svg>
+        <svg class="01-habitat-orn" style="left: 988px; top: 156px; width: 44px; height: 44px" viewBox="0 0 44 44" aria-hidden="true">
+          <path d="M22 3.5 L27.2 16 L40.6 17 L30.4 25.8 L33.6 38.9 L22 31.8 L10.4 38.9 L13.6 25.8 L3.4 17 L16.8 16 Z" fill="#F1CED7" stroke="#3B5245" stroke-width="2.1" stroke-linejoin="round" />
+        </svg>
+        <svg class="01-habitat-orn" style="left: -39px; top: 875px; width: 150px; height: 150px" viewBox="0 0 150 150" aria-hidden="true">
+          <g fill="#FFFFFF" stroke="#3B5245" stroke-width="2.1">
+            <ellipse cx="75" cy="40" rx="14" ry="30" transform="rotate(0 75 75)" />
+            <ellipse cx="75" cy="41" rx="14" ry="29" transform="rotate(45 75 75)" />
+            <ellipse cx="75" cy="39" rx="14" ry="31" transform="rotate(90 75 75)" />
+            <ellipse cx="75" cy="41" rx="14" ry="29" transform="rotate(135 75 75)" />
+            <ellipse cx="75" cy="40" rx="14" ry="30" transform="rotate(180 75 75)" />
+            <ellipse cx="75" cy="41" rx="14" ry="29" transform="rotate(225 75 75)" />
+            <ellipse cx="75" cy="39" rx="14" ry="31" transform="rotate(270 75 75)" />
+            <ellipse cx="75" cy="41" rx="14" ry="29" transform="rotate(315 75 75)" />
+          </g>
+          <circle cx="75" cy="75" r="17" fill="#E3B43C" stroke="#3B5245" stroke-width="2.1" />
+        </svg>
+        <svg class="01-habitat-orn" style="left: 51px; top: 1475px; width: 90px; height: 90px" viewBox="0 0 150 150" aria-hidden="true">
+          <g fill="#FFFFFF" stroke="#3B5245" stroke-width="3.2">
+            <ellipse cx="75" cy="40" rx="14" ry="30" transform="rotate(22 75 75)" />
+            <ellipse cx="75" cy="41" rx="14" ry="29" transform="rotate(67 75 75)" />
+            <ellipse cx="75" cy="39" rx="14" ry="31" transform="rotate(112 75 75)" />
+            <ellipse cx="75" cy="41" rx="14" ry="29" transform="rotate(157 75 75)" />
+            <ellipse cx="75" cy="40" rx="14" ry="30" transform="rotate(202 75 75)" />
+            <ellipse cx="75" cy="41" rx="14" ry="29" transform="rotate(247 75 75)" />
+            <ellipse cx="75" cy="39" rx="14" ry="31" transform="rotate(292 75 75)" />
+            <ellipse cx="75" cy="41" rx="14" ry="29" transform="rotate(337 75 75)" />
+          </g>
+          <circle cx="75" cy="75" r="17" fill="#E3B43C" stroke="#3B5245" stroke-width="3.2" />
+        </svg>
+        <svg class="01-habitat-orn" style="left: 956px; top: 1456px; width: 58px; height: 58px" viewBox="0 0 72 72" aria-hidden="true">
+          <path d="M36 5 L44.6 25.4 L66.5 27.1 L49.8 41.4 L55 62.8 L36 51.2 L17 62.8 L22.2 41.4 L5.5 27.1 L27.4 25.4 Z" fill="#F4E0AF" stroke="#3B5245" stroke-width="2.6" stroke-linejoin="round" />
+        </svg>
+
+        <!-- the containing whole: an illustrated MacBook (lid + display + camera strip + base) -->
+        <div id="01-habitat-lid" class="01-habitat-abs" style="left: 54px; top: 236px; width: 972px; height: 664px"></div>
+        <div id="01-habitat-display" class="01-habitat-abs" style="left: 78px; top: 260px; width: 924px; height: 581px"></div>
+        <div id="01-habitat-strip" class="01-habitat-abs" style="left: 456px; top: 258px; width: 168px; height: 40px"></div>
+        <div id="01-habitat-lens" class="01-habitat-abs" style="left: 534px; top: 271px; width: 12px; height: 12px"></div>
+        <div id="01-habitat-base" class="01-habitat-abs" style="left: 18px; top: 896px; width: 1044px; height: 48px"></div>
+        <svg class="01-habitat-orn" style="left: 470px; top: 896px; width: 140px; height: 30px" viewBox="0 0 140 30" aria-hidden="true">
+          <path d="M8 4 Q70 24 132 4" fill="none" stroke="#3B5245" stroke-width="3" stroke-linecap="round" />
+        </svg>
+
+        <!-- the detail: Mochi hanging just below the camera strip (PNG; crisp at the 8x open) -->
+        <img
+          id="01-habitat-mochi"
+          class="01-habitat-abs"
+          src="assets/app-mochi.png"
+          alt=""
+          style="left: 471.44px; top: 302px; width: 156px; height: 184.82px"
+        />
+
+        <!-- post-lock payoff: field-guide label (hw-box-label, framed-header variant) -->
+        <div id="01-habitat-label" class="01-habitat-abs" style="left: 160px; top: 1210px; width: 760px; height: 214px">
+          <div id="01-habitat-label-boil" class="01-habitat-hwbox-boil">
+            <svg class="01-habitat-hwbox-svg" viewBox="0 0 760 214" aria-hidden="true">
+              <g data-role="fills">
+                <path data-role="shadow" fill="#3B5245" transform="translate(6 6)" />
+                <path data-role="body" fill="#FFFFFF" />
+                <svg data-role="cap" x="-20" y="-20" width="800" height="132" viewBox="-20 -20 800 132">
+                  <path data-role="capfill" fill="#E3B43C" />
+                </svg>
+              </g>
+              <path data-role="divider" class="01-habitat-ink" stroke-width="4" />
+              <path data-role="outline" class="01-habitat-ink" stroke-width="4" />
+            </svg>
+            <div id="01-habitat-label-title">Felis macbookus</div>
+            <div id="01-habitat-label-common">the Mac Pet</div>
+          </div>
+        </div>
+
+        <!-- post-lock payoff: hand-drawn arrow, drawn up from the label to Mochi (box rotated -90deg) -->
+        <div id="01-habitat-arrow-rot" class="01-habitat-abs" style="left: 224px; top: 787px; width: 700px; height: 130px">
+          <div id="01-habitat-arrow" class="01-habitat-hwarrow">
+            <svg viewBox="0 0 700 130" aria-hidden="true"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mochi's real idle clip (1600x960 VP9 alpha). Approved frame video: hoisted to the host root by
+         assemble-index; geometry places the pet exactly over the PNG's locked position
+         (PNG 156px wide <-> clip scale 0.46263; pet bbox in clip x628-966 / y528-930). It starts on the
+         lock (camera at scale 1) and plays from 2.6s into the source (before its hop). -->
+    <video
+      id="01-habitat-mochi-idle"
+      class="clip"
+      data-frame-video="approved"
+      src="assets/app-mochi-idle.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-media-start="2.6"
+      data-start="3.4"
+      data-duration="2.147"
+      data-track-index="2"
+      data-frame-video-x="180.81"
+      data-frame-video-y="57.41"
+      data-frame-video-width="740.21"
+      data-frame-video-height="444.12"
+      data-frame-video-fit="contain"
+      style="position: absolute; left: 180.81px; top: 57.41px; width: 740.21px; height: 444.12px; object-fit: contain"
+    ></video>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      var DUR = 5.547;
+      var INK = "#3B5245";
+      var tl = gsap.timeline({ paused: true });
+
+      /* ================= camera — viewport-change (single .world, one cam object) =================
+         The world is authored at its final 1x layout. Frame 0 opens punched in at S0 on Mochi's face
+         (PNG renders at ~1:1 of its 1256px source there), counter-translated with T = -offset x S.
+         One tween takes scale -> 1 and translate -> 0 with ONE shared ease; the face drifts from
+         frame-center to its home slot under the camera strip. No camera tween exists after 3.4s. */
+      var world = document.getElementById("01-habitat-world");
+      var VIEW_CX = 540;
+      var VIEW_CY = 960;
+      var FOCAL_X = 540; // Mochi's face, world space (head centered under the strip)
+      var FOCAL_Y = 380;
+      var OFFSET_X = FOCAL_X - VIEW_CX; // 0
+      var OFFSET_Y = FOCAL_Y - VIEW_CY; // -580 (above center)
+      var S0 = 8; // 156px PNG * 8 = 1248px <= 1256px source: stays crisp
+      var PULL_END = 3.4; // lock on "of" -> "nature's"
+      var cam = { scale: S0, x: -OFFSET_X * S0, y: -OFFSET_Y * S0 };
+      function applyCamera() {
+        world.style.transform =
+          "translate(" + cam.x + "px, " + cam.y + "px) scale(" + cam.scale + ")";
+      }
+      applyCamera(); // seed frame 0 punched in
+
+      // One continuous pull from frame 0 with exponential deceleration into the lock: an expo
+      // decel tail (time-warped so the close-up holds through "Here, at the very top of the
+      // screen,") blended with a small power-out term so the pull is already moving at frame 0.
+      var EXPO_NORM = 1 - Math.pow(2, -10);
+      function pullEase(p) {
+        if (p <= 0) return 0;
+        if (p >= 1) return 1;
+        var expoTail = (1 - Math.pow(2, -10 * Math.pow(p, 4.6))) / EXPO_NORM;
+        var lead = 1 - (1 - p) * (1 - p);
+        return 0.88 * expoTail + 0.12 * lead;
+      }
+      tl.fromTo(
+        cam,
+        { scale: S0, x: -OFFSET_X * S0, y: -OFFSET_Y * S0 },
+        { scale: 1, x: 0, y: 0, duration: PULL_END, ease: pullEase, onUpdate: applyCamera },
+        0,
+      );
+
+      /* ================= Scene 3 — lock: PNG hands off to the idle clip =================
+         The approved idle clip mounts on the lock at the PNG's exact position (it sits above the
+         frame); the PNG dissolves beneath it so the swap reads as Mochi coming alive. */
+      var mochiPng = document.getElementById("01-habitat-mochi");
+      tl.fromTo(
+        mochiPng,
+        { opacity: 1 },
+        { opacity: 0, duration: 0.35, ease: "power1.inOut" },
+        PULL_END + 0.05,
+      );
+
+      /* ================= hw family runtime (local copies — never shared on window) ================= */
+      function hwOnUpdate(timeline, fn) {
+        if (!timeline.__hwRenders) {
+          timeline.__hwRenders = [];
+          timeline.eventCallback("onUpdate", function () {
+            for (var i = 0; i < timeline.__hwRenders.length; i++) timeline.__hwRenders[i]();
+          });
+        }
+        timeline.__hwRenders.push(fn);
+        fn();
+      }
+      function hwHash(n, seed) {
+        var x = Math.sin(n * 127.1 + (seed || 1) * 311.7) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1;
+      }
+      function hwBoil(timeline, els, opts) {
+        var amp = opts.amp;
+        var rot = opts.rot;
+        var fps = 30;
+        var drop = 3; // family-locked frameDrop
+        var seed = opts.seed || 1;
+        hwOnUpdate(timeline, function () {
+          var step = Math.floor((timeline.time() * fps) / drop);
+          for (var i = 0; i < els.length; i++) {
+            gsap.set(els[i], {
+              x: hwHash(step * 3 + i * 97, seed) * amp,
+              y: hwHash(step * 3 + 1 + i * 97, seed) * amp,
+              rotation: hwHash(step * 3 + 2 + i * 97, seed) * rot,
+            });
+          }
+        });
+      }
+      function hwBoilPose(timeline, els, pose, seed) {
+        var poses = { calm: { amp: 1.6, rot: 0.5 }, lively: { amp: 2.6, rot: 0.9 } };
+        if (pose === "off") return;
+        var p = poses[pose] || poses.calm;
+        hwBoil(timeline, els, { amp: p.amp, rot: p.rot, seed: seed });
+      }
+      var LN1000 = Math.log(1000);
+      function springEase(zeta, response) {
+        var w0 = (2 * Math.PI) / response;
+        var T = LN1000 / (zeta * w0);
+        var wd = w0 * Math.sqrt(1 - zeta * zeta);
+        var x = function (t) {
+          return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + ((zeta * w0) / wd) * Math.sin(wd * t));
+        };
+        var xT = x(T);
+        return {
+          ease: function (p) {
+            return p >= 1 ? 1 : x(p * T) / xT;
+          },
+          duration: T,
+        };
+      }
+      // draw-on for a plain stroke (the stroke matrix's "plain" type: the path itself animates)
+      function hwDrawOn(timeline, pathEl, at, dur, ease) {
+        var len = pathEl.getTotalLength();
+        // gap a little longer than the path so no zero-length dash (round-cap dot) sits at its end
+        pathEl.setAttribute("stroke-dasharray", len + " " + (len + 20));
+        pathEl.setAttribute("stroke-dashoffset", len);
+        gsap.set(pathEl, { opacity: 0 }); // kill the round-cap start nub pre-draw
+        timeline.set(pathEl, { opacity: 1 }, at);
+        timeline.fromTo(
+          pathEl,
+          { strokeDashoffset: len },
+          { strokeDashoffset: 0, duration: dur, ease: ease || "power2.inOut", immediateRender: false },
+          at,
+        );
+      }
+
+      /* ================= hw-box-label (framed-header variant) ================= */
+      var BOX_W = 760;
+      var BOX_H = 214;
+      var CAP_H = 112;
+      var BOX_SEED = 14; // wobble pose with the tightest stroke closure
+      var BOX_R = Math.min(26, BOX_W * 0.1);
+      var BOX_AMP = 3.5;
+      function wob(n) {
+        return hwHash(n, BOX_SEED) * BOX_AMP;
+      }
+      // hwWobbleRect, verbatim slots, so the cap/divider can share the outline's exact wobble
+      function wobbleRect(w, h, r) {
+        var d = "M " + (r + wob(1)) + " " + wob(2);
+        d += " L " + (w / 2 + wob(3)) + " " + wob(4);
+        d += " L " + (w - r + wob(5)) + " " + wob(6);
+        d += " Q " + (w + wob(7)) + " " + wob(8) + " " + (w + wob(9)) + " " + (r + wob(10));
+        d += " L " + (w + wob(11)) + " " + (h / 2 + wob(12));
+        d += " L " + (w + wob(13)) + " " + (h - r + wob(14));
+        d += " Q " + (w + wob(15)) + " " + (h + wob(16)) + " " + (w - r + wob(17)) + " " + (h + wob(18));
+        d += " L " + (w / 2 + wob(19)) + " " + (h + wob(20));
+        d += " L " + (r + wob(21)) + " " + (h + wob(22));
+        d += " Q " + wob(23) + " " + (h + wob(24)) + " " + wob(25) + " " + (h - r + wob(26));
+        d += " L " + wob(27) + " " + (h / 2 + wob(28));
+        d += " L " + wob(29) + " " + (r + wob(30));
+        d += " Q " + wob(31) + " " + wob(32) + " " + (r + wob(33)) + " " + wob(34);
+        return d;
+      }
+      // x on a 3-point side polyline at height y (for the cap divider's endpoints)
+      function sideX(pts, y) {
+        for (var i = 0; i < pts.length - 1; i++) {
+          var a = pts[i];
+          var b = pts[i + 1];
+          if ((y >= a[1] && y <= b[1]) || (y <= a[1] && y >= b[1])) {
+            var t = (y - a[1]) / (b[1] - a[1] || 1);
+            return a[0] + (b[0] - a[0]) * t;
+          }
+        }
+        return pts[1][0];
+      }
+      var boxD = wobbleRect(BOX_W, BOX_H, BOX_R);
+      var leftPts = [
+        [wob(29), BOX_R + wob(30)],
+        [wob(27), BOX_H / 2 + wob(28)],
+        [wob(25), BOX_H - BOX_R + wob(26)],
+      ];
+      var rightPts = [
+        [BOX_W + wob(9), BOX_R + wob(10)],
+        [BOX_W + wob(11), BOX_H / 2 + wob(12)],
+        [BOX_W + wob(13), BOX_H - BOX_R + wob(14)],
+      ];
+      var divL = sideX(leftPts, CAP_H);
+      var divR = sideX(rightPts, CAP_H);
+      var divD =
+        "M " + divL.toFixed(1) + " " + (CAP_H + wob(41) * 0.4).toFixed(1) +
+        " Q " + (BOX_W / 2 + wob(42) * 6).toFixed(1) + " " + (CAP_H + wob(43) * 0.9).toFixed(1) +
+        " " + divR.toFixed(1) + " " + (CAP_H + wob(44) * 0.4).toFixed(1);
+
+      var labelEl = document.getElementById("01-habitat-label");
+      var labelBoil = document.getElementById("01-habitat-label-boil");
+      var shadowP = labelEl.querySelector('[data-role="shadow"]');
+      var bodyP = labelEl.querySelector('[data-role="body"]');
+      var fillsG = labelEl.querySelector('[data-role="fills"]');
+      var capP = labelEl.querySelector('[data-role="capfill"]');
+      var dividerP = labelEl.querySelector('[data-role="divider"]');
+      var outlineP = labelEl.querySelector('[data-role="outline"]');
+      var titleEl = document.getElementById("01-habitat-label-title");
+      var commonEl = document.getElementById("01-habitat-label-common");
+      shadowP.setAttribute("d", boxD);
+      bodyP.setAttribute("d", boxD);
+      capP.setAttribute("d", boxD);
+      dividerP.setAttribute("d", divD);
+      outlineP.setAttribute("d", boxD);
+
+      function hwBoxOn(timeline, at) {
+        // "draw" entrance: the outline draws on (0.75s, power2.inOut), the framed-header fills
+        // and hard offset shadow settle in under it, the copy fades in at +0.55 — then calm boil.
+        hwDrawOn(timeline, outlineP, at, 0.75, "power2.inOut");
+        hwDrawOn(timeline, dividerP, at + 0.3, 0.35, "power2.inOut");
+        // fills + hard shadow fade as ONE composited group (no shadow showing through the body)
+        timeline.fromTo(
+          fillsG,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.4, ease: "power2.out" },
+          at + 0.3,
+        );
+        timeline.fromTo(
+          [titleEl, commonEl],
+          { opacity: 0 },
+          { opacity: 1, duration: 0.4, ease: "power2.out" },
+          at + 0.55,
+        );
+        hwBoilPose(timeline, [labelBoil], "calm", BOX_SEED);
+      }
+
+      /* ================= hw-arrow (gentle, plain stroke, calm boil) ================= */
+      var arrowEl = document.getElementById("01-habitat-arrow");
+      var ARROW_SEED = (function (idStr) {
+        var s = 0;
+        for (var i = 0; i < idStr.length; i++) s = (s * 31 + idStr.charCodeAt(i)) % 997;
+        return (s % 96) + 1;
+      })(arrowEl.id);
+      function hwArrowBuild(el, seed) {
+        var svg = el.querySelector("svg");
+        var vb = svg.viewBox.baseVal;
+        var w = vb.width;
+        var h = vb.height;
+        var bend = 0.28; // arrowStyle "gentle"
+        function aw(v, n, range) {
+          return v + hwHash(n, seed) * range;
+        }
+        var x0 = aw(4, 1, 3);
+        var y0 = aw(h * 0.72, 2, 4);
+        var x1 = aw(w - 10, 3, 4);
+        var y1 = aw(h * 0.3, 4, 4);
+        var cx1 = aw(w * 0.35, 5, 10);
+        var cy1 = aw(h * (0.72 + bend * 0.5), 6, 8);
+        var cx2 = aw(w * 0.7, 7, 10);
+        var cy2 = aw(h * (0.3 + bend), 8, 8);
+        var ang = Math.atan2(y1 - cy2, x1 - cx2);
+        function headSeg(da, len) {
+          var a = ang + Math.PI + da;
+          return (
+            "M " + x1.toFixed(1) + " " + y1.toFixed(1) +
+            " l " + (Math.cos(a) * len).toFixed(1) + " " + (Math.sin(a) * len).toFixed(1)
+          );
+        }
+        var ns = "http://www.w3.org/2000/svg";
+        var curve = document.createElementNS(ns, "path");
+        curve.setAttribute(
+          "d",
+          "M " + x0.toFixed(1) + " " + y0.toFixed(1) +
+            " C " + cx1.toFixed(1) + " " + cy1.toFixed(1) + ", " + cx2.toFixed(1) + " " + cy2.toFixed(1) +
+            ", " + x1.toFixed(1) + " " + y1.toFixed(1),
+        );
+        svg.appendChild(curve);
+        var headG = document.createElementNS(ns, "g");
+        var headInner = document.createElementNS(ns, "g");
+        var head = document.createElementNS(ns, "path");
+        head.setAttribute("d", headSeg(0.5, aw(34, 9, 6)) + " " + headSeg(-0.5, aw(34, 10, 6)));
+        headInner.appendChild(head);
+        headG.appendChild(headInner);
+        svg.appendChild(headG);
+        // travel-aligned arrival rig: outer g rotated to travel, inner counter-rotated (pair cancels),
+        // both about the arrow tip in SVG space (svgOrigin needs no bbox measurement)
+        var angDeg = (ang * 180) / Math.PI;
+        var tip = x1.toFixed(2) + " " + y1.toFixed(2);
+        gsap.set(headG, { svgOrigin: tip, rotation: angDeg, opacity: 0 });
+        gsap.set(headInner, { svgOrigin: tip, rotation: -angDeg });
+        return { curve: curve, headG: headG };
+      }
+      function hwArrowOn(timeline, el, b, at) {
+        var dur = 0.7; // item-locked
+        var drawEase = gsap.parseEase("power2.in"); // the pen accelerates into the head
+        hwDrawOn(timeline, b.curve, at, dur, drawEase);
+        var dlen = b.curve.getTotalLength();
+        var eps = 1e-4;
+        var v = ((drawEase(1) - drawEase(1 - eps)) / eps) * (dlen / dur);
+        var S = Math.min(0.06 * (v / 2000), 0.25);
+        var rec = springEase(0.9, 0.22); // snappy
+        var FPS = 30;
+        var st = { s: 0 };
+        var hg = b.headG;
+        hwOnUpdate(timeline, function () {
+          var along = 1 + st.s;
+          gsap.set(hg, { scaleX: along, scaleY: 1 / along });
+        });
+        timeline.set(hg, { opacity: 1 }, at + dur);
+        timeline.fromTo(st, { s: 0 }, { s: S, duration: 2 / FPS, ease: "power3.out", immediateRender: false }, at + dur);
+        timeline.fromTo(st, { s: S }, { s: 0, duration: rec.duration, ease: rec.ease, immediateRender: false }, at + dur + 3 / FPS);
+        hwBoilPose(timeline, [el], "calm", ARROW_SEED);
+      }
+      var arrowBuild = hwArrowBuild(arrowEl, ARROW_SEED);
+
+      /* ================= Scene 4 — "companions.": label draws on, arrow draws up to Mochi ================= */
+      var LABEL_AT = 4.2; // outline underway as "companions" lands (4.64s); copy reads by ~4.9s
+      var ARROW_AT = 4.45; // draws up from the label, head lands ~5.15s, then holds (boil only)
+      hwBoxOn(tl, LABEL_AT);
+      hwArrowOn(tl, arrowEl, arrowBuild, ARROW_AT);
+
+      // keep the timeline alive to the frame edge so the boil keeps stepping through the hold
+      tl.set({}, {}, DUR);
+
+      window.__timelines["01-habitat"] = tl;
+    })();
+  </script>
+</template>
