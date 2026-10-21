@@ -203,13 +203,13 @@
     }
   </style>
 
-  <div id="root" data-composition-id="04-your-own" data-width="1080" data-height="1920">
+  <div id="root" data-composition-id="04-your-own" data-width="1080" data-height="1920" data-duration="5.023">
     <!-- full-bleed ground -->
     <div
       id="04-your-own-ground"
       class="clip 04-your-own-ground"
       data-start="0"
-      data-duration="4.523"
+      data-duration="5.023"
       data-track-index="0"
     >
       <div id="04-your-own-disc-a" class="04-your-own-disc"></div>
@@ -346,23 +346,7 @@
 
     <!-- Focal clip: hoisted to the host root by assemble-index; geometry is in canvas px and
          lands Louie inside the bottom card's window once the card has settled. -->
-    <video
-      id="04-your-own-petted"
-      class="clip"
-      data-frame-video="approved"
-      src="assets/app-louie-petted.webm"
-      muted
-      playsinline
-      preload="auto"
-      data-start="2.72"
-      data-duration="1.803"
-      data-track-index="5"
-      data-frame-video-x="3"
-      data-frame-video-y="840"
-      data-frame-video-width="1056"
-      data-frame-video-height="633.6"
-      data-frame-video-fit="contain"
-    ></video>
+    <!-- approved frame video hoisted by assemble-index -->
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>

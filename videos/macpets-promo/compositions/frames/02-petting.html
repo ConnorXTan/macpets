@@ -226,7 +226,7 @@
     id="root"
     data-composition-id="02-petting"
     data-start="0"
-    data-duration="5.824"
+    data-duration="6.324"
     data-width="1920"
     data-height="1080"
   >
@@ -235,7 +235,7 @@
       id="02-petting-ground"
       class="clip"
       data-start="0"
-      data-duration="5.824"
+      data-duration="6.324"
       data-track-index="0"
     >
       <div class="orn" id="02-petting-orn-daisy-a">
@@ -343,7 +343,7 @@
       id="02-petting-overlay"
       class="clip"
       data-start="0"
-      data-duration="5.824"
+      data-duration="6.324"
       data-track-index="1"
     >
       <div id="02-petting-ring"></div>
@@ -372,39 +372,8 @@
          Swap at 2.4s: petted starts at media 0.4 so its frame matches idle@2.4 exactly
          (petted(t) == idle(t+2.0) through the shared hop; verified pixel-diff ~0),
          and its hand then enters at 3.08s and lands at ~3.35s on "cup". -->
-    <video
-      data-frame-video="approved"
-      id="02-petting-mochi-idle"
-      src="assets/app-mochi-idle.webm"
-      muted
-      playsinline
-      preload="auto"
-      data-start="0"
-      data-duration="2.4"
-      data-track-index="2"
-      data-frame-video-x="88"
-      data-frame-video-y="-306"
-      data-frame-video-width="1800"
-      data-frame-video-height="1080"
-      data-frame-video-fit="contain"
-    ></video>
-    <video
-      data-frame-video="approved"
-      id="02-petting-mochi-petted"
-      src="assets/app-mochi-petted.webm"
-      muted
-      playsinline
-      preload="auto"
-      data-media-start="0.4"
-      data-start="2.4"
-      data-duration="3.424"
-      data-track-index="2"
-      data-frame-video-x="88"
-      data-frame-video-y="-306"
-      data-frame-video-width="1800"
-      data-frame-video-height="1080"
-      data-frame-video-fit="contain"
-    ></video>
+    <!-- approved frame video hoisted by assemble-index -->
+    <!-- approved frame video hoisted by assemble-index -->
   </div>
 
   <script>

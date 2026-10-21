@@ -25,7 +25,7 @@ music: none
 - voiceover: "Here, at the very top of the screen, lives one of nature's smallest companions."
 - duration: 5.547s
 - transition_in: cut
-- status: outline
+- status: animated
 - src: compositions/frames/01-habitat.html
 - type: hook
 - persuasion: Curiosity gap (the creature before the product)
@@ -52,7 +52,7 @@ Scene 4 (4.2–5.55s, "companions."): on "companions", a field-guide label draws
 - voiceover: "This is the Mac Pet. To pet one, simply cup a hand over the top of the screen."
 - duration: 5.824s
 - transition_in: crossfade
-- status: outline
+- status: animated
 - src: compositions/frames/02-petting.html
 - type: product_intro
 - persuasion: Show-don't-tell proof
@@ -79,7 +79,7 @@ Scene 4 (5.0–5.82s): hold: the hand strokes on, hearts drift, the meter stays 
 - voiceover: "Neglected, its mood drains away. Leave it fifteen minutes, and it falls asleep."
 - duration: 6.016s
 - transition_in: push-slide LEFT
-- status: outline
+- status: animated
 - src: compositions/frames/03-moods.html
 - type: feature_showcase
 - persuasion: Emotional stakes (it needs you)
@@ -106,7 +106,7 @@ Scene 4 (4.6–6.02s, "and it falls asleep."): on "asleep" a hand-drawn underlin
 - voiceover: "Some keepers bring their own, lifted whole from a single photo."
 - duration: 4.523s
 - transition_in: push-slide LEFT
-- status: outline
+- status: animated
 - src: compositions/frames/04-your-own.html
 - type: feature_showcase
 - persuasion: Personalisation (your own cat or dog)
@@ -132,7 +132,7 @@ Scene 4 (3.4–4.52s, "from a single photo."): pill badges pop at each card's in
 - voiceover: "And each week, they gather, to see whose pet was loved the most."
 - duration: 4.288s
 - transition_in: crossfade
-- status: outline
+- status: animated
 - src: compositions/frames/05-friends.html
 - type: benefit_highlight
 - persuasion: Friendly competition
@@ -158,7 +158,7 @@ Scene 3 (2.9–4.29s, "was loved the most."): on "loved the most", a hand-drawn 
 - voiceover: "Mac Pets. Free, for your MacBook."
 - duration: 2.901s
 - transition_in: blur-crossfade
-- status: outline
+- status: animated
 - src: compositions/frames/06-cta.html
 - type: cta
 - persuasion: Risk reversal (free)

@@ -1,0 +1,233 @@
+<template id="captions-template" data-composition-id="captions" data-width="1080" data-height="1920">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+
+
+<style data-brand-tokens>
+@font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+      :root {
+      --cream: #F1EDE5;
+      --turquoise: #E9C362;
+      --soft-pink: #F1CED7;
+      --butter: #E3B43C;
+      --mint: #F1D99D;
+      --lavender: #E6A7B6;
+      --peach: #F4E0AF;
+      --sky: #F2DDA6;
+      --coral: #C4385A;
+      --text-dark: #3B5245;
+      --text-muted: #6B6B6B;
+      --white: #FFFFFF;
+      --cap-ink: #3B5245;
+      --cap-canvas: #F1EDE5;
+      --cap-accent: #E3B43C;
+      --cap-accent-2: #C4385A;
+      --font-display: "Young Serif", system-ui, serif;
+      --font-body: "Young Serif", system-ui, sans-serif;
+      --cap-band-top: 1600px;
+      --cap-band-height: 320px;
+      }
+    </style>
+
+<style>
+  #captions-root {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .caption-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+  /* the keep-out band, from captionBand(H) — frame content stays above it */
+  .caption-stage {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--cap-band-top, 900px);
+    height: var(--cap-band-height, 180px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .caption-group {
+    /* every group is absolutely stacked over the SAME band — exactly one shown at a
+       time via opacity. Must be absolute: in-flow groups would lay out side-by-side. */
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+  }
+
+  /* THE picture-book card — cream surface, 3px charcoal outline, generous 24px radius,
+     a hard 6px charcoal offset shadow (no blur): the sticker-on-paper signature */
+  .caption-pill {
+    max-width: 80%;
+    padding: 18px 40px 22px;
+    background: var(--cap-canvas, #f5f0e6);
+    border: 3px solid var(--cap-ink, #2d2d2d);
+    border-radius: 24px;
+    box-shadow: 6px 6px 0 var(--cap-ink, #2d2d2d);
+  }
+  .caption-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.18em 0.32em;
+    font-family: "Young Serif", serif;
+    font-weight: 600;
+    font-size: clamp(38px, 4.2vw, 56px);
+    line-height: 1.22;
+    letter-spacing: 0.02em;
+  }
+
+  /* upcoming — muted charcoal, no candy block */
+  .caption-word {
+    display: inline-block;
+    padding: 0.02em 0.16em;
+    border-radius: 12px;
+    color: color-mix(in srgb, var(--cap-ink, #2d2d2d) 52%, var(--cap-canvas, #f5f0e6));
+  }
+  /* current word — THE sunny-pastel candy block: a rounded coral chip with a 3px
+     charcoal outline + a hard 3px charcoal offset shadow (no blur), charcoal on top */
+  .caption-word.is-active {
+    color: var(--cap-ink, #2d2d2d);
+    background: var(--cap-accent, #f8635f);
+    border-radius: 12px;
+    box-shadow:
+      0 0 0 3px var(--cap-ink, #2d2d2d),
+      3px 5px 0 0 var(--cap-ink, #2d2d2d);
+  }
+  /* already spoken — solid charcoal, candy block cleared */
+  .caption-word.is-spoken {
+    color: var(--cap-ink, #2d2d2d);
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* optional per-word accents (dormant until a word-classer tags them) */
+  /* brand / key term — a butter candy chip, the cheerful second pastel */
+  .caption-word.cap-brand {
+    color: var(--cap-ink, #2d2d2d);
+    background: var(--cap-accent-2, #fde68a);
+    border-radius: 12px;
+    box-shadow: 0 0 0 3px var(--cap-ink, #2d2d2d);
+  }
+  /* numerals / data — Quicksand, slightly recessed */
+  .caption-word.cap-num {
+    font-family: "Young Serif", system-ui, sans-serif;
+    font-weight: 700;
+    color: color-mix(in srgb, var(--cap-ink, #2d2d2d) 78%, var(--cap-canvas, #f5f0e6));
+  }
+  /* emphasis — a butter underline rule (the second sunny pastel) */
+  .caption-word.cap-cta {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-decoration-color: var(--cap-accent-2, #fde68a);
+    text-underline-offset: 0.12em;
+  }
+
+  @media (max-aspect-ratio: 9/16) {
+    .caption-pill {
+      max-width: 92%;
+    }
+    .caption-line {
+      font-size: clamp(32px, 5.2vw, 46px);
+    }
+  }
+</style>
+
+<div
+  id="captions-root"
+  data-composition-id="captions"
+  data-timeline-locked
+  data-start="0"
+  data-duration="29.099"
+  data-fps="30"
+  data-width="1080"
+  data-height="1920"
+>
+  <div class="caption-layer" aria-hidden="true">
+    <div id="caption-stage" class="caption-stage"></div>
+  </div>
+</div>
+
+<script>
+  // captions.mjs injects the engine's scene-aware groups + real duration here.
+  var GROUPS = [{"id":"caption-group-0","frame":1,"start":0.08,"end":0.54,"text":"Here,","words":[{"id":"caption-word-0-0","text":"Here,","start":0.08,"end":0.42}]},{"id":"caption-group-1","frame":1,"start":0.58,"end":0.99,"text":"at the","words":[{"id":"caption-word-1-0","text":"at","start":0.58,"end":0.66},{"id":"caption-word-1-1","text":"the","start":0.74,"end":0.99}]},{"id":"caption-group-2","frame":1,"start":0.99,"end":1.62,"text":"very top","words":[{"id":"caption-word-2-0","text":"very","start":0.99,"end":1.35},{"id":"caption-word-2-1","text":"top","start":1.35,"end":1.62}]},{"id":"caption-group-3","frame":1,"start":1.62,"end":2.74,"text":"of the screen,","words":[{"id":"caption-word-3-0","text":"of","start":1.62,"end":1.79},{"id":"caption-word-3-1","text":"the","start":1.88,"end":2.07},{"id":"caption-word-3-2","text":"screen,","start":2.07,"end":2.66}]},{"id":"caption-group-4","frame":1,"start":2.74,"end":3.27,"text":"lives one","words":[{"id":"caption-word-4-0","text":"lives","start":2.74,"end":3.04},{"id":"caption-word-4-1","text":"one","start":3.04,"end":3.27}]},{"id":"caption-group-5","frame":1,"start":3.27,"end":4.64,"text":"of nature's smallest","words":[{"id":"caption-word-5-0","text":"of","start":3.27,"end":3.42},{"id":"caption-word-5-1","text":"nature's","start":3.42,"end":4.03},{"id":"caption-word-5-2","text":"smallest","start":4.03,"end":4.64}]},{"id":"caption-group-6","frame":1,"start":4.64,"end":5.577,"text":"companions.","words":[{"id":"caption-word-6-0","text":"companions.","start":4.64,"end":5.66}]},{"id":"caption-group-7","frame":2,"start":5.577,"end":6.627,"text":"This is the","words":[{"id":"caption-word-7-0","text":"This","start":5.577,"end":6.037},{"id":"caption-word-7-1","text":"is","start":6.037,"end":6.277},{"id":"caption-word-7-2","text":"the","start":6.277,"end":6.507}]},{"id":"caption-group-8","frame":2,"start":6.717,"end":7.497,"text":"Mac Pet.","words":[{"id":"caption-word-8-0","text":"Mac","start":6.717,"end":6.997},{"id":"caption-word-8-1","text":"Pet.","start":6.997,"end":7.467}]},{"id":"caption-group-9","frame":2,"start":7.497,"end":8.547,"text":"To pet one,","words":[{"id":"caption-word-9-0","text":"To","start":7.497,"end":7.677},{"id":"caption-word-9-1","text":"pet","start":7.677,"end":7.997},{"id":"caption-word-9-2","text":"one,","start":7.997,"end":8.427}]},{"id":"caption-group-10","frame":2,"start":8.637,"end":9.187,"text":"simply cup","words":[{"id":"caption-word-10-0","text":"simply","start":8.637,"end":8.957},{"id":"caption-word-10-1","text":"cup","start":8.957,"end":9.187}]},{"id":"caption-group-11","frame":2,"start":9.187,"end":9.777,"text":"a hand","words":[{"id":"caption-word-11-0","text":"a","start":9.187,"end":9.417},{"id":"caption-word-11-1","text":"hand","start":9.417,"end":9.697}]},{"id":"caption-group-12","frame":2,"start":9.777,"end":10.167,"text":"over the","words":[{"id":"caption-word-12-0","text":"over","start":9.777,"end":10.027},{"id":"caption-word-12-1","text":"the","start":10.027,"end":10.167}]},{"id":"caption-group-13","frame":2,"start":10.167,"end":10.587,"text":"top of","words":[{"id":"caption-word-13-0","text":"top","start":10.167,"end":10.477},{"id":"caption-word-13-1","text":"of","start":10.477,"end":10.587}]},{"id":"caption-group-14","frame":2,"start":10.587,"end":11.401,"text":"the screen.","words":[{"id":"caption-word-14-0","text":"the","start":10.587,"end":10.797},{"id":"caption-word-14-1","text":"screen.","start":10.797,"end":11.467}]},{"id":"caption-group-15","frame":3,"start":11.401,"end":12.501,"text":"Neglected,","words":[{"id":"caption-word-15-0","text":"Neglected,","start":11.401,"end":12.501}]},{"id":"caption-group-16","frame":3,"start":12.501,"end":13.831,"text":"its mood drains","words":[{"id":"caption-word-16-0","text":"its","start":12.501,"end":12.811},{"id":"caption-word-16-1","text":"mood","start":12.811,"end":13.221},{"id":"caption-word-16-2","text":"drains","start":13.221,"end":13.831}]},{"id":"caption-group-17","frame":3,"start":13.831,"end":14.321,"text":"away.","words":[{"id":"caption-word-17-0","text":"away.","start":13.831,"end":14.291}]},{"id":"caption-group-18","frame":3,"start":14.321,"end":15.351,"text":"Leave it fifteen","words":[{"id":"caption-word-18-0","text":"Leave","start":14.321,"end":14.661},{"id":"caption-word-18-1","text":"it","start":14.811,"end":14.861},{"id":"caption-word-18-2","text":"fifteen","start":14.861,"end":15.351}]},{"id":"caption-group-19","frame":3,"start":15.351,"end":16.171,"text":"minutes, and","words":[{"id":"caption-word-19-0","text":"minutes,","start":15.351,"end":15.931},{"id":"caption-word-19-1","text":"and","start":15.931,"end":16.171}]},{"id":"caption-group-20","frame":3,"start":16.171,"end":17.437,"text":"it falls asleep.","words":[{"id":"caption-word-20-0","text":"it","start":16.171,"end":16.331},{"id":"caption-word-20-1","text":"falls","start":16.331,"end":16.741},{"id":"caption-word-20-2","text":"asleep.","start":16.741,"end":17.491}]},{"id":"caption-group-21","frame":4,"start":17.437,"end":18.697,"text":"Some keepers bring","words":[{"id":"caption-word-21-0","text":"Some","start":17.437,"end":17.717},{"id":"caption-word-21-1","text":"keepers","start":17.717,"end":18.237},{"id":"caption-word-21-2","text":"bring","start":18.317,"end":18.697}]},{"id":"caption-group-22","frame":4,"start":18.697,"end":19.557,"text":"their own,","words":[{"id":"caption-word-22-0","text":"their","start":18.697,"end":19.097},{"id":"caption-word-22-1","text":"own,","start":19.097,"end":19.547}]},{"id":"caption-group-23","frame":4,"start":19.557,"end":20.817,"text":"lifted whole from","words":[{"id":"caption-word-23-0","text":"lifted","start":19.557,"end":20.057},{"id":"caption-word-23-1","text":"whole","start":20.057,"end":20.417},{"id":"caption-word-23-2","text":"from","start":20.497,"end":20.817}]},{"id":"caption-group-24","frame":4,"start":20.817,"end":21.93,"text":"a single photo.","words":[{"id":"caption-word-24-0","text":"a","start":20.817,"end":20.897},{"id":"caption-word-24-1","text":"single","start":20.897,"end":21.397},{"id":"caption-word-24-2","text":"photo.","start":21.397,"end":21.907}]},{"id":"caption-group-25","frame":5,"start":21.93,"end":22.49,"text":"And each","words":[{"id":"caption-word-25-0","text":"And","start":21.93,"end":22.16},{"id":"caption-word-25-1","text":"each","start":22.16,"end":22.49}]},{"id":"caption-group-26","frame":5,"start":22.49,"end":23.46,"text":"week, they gather,","words":[{"id":"caption-word-26-0","text":"week,","start":22.49,"end":22.82},{"id":"caption-word-26-1","text":"they","start":22.82,"end":23.15},{"id":"caption-word-26-2","text":"gather,","start":23.15,"end":23.34}]},{"id":"caption-group-27","frame":5,"start":23.71,"end":24.03,"text":"to see","words":[{"id":"caption-word-27-0","text":"to","start":23.71,"end":23.81},{"id":"caption-word-27-1","text":"see","start":23.87,"end":24.03}]},{"id":"caption-group-28","frame":5,"start":24.03,"end":24.68,"text":"whose pet","words":[{"id":"caption-word-28-0","text":"whose","start":24.03,"end":24.45},{"id":"caption-word-28-1","text":"pet","start":24.45,"end":24.56}]},{"id":"caption-group-29","frame":5,"start":24.76,"end":25.35,"text":"was loved","words":[{"id":"caption-word-29-0","text":"was","start":24.76,"end":24.91},{"id":"caption-word-29-1","text":"loved","start":24.91,"end":25.29}]},{"id":"caption-group-30","frame":5,"start":25.35,"end":26.228,"text":"the most.","words":[{"id":"caption-word-30-0","text":"the","start":25.35,"end":25.67},{"id":"caption-word-30-1","text":"most.","start":25.67,"end":26.11}]},{"id":"caption-group-31","frame":6,"start":26.228,"end":28.068,"text":"Mac Pets, free, for your","words":[{"id":"caption-word-31-0","text":"Mac Pets,","start":26.228,"end":26.918},{"id":"caption-word-31-1","text":"free,","start":26.918,"end":27.338},{"id":"caption-word-31-2","text":"for","start":27.338,"end":27.648},{"id":"caption-word-31-3","text":"your","start":27.648,"end":28.068}]},{"id":"caption-group-32","frame":6,"start":28.068,"end":29.128,"text":"MacBook.","words":[{"id":"caption-word-32-0","text":"MacBook.","start":28.068,"end":29.008}]}];
+  var DURATION = 29.099;
+
+  (function () {
+    var stage = document.getElementById("caption-stage");
+
+    // build DOM: one .caption-group per group, .caption-word per word
+    GROUPS.forEach(function (group, g) {
+      var groupEl = document.createElement("div");
+      groupEl.className = "caption-group";
+      groupEl.id = "caption-group-" + g;
+      var pill = document.createElement("div");
+      pill.className = "caption-pill";
+      var line = document.createElement("div");
+      line.className = "caption-line";
+      (group.words || []).forEach(function (w, i) {
+        var span = document.createElement("span");
+        span.className = "caption-word";
+        span.id = "caption-word-" + g + "-" + i;
+        span.textContent = String(w.text);
+        line.appendChild(span);
+      });
+      pill.appendChild(line);
+      groupEl.appendChild(pill);
+      stage.appendChild(groupEl);
+    });
+
+    window.__timelines = window.__timelines || {};
+    var tl = gsap.timeline({ paused: true });
+
+    GROUPS.forEach(function (group, g) {
+      var groupEl = document.getElementById("caption-group-" + g);
+      var words = group.words || [];
+      var next = GROUPS[g + 1];
+      var isLast = g === GROUPS.length - 1;
+      var start = Math.max(0, Number(group.start));
+      var end = isLast ? DURATION : Math.min(Number(next.start), Number(group.end) + 0.3);
+      if (end <= start) end = start + 0.01;
+
+      // group on/off — exactly one group visible at a time
+      tl.set(groupEl, { opacity: 1 }, start);
+      tl.set(groupEl, { opacity: 0 }, end);
+
+      // 3-state karaoke via className SETS — seek-safe (gsap.set applies on the
+      // engine's frame-by-frame seek; .call callbacks would NOT fire).
+      words.forEach(function (w, i) {
+        var el = document.getElementById("caption-word-" + g + "-" + i);
+        var at = Math.max(start, Number(w.start));
+        tl.set(el, { className: "caption-word" }, start); // upcoming (also resets on reverse-seek)
+        tl.set(el, { className: "caption-word is-active" }, at); // current
+        tl.fromTo(el, { scale: 0.82 }, { scale: 1, duration: 0.2, ease: "back.out(2.6)" }, at);
+        if (i + 1 < words.length) {
+          var nextAt = Math.max(start, Number(words[i + 1].start));
+          tl.set(el, { className: "caption-word is-spoken" }, nextAt); // demote when next activates
+        }
+      });
+      if (words.length) {
+        var lastEl = document.getElementById("caption-word-" + g + "-" + (words.length - 1));
+        var lastSpoken = Math.min(end, Number(words[words.length - 1].end) + 0.1);
+        tl.set(lastEl, { className: "caption-word is-spoken" }, lastSpoken);
+      }
+    });
+
+    // full-span anchor so the sub-comp timeline spans the whole video
+    tl.to({}, { duration: DURATION }, 0);
+    window.__timelines["captions"] = tl;
+  })();
+</script>
+
+<style>
+  .caption-line { line-height: 1.1 !important; }
+</style>
+</template>

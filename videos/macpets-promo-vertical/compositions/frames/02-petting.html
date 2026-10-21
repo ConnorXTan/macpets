@@ -13,6 +13,9 @@
       width: 1080px;
       height: 1920px;
       overflow: hidden;
+      /* Keeps the z-indexes below inside this frame, so the hoisted pet clips
+         (mounted after it in index.html) paint above the lid. */
+      isolation: isolate;
     }
     #root * {
       box-sizing: border-box;
@@ -202,13 +205,13 @@
     data-composition-id="02-petting"
     data-width="1080"
     data-height="1920"
-    data-duration="5.824"
+    data-duration="6.324"
   >
     <div
       id="02-petting-ground"
       class="clip"
       data-start="0"
-      data-duration="5.824"
+      data-duration="6.324"
       data-track-index="0"
     ></div>
 
@@ -379,41 +382,8 @@
          2.4s cut both clips show the same seated pose and the swap is invisible.
          Scale 1.4 uniform (1600x960 -> 2240x1344); pet lands centered under the
          camera strip, ears just below it; hand/hearts rise over the lid's top edge. -->
-    <video
-      id="02-petting-mochi-idle"
-      data-frame-video="approved"
-      src="assets/app-mochi-idle.webm"
-      muted
-      playsinline
-      preload="auto"
-      data-start="0"
-      data-duration="2.4"
-      data-track-index="1"
-      data-frame-video-x="-566"
-      data-frame-video-y="-280"
-      data-frame-video-width="2240"
-      data-frame-video-height="1344"
-      data-frame-video-fit="contain"
-      style="position: absolute; left: -566px; top: -280px; width: 2240px; height: 1344px; object-fit: contain"
-    ></video>
-    <video
-      id="02-petting-mochi-petted"
-      data-frame-video="approved"
-      src="assets/app-mochi-petted.webm"
-      muted
-      playsinline
-      preload="auto"
-      data-start="2.4"
-      data-duration="3.424"
-      data-media-start="0.4"
-      data-track-index="2"
-      data-frame-video-x="-566"
-      data-frame-video-y="-280"
-      data-frame-video-width="2240"
-      data-frame-video-height="1344"
-      data-frame-video-fit="contain"
-      style="position: absolute; left: -566px; top: -280px; width: 2240px; height: 1344px; object-fit: contain"
-    ></video>
+    <!-- approved frame video hoisted by assemble-index -->
+    <!-- approved frame video hoisted by assemble-index -->
   </div>
 
   <script>
