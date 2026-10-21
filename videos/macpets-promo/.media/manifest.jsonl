@@ -1,0 +1,18 @@
+{"id":"image_001","type":"image","path":"assets/app-guide-covering.png","source":"existing","description":"app guide covering","width":760,"height":1056,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_002","type":"image","path":"assets/app-guide-petted.png","source":"existing","description":"app guide petted","width":760,"height":1056,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_003","type":"image","path":"assets/app-hand.png","source":"existing","description":"app hand","width":651,"height":1024,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_004","type":"image","path":"assets/app-louie-cutout.png","source":"existing","description":"app louie cutout","width":640,"height":360,"provenance":{"provider":"local","adopted":true}}
+{"id":"video_001","type":"video","path":"assets/app-louie-petted.webm","source":"existing","description":"app louie petted","duration":9,"width":1600,"height":960,"provenance":{"provider":"local","adopted":true}}
+{"id":"video_002","type":"video","path":"assets/app-mochi-gloomy.webm","source":"existing","description":"app mochi gloomy","duration":4,"width":1600,"height":960,"provenance":{"provider":"local","adopted":true}}
+{"id":"video_003","type":"video","path":"assets/app-mochi-happy.webm","source":"existing","description":"app mochi happy","duration":8.6,"width":1600,"height":960,"provenance":{"provider":"local","adopted":true}}
+{"id":"video_004","type":"video","path":"assets/app-mochi-idle.webm","source":"existing","description":"app mochi idle","duration":6,"width":1600,"height":960,"provenance":{"provider":"local","adopted":true}}
+{"id":"video_005","type":"video","path":"assets/app-mochi-petted.webm","source":"existing","description":"app mochi petted","duration":12,"width":1600,"height":960,"provenance":{"provider":"local","adopted":true}}
+{"id":"video_006","type":"video","path":"assets/app-mochi-sleepy.webm","source":"existing","description":"app mochi sleepy","duration":6,"width":1600,"height":960,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_005","type":"image","path":"assets/app-mochi.png","source":"existing","description":"app mochi","width":1256,"height":1488,"provenance":{"provider":"local","adopted":true}}
+{"id":"bgm_001","type":"bgm","path":"assets/app-purr.m4a","source":"existing","description":"app purr","duration":7.9,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_006","type":"image","path":"assets/app-sensor-meter-half.png","source":"existing","description":"app sensor meter half","width":800,"height":156,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_007","type":"image","path":"assets/app-sensor-meter-past.png","source":"existing","description":"app sensor meter past","width":800,"height":156,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_008","type":"image","path":"assets/app-sensor-meter-ready.png","source":"existing","description":"app sensor meter ready","width":800,"height":156,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_009","type":"image","path":"assets/app-settings-friends.png","source":"existing","description":"app settings friends","width":1000,"height":1436,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_010","type":"image","path":"assets/app-settings-pet.png","source":"existing","description":"app settings pet","width":1000,"height":1436,"provenance":{"provider":"local","adopted":true}}
+{"id":"image_011","type":"image","path":"assets/app-xp-bursts.png","source":"existing","description":"app xp bursts","width":816,"height":790,"provenance":{"provider":"local","adopted":true}}

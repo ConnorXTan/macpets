@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "preferences": {
+    "destination": {
+      "value": "tiktok-reels-shorts",
+      "confirmed_in": [
+        "macpets-promo-vertical"
+      ],
+      "updated_at": "2026-10-21T07:58:36.596Z"
+    },
+    "aspect": {
+      "value": "1080x1920",
+      "confirmed_in": [
+        "macpets-promo-vertical"
+      ],
+      "updated_at": "2026-10-21T07:58:36.617Z"
+    },
+    "language": {
+      "value": "en",
+      "confirmed_in": [
+        "macpets-promo-vertical"
+      ],
+      "updated_at": "2026-10-21T07:58:36.638Z"
+    },
+    "flow": {
+      "value": "automation",
+      "confirmed_in": [
+        "macpets-promo-vertical"
+      ],
+      "updated_at": "2026-10-21T07:58:36.660Z"
+    },
+    "storyboard": {
+      "value": "yes",
+      "confirmed_in": [
+        "macpets-promo-vertical"
+      ],
+      "updated_at": "2026-10-21T07:58:36.682Z"
+    },
+    "style_preset.product-launch-video": {
+      "value": "daisy-days",
+      "confirmed_in": [
+        "macpets-promo-vertical"
+      ],
+      "updated_at": "2026-10-21T08:03:31.870Z"
+    }
+  },
+  "sightings": {}
+}

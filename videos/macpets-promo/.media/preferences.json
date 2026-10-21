@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "preferences": {
+    "destination": {
+      "value": "website",
+      "confirmed_in": [
+        "macpets-promo"
+      ],
+      "updated_at": "2026-10-21T07:58:28.869Z"
+    },
+    "aspect": {
+      "value": "1920x1080",
+      "confirmed_in": [
+        "macpets-promo"
+      ],
+      "updated_at": "2026-10-21T07:58:36.510Z"
+    },
+    "language": {
+      "value": "en",
+      "confirmed_in": [
+        "macpets-promo"
+      ],
+      "updated_at": "2026-10-21T07:58:36.531Z"
+    },
+    "flow": {
+      "value": "automation",
+      "confirmed_in": [
+        "macpets-promo"
+      ],
+      "updated_at": "2026-10-21T07:58:36.553Z"
+    },
+    "storyboard": {
+      "value": "yes",
+      "confirmed_in": [
+        "macpets-promo"
+      ],
+      "updated_at": "2026-10-21T07:58:36.574Z"
+    },
+    "style_preset.product-launch-video": {
+      "value": "daisy-days",
+      "confirmed_in": [
+        "macpets-promo"
+      ],
+      "updated_at": "2026-10-21T08:03:31.849Z"
+    }
+  },
+  "sightings": {}
+}

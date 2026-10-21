@@ -1,0 +1,172 @@
+{
+  "files": [
+    {
+      "file": "04665fa023d0755d-s.0hbm_8u_7_gdv.woff2",
+      "family": "Shantell Sans",
+      "rawFamily": "Shantell Sans Light",
+      "subfamily": "Regular",
+      "postscript": "ShantellSansLight-Regular",
+      "weight": 300,
+      "style": "normal",
+      "variationAxes": [
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "2ba5a01c16198eaa-s.p.01dtvdnylegqu.woff2",
+      "family": "Shantell Sans",
+      "rawFamily": "Shantell Sans Light",
+      "subfamily": "Regular",
+      "postscript": "ShantellSansLight-Regular",
+      "weight": 300,
+      "style": "normal",
+      "variationAxes": [
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "400bf8aa837fcb7e-s.2u3lqdovtp4z3.woff2",
+      "family": "Figtree",
+      "rawFamily": "Figtree Light",
+      "subfamily": "Regular",
+      "postscript": "Figtree-Light",
+      "weight": 300,
+      "style": "normal",
+      "variationAxes": [
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "5baf1b65c11560cb-s.3fa6shooes3qd.woff2",
+      "family": "Young Serif",
+      "rawFamily": "Young Serif",
+      "subfamily": "Regular",
+      "postscript": "YoungSerif-Regular",
+      "weight": 400,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "687709f56b16d44a-s.1y7ncw8ziy-z6.woff2",
+      "family": "Shantell Sans",
+      "rawFamily": "Shantell Sans Light",
+      "subfamily": "Regular",
+      "postscript": "ShantellSansLight-Regular",
+      "weight": 300,
+      "style": "normal",
+      "variationAxes": [
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "b15a44b05052b8b1-s.1rlp4v8z2-7qd.woff2",
+      "family": "Shantell Sans",
+      "rawFamily": "Shantell Sans Light",
+      "subfamily": "Regular",
+      "postscript": "ShantellSansLight-Regular",
+      "weight": 300,
+      "style": "normal",
+      "variationAxes": [
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "cdd6c4d0967b2d83-s.14zj-3dq8psdv.woff2",
+      "family": "Shantell Sans",
+      "rawFamily": "Shantell Sans Light",
+      "subfamily": "Regular",
+      "postscript": "ShantellSansLight-Regular",
+      "weight": 300,
+      "style": "normal",
+      "variationAxes": [
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2",
+      "family": "Young Serif",
+      "rawFamily": "Young Serif",
+      "subfamily": "Regular",
+      "postscript": "YoungSerif-Regular",
+      "weight": 400,
+      "style": "normal",
+      "variationAxes": [],
+      "identified": true,
+      "isIcon": false
+    },
+    {
+      "file": "f7aa21714c1c53f8-s.p.0jgzmitmnoe6_.woff2",
+      "family": "Figtree",
+      "rawFamily": "Figtree Light",
+      "subfamily": "Regular",
+      "postscript": "Figtree-Light",
+      "weight": 300,
+      "style": "normal",
+      "variationAxes": [
+        "wght"
+      ],
+      "identified": true,
+      "isIcon": false
+    }
+  ],
+  "families": [
+    {
+      "family": "Figtree",
+      "weights": [
+        300
+      ],
+      "variable": true,
+      "fileCount": 2,
+      "files": [
+        "400bf8aa837fcb7e-s.2u3lqdovtp4z3.woff2",
+        "f7aa21714c1c53f8-s.p.0jgzmitmnoe6_.woff2"
+      ]
+    },
+    {
+      "family": "Shantell Sans",
+      "weights": [
+        300
+      ],
+      "variable": true,
+      "fileCount": 5,
+      "files": [
+        "04665fa023d0755d-s.0hbm_8u_7_gdv.woff2",
+        "2ba5a01c16198eaa-s.p.01dtvdnylegqu.woff2",
+        "687709f56b16d44a-s.1y7ncw8ziy-z6.woff2",
+        "b15a44b05052b8b1-s.1rlp4v8z2-7qd.woff2",
+        "cdd6c4d0967b2d83-s.14zj-3dq8psdv.woff2"
+      ]
+    },
+    {
+      "family": "Young Serif",
+      "weights": [
+        400
+      ],
+      "variable": false,
+      "fileCount": 2,
+      "files": [
+        "5baf1b65c11560cb-s.3fa6shooes3qd.woff2",
+        "d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2"
+      ]
+    }
+  ],
+  "unidentified": [],
+  "meta": {
+    "generatedAt": "2026-10-21T08:00:50.459Z",
+    "tool": "fontkit"
+  }
+}

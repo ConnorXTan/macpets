@@ -1,0 +1,46 @@
+[a] Skip to the page
+[span] Mac Pets
+[a] Leaderboard
+[a] Changelog
+[span] Download
+[h1] A pet that lives on your Mac.
+[figcaption] pet my cat Louie :3
+[h2] Get Mac Pets
+[p] Compatible with Apple silicon MacBooks (M1 or later) on macOS 14 or later.
+[a] Download for Mac
+[p] Version 0.13 · 5.2 MB
+[button] Get it on your Mac
+[p] It runs on MacBooks, so send yourself the link.
+[p] Version 0.13 · 5.2 MB
+[h2] Cover the light sensor to pet.
+[span] light sensor
+[span] Light sensor
+[figcaption] beside the camera
+[h2] Bring your own cat or dog.
+[figcaption] the photo
+[figcaption] on your Mac
+[h2] Race your friends, every week.
+[span] Weekly Leaderboard
+[th] Place
+[th] Player
+[th] XP this week
+[span] Connor
+[span] 4,138 XP
+[span] Annabelle
+[span] 3,812 XP
+[span] Josh
+[span] 3,365 XP
+[span] Marcus
+[span] 2,904 XP
+[span] Hana
+[span] 2,471 XP
+[a] Download for Mac
+[button] Get it on your Mac
+[a] Full leaderboard
+[p] Mac Pets
+[p] Compatible with
+[p] Apple silicon MacBooks (M1 or later) · macOS 14 or later
+[a] Download
+[a] Leaderboard
+[a] Changelog
+[p] Mac is a trademark of Apple Inc. Mac Pets is an independent app, not made by or affiliated with Apple.

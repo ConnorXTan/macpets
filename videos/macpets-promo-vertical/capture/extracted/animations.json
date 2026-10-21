@@ -1,0 +1,409 @@
+{
+  "summary": {
+    "webAnimations": 11,
+    "cssDeclarations": 81,
+    "scrollTargets": 13,
+    "cdpAnimations": 467,
+    "canvases": 0
+  },
+  "namedAnimations": [
+    "put-up"
+  ],
+  "scrollTriggeredElements": 13,
+  "representativeAnimations": [
+    {
+      "type": "CSSTransition",
+      "playState": "running",
+      "animationName": null,
+      "targetSelector": "span.paw-print",
+      "targetRect": {
+        "x": 164.90457153320312,
+        "y": 775.5139770507812,
+        "width": 51.09710693359375,
+        "height": 51.0970458984375,
+        "top": 775.5139770507812,
+        "right": 216.00167846679688,
+        "bottom": 826.6110229492188,
+        "left": 164.90457153320312
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "linear",
+          "composite": "auto",
+          "opacity": "1",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "linear",
+          "composite": "auto",
+          "opacity": "0",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 220,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "ease-out",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSTransition",
+      "playState": "running",
+      "animationName": null,
+      "targetSelector": "span.paw-print",
+      "targetRect": {
+        "x": 164.90457153320312,
+        "y": 775.5139770507812,
+        "width": 51.09710693359375,
+        "height": 51.0970458984375,
+        "top": 775.5139770507812,
+        "right": 216.00167846679688,
+        "bottom": 826.6110229492188,
+        "left": 164.90457153320312
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(-150.793deg) scale(1)",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(-150.793deg) scale(1.45)",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 420,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSTransition",
+      "playState": "running",
+      "animationName": null,
+      "targetSelector": "span.paw-print",
+      "targetRect": {
+        "x": 150.37355041503906,
+        "y": 927.31103515625,
+        "width": 54.284149169921875,
+        "height": 54.2841796875,
+        "top": 927.31103515625,
+        "right": 204.65769958496094,
+        "bottom": 981.59521484375,
+        "left": 150.37355041503906
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(162.992deg) scale(1)",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(162.992deg) scale(1.45)",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 420,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSTransition",
+      "playState": "running",
+      "animationName": null,
+      "targetSelector": "span.paw-print",
+      "targetRect": {
+        "x": 202.35702514648438,
+        "y": 988.0133056640625,
+        "width": 56.41094970703125,
+        "height": 56.410888671875,
+        "top": 988.0133056640625,
+        "right": 258.7679748535156,
+        "bottom": 1044.4241943359375,
+        "left": 202.35702514648438
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(158.487deg) scale(1)",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(158.487deg) scale(1.45)",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 420,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSTransition",
+      "playState": "running",
+      "animationName": null,
+      "targetSelector": "span.paw-print",
+      "targetRect": {
+        "x": 198.9121856689453,
+        "y": 1068.802734375,
+        "width": 52.738128662109375,
+        "height": 52.7381591796875,
+        "top": 1068.802734375,
+        "right": 251.6503143310547,
+        "bottom": 1121.5408935546875,
+        "left": 198.9121856689453
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(165.988deg) scale(1)",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(165.988deg) scale(1.45)",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 420,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSTransition",
+      "playState": "running",
+      "animationName": null,
+      "targetSelector": "span.paw-print",
+      "targetRect": {
+        "x": 1558.84033203125,
+        "y": 882.60595703125,
+        "width": 77.6943359375,
+        "height": 77.6943359375,
+        "top": 882.60595703125,
+        "right": 1636.53466796875,
+        "bottom": 960.30029296875,
+        "left": 1558.84033203125
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(137.761deg) scale(1)",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(137.761deg) scale(1.45)",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 420,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSTransition",
+      "playState": "running",
+      "animationName": null,
+      "targetSelector": "span.paw-print",
+      "targetRect": {
+        "x": 1632.764892578125,
+        "y": 999.9368286132812,
+        "width": 76.78271484375,
+        "height": 76.78265380859375,
+        "top": 999.9368286132812,
+        "right": 1709.547607421875,
+        "bottom": 1076.719482421875,
+        "left": 1632.764892578125
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(144.752deg) scale(1)",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(144.752deg) scale(1.45)",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 420,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSTransition",
+      "playState": "running",
+      "animationName": null,
+      "targetSelector": "span.paw-print",
+      "targetRect": {
+        "x": 1713.768310546875,
+        "y": 1091.283935546875,
+        "width": 61.52587890625,
+        "height": 61.52587890625,
+        "top": 1091.283935546875,
+        "right": 1775.294189453125,
+        "bottom": 1152.809814453125,
+        "left": 1713.768310546875
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(172.854deg) scale(1)",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "linear",
+          "composite": "auto",
+          "transform": "rotate(172.854deg) scale(1.45)",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 420,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSAnimation",
+      "playState": "finished",
+      "animationName": "put-up",
+      "targetSelector": "h1.put-up.font-display.text-[clamp(2.4rem,5.2vw,4.4rem)]",
+      "targetRect": {
+        "x": 608,
+        "y": 120,
+        "width": 704,
+        "height": 146.4375,
+        "top": 120,
+        "right": 1312,
+        "bottom": 266.4375,
+        "left": 608
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+          "composite": "auto",
+          "transform": "translateY(-10px) rotate(0deg)",
+          "opacity": "0",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+          "composite": "auto",
+          "transform": "translateY(0px) rotate(0deg)",
+          "opacity": "1",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 550,
+        "delay": 0,
+        "iterations": 1,
+        "easing": "linear",
+        "direction": "normal"
+      }
+    },
+    {
+      "type": "CSSAnimation",
+      "playState": "finished",
+      "animationName": "put-up",
+      "targetSelector": "div.put-up.relative.z-10",
+      "targetRect": {
+        "x": 665.7347412109375,
+        "y": 312.95013427734375,
+        "width": 589.2501220703125,
+        "height": 463.87164306640625,
+        "top": 312.95013427734375,
+        "right": 1254.98486328125,
+        "bottom": 776.82177734375,
+        "left": 665.7347412109375
+      },
+      "keyframes": [
+        {
+          "offset": 0,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+          "composite": "auto",
+          "transform": "translateY(-10px) rotate(0deg)",
+          "opacity": "0",
+          "computedOffset": 0
+        },
+        {
+          "offset": 1,
+          "easing": "cubic-bezier(0.16, 1, 0.3, 1)",
+          "composite": "auto",
+          "transform": "translateY(0px) rotate(0deg)",
+          "opacity": "1",
+          "computedOffset": 1
+        }
+      ],
+      "timing": {
+        "duration": 550,
+        "delay": 140,
+        "iterations": 1,
+        "easing": "linear",
+        "direction": "normal"
+      }
+    }
+  ]
+}
