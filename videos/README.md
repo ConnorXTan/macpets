@@ -23,6 +23,15 @@ Needs FFmpeg. Making the narration again needs Kokoro in a Python
 environment: `python3.12 -m venv .venv && .venv/bin/pip install kokoro-onnx
 soundfile`, then `HYPERFRAMES_PYTHON=.venv/bin/python`.
 
+The music (`assets/bgm/track.wav`) is MusicGen medium, made outside the
+skill's own script (which uses the small model): `.venv/bin/pip install
+transformers torch`, the prompt and seed in `audio_meta.json`, half precision
+on the GPU (full precision ran a 16 GB Mac out of memory), then trimmed to the
+cut, faded and set to −16 LUFS. The bed plays at `data-volume="1"` with the
+skill's voiceover carve (`hyperframes-audio/scripts/carve.mjs`). The carve
+already ducks the bed under the voice, so the assembler's default 0.12 on top
+of it left the music 35 dB under the narration, effectively silent.
+
 Running the skill's `assemble-index.mjs` again: it moves each frame's clips
 into `index.html` and removes them from the frame file, so restore the
 frames from git first. Sounds and credits: `CREDITS.md`.

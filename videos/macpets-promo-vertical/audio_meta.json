@@ -1,5 +1,14 @@
 {
-  "bgm": null,
+  "bgm": {
+    "path": "assets/bgm/track.wav",
+    "volume": 1,
+    "mode": "generate",
+    "provider": "musicgen",
+    "model": "facebook/musicgen-medium",
+    "seed": 1,
+    "prompt": "Whimsical nature documentary score: playful pizzicato strings, a light flute and clarinet melody, gentle harp arpeggios and glockenspiel sparkles, soft bassoon bass line. Curious, cute and warm, major key, 92 BPM, small chamber orchestra, no drums, no vocals.",
+    "duration_s": 29.099
+  },
   "bgm_pending": false,
   "voices": [
     {

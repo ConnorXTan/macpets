@@ -5,7 +5,7 @@ message: "A tiny pet lives at the top of your MacBook, and you pet it by cupping
 arc: "Demo Loop, told as a wildlife documentary: hook → product intro (the core loop) → demo 1 (moods) → demo 2 (your own pet) → trust (friends) → CTA"
 audience: "MacBook owners who love cute pets"
 mode: autonomous
-music: none
+music: whimsical nature-documentary chamber score (MusicGen, local)
 ---
 
 ## Video direction
