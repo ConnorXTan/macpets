@@ -1,0 +1,769 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:"Young Serif";font-style:normal;font-weight:400;font-display:block;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2") format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:"Young Serif";font-style:normal;font-weight:400;font-display:block;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2") format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+    @font-face{font-family:"Shantell Sans";font-style:normal;font-weight:300 800;font-display:block;src:url("assets/fonts/captured-cdd6c4d0967b2d83-s.14zj-3dq8psdv.woff2") format("woff2");unicode-range:U+460-52F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+    @font-face{font-family:"Shantell Sans";font-style:normal;font-weight:300 800;font-display:block;src:url("assets/fonts/captured-04665fa023d0755d-s.0hbm_8u_7_gdv.woff2") format("woff2");unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
+    @font-face{font-family:"Shantell Sans";font-style:normal;font-weight:300 800;font-display:block;src:url("assets/fonts/captured-b15a44b05052b8b1-s.1rlp4v8z2-7qd.woff2") format("woff2");unicode-range:U+102-103,U+110-111,U+128-129,U+168-169,U+1A0-1A1,U+1AF-1B0,U+300-301,U+303-304,U+308-309,U+323,U+329,U+1EA0-1EF9,U+20AB}
+    @font-face{font-family:"Shantell Sans";font-style:normal;font-weight:300 800;font-display:block;src:url("assets/fonts/captured-687709f56b16d44a-s.1y7ncw8ziy-z6.woff2") format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:"Shantell Sans";font-style:normal;font-weight:300 800;font-display:block;src:url("assets/fonts/captured-2ba5a01c16198eaa-s.p.01dtvdnylegqu.woff2") format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    /* Root: styled by #root only (never a class on the composition root). */
+    #root {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      color: #3b5245;
+    }
+
+    /* Class names carry the frame prefix "03-moods-"; a CSS class cannot start
+       with a digit, so the leading "0" is escaped as \30 (hex) + space. */
+
+    /* full-bleed cream ground (its own clip layer, never on #root) */
+    .\30 3-moods-ground {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      background: #f1ede5;
+    }
+
+    /* hand-drawn ornament layer (behind content) */
+    .\30 3-moods-orn {
+      position: absolute;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .\30 3-moods-orn svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .\30 3-moods-orn svg * {
+      vector-effect: non-scaling-stroke;
+    }
+
+    /* empty mounting slots on the field-guide page */
+    .\30 3-moods-slot {
+      position: absolute;
+      z-index: 2;
+      box-sizing: border-box;
+      border: 3px dashed #6b6b6b;
+      border-radius: 28px;
+    }
+
+    /* specimen card: the wrapper is the pop target, the sheet carries the look */
+    .\30 3-moods-card {
+      position: absolute;
+      z-index: 3;
+    }
+    .\30 3-moods-sheet {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      box-sizing: border-box;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 28px;
+      box-shadow: 6px 6px 0 #3b5245;
+      overflow: hidden;
+    }
+    .\30 3-moods-cap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      box-sizing: border-box;
+      border-bottom: 3px solid #3b5245;
+    }
+    .\30 3-moods-cond,
+    .\30 3-moods-mood {
+      position: absolute;
+      left: 0;
+      right: 0;
+      text-align: center;
+      white-space: nowrap;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      color: #3b5245;
+    }
+    .\30 3-moods-cond {
+      letter-spacing: 0.02em;
+    }
+    .\30 3-moods-mood {
+      letter-spacing: 0.02em;
+      text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
+    }
+    .\30 3-moods-window {
+      position: absolute;
+      box-sizing: border-box;
+      border: 2px solid #3b5245;
+      border-radius: 20px;
+    }
+    .\30 3-moods-icon {
+      position: absolute;
+      pointer-events: none;
+    }
+    .\30 3-moods-icon svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      transform-origin: 50% 50%;
+    }
+    .\30 3-moods-icon svg * {
+      vector-effect: non-scaling-stroke;
+    }
+    .\30 3-moods-tape {
+      position: absolute;
+      box-sizing: border-box;
+      background: #ffffff;
+      border: 2px solid #3b5245;
+      border-radius: 5px;
+    }
+
+    /* hw-arrow (registry): wrapper is boiled, svg is flipped so the arrow descends */
+    .\30 3-moods-arrow {
+      position: absolute;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .\30 3-moods-arrow svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      transform: scaleY(-1);
+    }
+    .\30 3-moods-arrow path {
+      fill: none;
+      stroke: #3b5245;
+      stroke-width: 5.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* field notes written along the arrows */
+    .\30 3-moods-note {
+      position: absolute;
+      z-index: 4;
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .\30 3-moods-note span {
+      display: inline-block;
+      padding: 4px 12px 8px;
+      font-family: "Shantell Sans", cursive;
+      font-weight: 600;
+      font-size: 36px;
+      line-height: 1.2;
+      color: #3b5245;
+    }
+
+    /* hw-underline (registry) */
+    .\30 3-moods-mark {
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .\30 3-moods-mark svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .\30 3-moods-mark path {
+      fill: none;
+      stroke: #c4385a;
+      stroke-width: 6.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="03-moods"
+    data-start="0"
+    data-duration="6.016"
+    data-width="1920"
+    data-height="1080"
+  >
+    <div
+      id="03-moods-ground"
+      class="clip 03-moods-ground"
+      data-start="0"
+      data-duration="6.016"
+      data-track-index="0"
+    ></div>
+
+    <!-- ornament wreath: daisies crop past the top corners, stars fill the bands -->
+    <div id="03-moods-orn-daisy-a" class="03-moods-orn" style="left: -42px; top: -42px; width: 168px; height: 168px">
+      <svg viewBox="0 0 100 100" style="transform: rotate(12deg)">
+        <g fill="#ffffff" stroke="#3b5245" stroke-width="2.1">
+          <ellipse cx="50" cy="24" rx="10" ry="20" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(45 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(90 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(135 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(180 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(225 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(270 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(315 50 50)" />
+        </g>
+        <circle cx="50" cy="50" r="13" fill="#e3b43c" stroke="#3b5245" stroke-width="2.1" />
+      </svg>
+    </div>
+    <div id="03-moods-orn-daisy-b" class="03-moods-orn" style="left: 1812px; top: -36px; width: 140px; height: 140px">
+      <svg viewBox="0 0 100 100" style="transform: rotate(-18deg)">
+        <g fill="#ffffff" stroke="#3b5245" stroke-width="2.1">
+          <ellipse cx="50" cy="24" rx="10" ry="20" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(45 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(90 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(135 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(180 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(225 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(270 50 50)" />
+          <ellipse cx="50" cy="24" rx="10" ry="20" transform="rotate(315 50 50)" />
+        </g>
+        <circle cx="50" cy="50" r="13" fill="#e3b43c" stroke="#3b5245" stroke-width="2.1" />
+      </svg>
+    </div>
+    <div id="03-moods-orn-star-a" class="03-moods-orn" style="left: 1288px; top: 58px; width: 58px; height: 58px">
+      <svg viewBox="0 0 100 100" style="transform: rotate(14deg)">
+        <polygon
+          points="50,6 61.76,35.82 93.75,37.79 69.02,58.18 77.04,89.21 50,72 22.96,89.21 30.98,58.18 6.25,37.79 38.24,35.82"
+          fill="#f1ced7"
+          stroke="#3b5245"
+          stroke-width="2.1"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+    <div id="03-moods-orn-star-b" class="03-moods-orn" style="left: 18px; top: 810px; width: 50px; height: 50px">
+      <svg viewBox="0 0 100 100" style="transform: rotate(-10deg)">
+        <polygon
+          points="50,6 61.76,35.82 93.75,37.79 69.02,58.18 77.04,89.21 50,72 22.96,89.21 30.98,58.18 6.25,37.79 38.24,35.82"
+          fill="#e3b43c"
+          stroke="#3b5245"
+          stroke-width="2.1"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+
+    <div id="03-moods-orn-star-c" class="03-moods-orn" style="left: 1858px; top: 796px; width: 44px; height: 44px">
+      <svg viewBox="0 0 100 100" style="transform: rotate(16deg)">
+        <polygon
+          points="50,6 61.76,35.82 93.75,37.79 69.02,58.18 77.04,89.21 50,72 22.96,89.21 30.98,58.18 6.25,37.79 38.24,35.82"
+          fill="#f1ced7"
+          stroke="#3b5245"
+          stroke-width="2.1"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+
+    <!-- the triptych slots (cards 2 and 3 drop into these) -->
+    <div id="03-moods-slot-2" class="03-moods-slot" style="left: 700px; top: 112px; width: 520px; height: 760px"></div>
+    <div id="03-moods-slot-3" class="03-moods-slot" style="left: 1400px; top: 172px; width: 440px; height: 700px"></div>
+
+    <!-- card 1: petted / content (already seated) -->
+    <div id="03-moods-card-1" class="03-moods-card" style="left: 80px; top: 172px; width: 440px; height: 700px">
+      <div class="03-moods-sheet">
+        <div class="03-moods-cap" style="height: 160px; background: #e3b43c">
+          <div class="03-moods-cond" style="top: 22px; font-size: 30px; line-height: 36px">Petted:</div>
+          <div class="03-moods-mood" style="top: 64px; font-size: 66px; line-height: 66px">content</div>
+        </div>
+        <div class="03-moods-window" style="left: 20px; top: 180px; width: 394px; height: 494px; background: #f2dda6">
+          <div id="03-moods-sun-wrap" class="03-moods-icon" style="left: 12px; top: 10px; width: 100px; height: 100px">
+            <svg id="03-moods-sun" viewBox="0 0 100 100">
+              <g id="03-moods-sun-rays" stroke="#3b5245" stroke-width="2.6" stroke-linecap="round" fill="none">
+                <line x1="50" y1="21" x2="50" y2="10" />
+                <line x1="70.51" y1="29.49" x2="78.28" y2="21.72" />
+                <line x1="79" y1="50" x2="90" y2="50" />
+                <line x1="70.51" y1="70.51" x2="78.28" y2="78.28" />
+                <line x1="50" y1="79" x2="50" y2="90" />
+                <line x1="29.49" y1="70.51" x2="21.72" y2="78.28" />
+                <line x1="21" y1="50" x2="10" y2="50" />
+                <line x1="29.49" y1="29.49" x2="21.72" y2="21.72" />
+              </g>
+              <circle cx="50" cy="50" r="21" fill="#e3b43c" stroke="#3b5245" stroke-width="2.1" />
+              <g stroke="#3b5245" stroke-width="2.1" stroke-linecap="round" fill="none">
+                <path d="M 40 48 Q 43.5 44 47 48" />
+                <path d="M 53 48 Q 56.5 44 60 48" />
+                <path d="M 44 55 Q 50 60.5 56 55" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="03-moods-tape" style="left: 162px; top: -18px; width: 116px; height: 34px; transform: rotate(-4deg)"></div>
+    </div>
+
+    <!-- card 2: neglected / gloomy (the focal specimen) -->
+    <div id="03-moods-card-2" class="03-moods-card" style="left: 700px; top: 112px; width: 520px; height: 760px">
+      <div class="03-moods-sheet">
+        <div class="03-moods-cap" style="height: 170px; background: #f1ced7">
+          <div class="03-moods-cond" style="top: 22px; font-size: 32px; line-height: 38px">Neglected:</div>
+          <div class="03-moods-mood" style="top: 66px; font-size: 74px; line-height: 74px">gloomy</div>
+        </div>
+        <div class="03-moods-window" style="left: 22px; top: 192px; width: 470px; height: 540px; background: #f1ede5">
+          <div id="03-moods-cloud-wrap" class="03-moods-icon" style="left: 143px; top: 33px; width: 180px; height: 100px">
+            <svg id="03-moods-cloud" viewBox="0 0 180 100">
+              <path
+                d="M 36 84 C 14 84 10 58 30 54 C 28 32 54 22 70 36 C 78 14 116 12 124 36 C 144 26 168 40 160 60 C 178 64 174 86 152 86 Z"
+                fill="#ffffff"
+                stroke="#3b5245"
+                stroke-width="2.4"
+                stroke-linejoin="round"
+              />
+              <circle cx="80" cy="62" r="3.4" fill="#3b5245" />
+              <circle cx="106" cy="62" r="3.4" fill="#3b5245" />
+              <path d="M 85 75 Q 93 69 101 75" fill="none" stroke="#3b5245" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="03-moods-tape" style="left: 196px; top: -18px; width: 128px; height: 36px; transform: rotate(3deg)"></div>
+    </div>
+
+    <!-- card 3: 15 min alone / asleep -->
+    <div id="03-moods-card-3" class="03-moods-card" style="left: 1400px; top: 172px; width: 440px; height: 700px">
+      <div class="03-moods-sheet">
+        <div class="03-moods-cap" style="height: 160px; background: #f4e0af">
+          <div class="03-moods-cond" style="top: 22px; font-size: 30px; line-height: 36px">15 min alone:</div>
+          <div class="03-moods-mood" style="top: 64px; font-size: 66px; line-height: 66px">asleep</div>
+        </div>
+        <div class="03-moods-window" style="left: 20px; top: 180px; width: 394px; height: 494px; background: #e6a7b6">
+          <div id="03-moods-moon-wrap" class="03-moods-icon" style="left: 14px; top: 14px; width: 130px; height: 120px">
+            <svg id="03-moods-moon" viewBox="0 0 130 120">
+              <path
+                d="M 44.87 20.45 A 30 30 0 1 0 78.15 60.37 A 26 26 0 0 1 44.87 20.45 Z"
+                fill="#e3b43c"
+                stroke="#3b5245"
+                stroke-width="2.1"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M 104 20 Q 104 30 114 30 Q 104 30 104 40 Q 104 30 94 30 Q 104 30 104 20 Z"
+                fill="#ffffff"
+                stroke="#3b5245"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M 28 92 Q 28 100 36 100 Q 28 100 28 108 Q 28 100 20 100 Q 28 100 28 92 Z"
+                fill="#ffffff"
+                stroke="#3b5245"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="03-moods-tape" style="left: 162px; top: -18px; width: 116px; height: 34px; transform: rotate(-3deg)"></div>
+    </div>
+
+    <!-- hand-drawn arrows (hw-arrow) + field notes, card 1 -> 2 and card 2 -> 3 -->
+    <div id="03-moods-arrow-1" class="03-moods-arrow" style="left: 505px; top: 455px; width: 195px; height: 110px">
+      <svg viewBox="0 0 195 110"></svg>
+    </div>
+    <div id="03-moods-note-1" class="03-moods-note" style="left: 520px; top: 404px; width: 180px; transform: rotate(8deg)">
+      <span id="03-moods-note-1-text">no pets</span>
+    </div>
+    <div id="03-moods-arrow-2" class="03-moods-arrow" style="left: 1205px; top: 455px; width: 195px; height: 110px">
+      <svg viewBox="0 0 195 110"></svg>
+    </div>
+    <div id="03-moods-note-2" class="03-moods-note" style="left: 1220px; top: 404px; width: 180px; transform: rotate(8deg)">
+      <span id="03-moods-note-2-text">15 min</span>
+    </div>
+
+    <!-- hw-underline under "asleep" (coral) -->
+    <div id="03-moods-mark" class="03-moods-mark" style="left: 1502px; top: 297px; width: 236px; height: 26px">
+      <svg viewBox="0 0 236 26"><path></path></svg>
+    </div>
+
+    <!-- The real app clips (VP9 + alpha). Approved frame videos: assemble-index
+         hoists them to the host root at the explicit geometry below, so each pet
+         lands in its card window (uniform scale, aspect kept). Each starts once
+         its card has landed (card 1 after the push-in settles). The 4.0s gloomy
+         clip is played as two back-to-back segments, cut at its own loop seam
+         as card 3 drops. Inline styles only serve a standalone preview. -->
+    <video
+      id="03-moods-vid-happy"
+      data-frame-video="approved"
+      src="assets/app-mochi-happy.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="0.5"
+      data-duration="5.516"
+      data-media-start="0"
+      data-track-index="1"
+      data-frame-video-x="110"
+      data-frame-video-y="78"
+      data-frame-video-width="380"
+      data-frame-video-height="768"
+      data-frame-video-fit="cover"
+      style="position: absolute; left: 110px; top: 78px; width: 380px; height: 768px; object-fit: cover; z-index: 6"
+    ></video>
+    <video
+      id="03-moods-vid-gloomy-a"
+      data-frame-video="approved"
+      src="assets/app-mochi-gloomy.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="0.74"
+      data-duration="2.26"
+      data-media-start="1.74"
+      data-track-index="2"
+      data-frame-video-x="740"
+      data-frame-video-y="2"
+      data-frame-video-width="440"
+      data-frame-video-height="845"
+      data-frame-video-fit="cover"
+      style="position: absolute; left: 740px; top: 2px; width: 440px; height: 845px; object-fit: cover; z-index: 6"
+    ></video>
+    <video
+      id="03-moods-vid-gloomy-b"
+      data-frame-video="approved"
+      src="assets/app-mochi-gloomy.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="3"
+      data-duration="3.016"
+      data-media-start="0"
+      data-track-index="3"
+      data-frame-video-x="740"
+      data-frame-video-y="2"
+      data-frame-video-width="440"
+      data-frame-video-height="845"
+      data-frame-video-fit="cover"
+      style="position: absolute; left: 740px; top: 2px; width: 440px; height: 845px; object-fit: cover; z-index: 6"
+    ></video>
+    <video
+      id="03-moods-vid-sleepy"
+      data-frame-video="approved"
+      src="assets/app-mochi-sleepy.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="3.34"
+      data-duration="2.676"
+      data-media-start="0"
+      data-track-index="4"
+      data-frame-video-x="1430"
+      data-frame-video-y="78"
+      data-frame-video-width="380"
+      data-frame-video-height="768"
+      data-frame-video-fit="cover"
+      style="position: absolute; left: 1430px; top: 78px; width: 380px; height: 768px; object-fit: cover; z-index: 6"
+    ></video>
+  </div>
+
+  <script>
+    (function () {
+      var COMP = "03-moods";
+      var DUR = 6.016;
+      // ids start with a digit, so look them up by id (never a "#03-..." selector string)
+      function byId(name) {
+        return document.getElementById(COMP + "-" + name);
+      }
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+
+      /* ---- hw family runtime (registry: hw-arrow / hw-underline), kept local so
+         sibling frames' copies can never cross-wire this timeline ---- */
+      function hwOnUpdate(timeline, fn) {
+        if (!timeline.__hwRenders) {
+          timeline.__hwRenders = [];
+          timeline.eventCallback("onUpdate", function () {
+            for (var i = 0; i < timeline.__hwRenders.length; i++) timeline.__hwRenders[i]();
+          });
+        }
+        timeline.__hwRenders.push(fn);
+        fn();
+      }
+      function hwHash(n, seed) {
+        var x = Math.sin(n * 127.1 + (seed || 1) * 311.7) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1;
+      }
+      function hwBoil(timeline, target, opts) {
+        opts = opts || {};
+        var amp = opts.amp !== undefined ? opts.amp : 1.6;
+        var rot = opts.rot !== undefined ? opts.rot : 0.5;
+        var fps = opts.fps || 30;
+        var drop = opts.frameDrop || 3;
+        var seed = opts.seed || 1;
+        var els = gsap.utils.toArray(target);
+        hwOnUpdate(timeline, function () {
+          var step = Math.floor((timeline.time() * fps) / drop);
+          for (var i = 0; i < els.length; i++) {
+            gsap.set(els[i], {
+              x: hwHash(step * 3 + i * 97, seed) * amp,
+              y: hwHash(step * 3 + 1 + i * 97, seed) * amp,
+              rotation: (opts.baseRot || 0) + hwHash(step * 3 + 2 + i * 97, seed) * rot,
+            });
+          }
+        });
+      }
+      function hwBoilPose(timeline, target, pose, opts) {
+        opts = opts || {};
+        var poses = { calm: { amp: 1.6, rot: 0.5 }, lively: { amp: 2.6, rot: 0.9 } };
+        if (pose === "off") return;
+        var p = poses[pose];
+        if (!p) {
+          console.error('hw: unknown boil pose "' + pose + '" — falling back to "calm"');
+          p = poses.calm;
+        }
+        hwBoil(timeline, target, { amp: p.amp, rot: p.rot, frameDrop: 3, seed: opts.seed || 1 });
+      }
+      var LN1000 = Math.log(1000);
+      function springEase(opts) {
+        var f = opts.feel === "snappy" ? { zeta: 0.9, response: 0.22 } : opts;
+        var zeta = f.zeta;
+        var w0 = (2 * Math.PI) / f.response;
+        var T = LN1000 / (zeta * w0);
+        var x;
+        if (zeta < 1) {
+          var wd = w0 * Math.sqrt(1 - zeta * zeta);
+          x = function (t) {
+            return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + ((zeta * w0) / wd) * Math.sin(wd * t));
+          };
+        } else {
+          x = function (t) {
+            return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+          };
+        }
+        var xT = x(T);
+        return {
+          ease: function (p) {
+            return p >= 1 ? 1 : x(p * T) / xT;
+          },
+          duration: T,
+        };
+      }
+      // stroke matrix: this frame uses "plain" (clean sticker-book line)
+      function hwStrokeApply(pathEl, type) {
+        if (type !== "plain" && type !== "soft") {
+          console.error('hw: strokeType "' + type + '" not wired in this frame — falling back to "plain"');
+          type = "plain";
+        }
+        if (type === "soft") pathEl.style.filter = "blur(0.6px)";
+        return { draw: pathEl, group: null, type: type };
+      }
+      function hwDrawOn(timeline, applied, at, dur, opts) {
+        opts = opts || {};
+        var p = applied.draw;
+        var len = p.getTotalLength();
+        p.setAttribute("stroke-dasharray", len + " " + len);
+        p.setAttribute("stroke-dashoffset", len);
+        gsap.set(p, { opacity: 0 }); // no round-cap nub before the pen lands
+        timeline.set(p, { opacity: 1 }, at);
+        timeline.to(p, { strokeDashoffset: 0, duration: dur, ease: opts.ease || "power2.inOut" }, at);
+      }
+      // hwArrowBuild: same wobble math + seed slots as the registry item
+      function hwArrowBuild(el, CONFIG) {
+        CONFIG = CONFIG || {};
+        var svg = el.querySelector("svg");
+        var idStr = el.id;
+        var seed = 0;
+        for (var si = 0; si < idStr.length; si++) seed = (seed * 31 + idStr.charCodeAt(si)) % 997;
+        seed = (seed % 96) + 1;
+        var style = CONFIG.arrowStyle || "gentle";
+        var vb = svg.viewBox.baseVal;
+        var w = vb.width;
+        var h = vb.height;
+        var bend = style === "swoop" ? 0.55 : style === "gentle" ? 0.28 : 0.06;
+        function wob(v, n, range) {
+          return v + hwHash(n, seed) * range;
+        }
+        var x0 = wob(4, 1, 3),
+          y0 = wob(h * 0.72, 2, 4),
+          x1 = wob(w - 10, 3, 4),
+          y1 = wob(h * 0.3, 4, 4);
+        var cx1 = wob(w * 0.35, 5, 10),
+          cy1 = wob(h * (0.72 + bend * 0.5), 6, 8);
+        var cx2 = wob(w * 0.7, 7, 10),
+          cy2 = wob(h * (0.3 + bend), 8, 8);
+        var ang = Math.atan2(y1 - cy2, x1 - cx2);
+        function headSeg(da, len) {
+          var a = ang + Math.PI + da;
+          return "M " + x1.toFixed(1) + " " + y1.toFixed(1) + " l " + (Math.cos(a) * len).toFixed(1) + " " + (Math.sin(a) * len).toFixed(1);
+        }
+        var ns = "http://www.w3.org/2000/svg";
+        var curve = document.createElementNS(ns, "path");
+        curve.setAttribute(
+          "d",
+          "M " + x0.toFixed(1) + " " + y0.toFixed(1) +
+            " C " + cx1.toFixed(1) + " " + cy1.toFixed(1) +
+            ", " + cx2.toFixed(1) + " " + cy2.toFixed(1) +
+            ", " + x1.toFixed(1) + " " + y1.toFixed(1),
+        );
+        svg.appendChild(curve);
+        var headG = document.createElementNS(ns, "g");
+        var headInner = document.createElementNS(ns, "g");
+        var head = document.createElementNS(ns, "path");
+        head.setAttribute("d", headSeg(0.5, wob(34, 9, 6)) + " " + headSeg(-0.5, wob(34, 10, 6)));
+        headInner.appendChild(head);
+        headG.appendChild(headInner);
+        svg.appendChild(headG);
+        var applied = hwStrokeApply(curve, CONFIG.strokeType || "plain");
+        var angDeg = (ang * 180) / Math.PI;
+        gsap.set(headG, { transformOrigin: "50% 50%", rotation: angDeg, opacity: 0 });
+        gsap.set(headInner, { transformOrigin: "50% 50%", rotation: -angDeg });
+        el.__hwArrowBuild = {
+          el: el,
+          applied: applied,
+          headG: headG,
+          seed: seed,
+          boil: CONFIG.boil || "calm",
+          boiled: false,
+        };
+        return el.__hwArrowBuild;
+      }
+      // draw-on: accelerating pen, then the head pops with a travel-aligned stretch
+      function hwArrowOn(timeline, el, at) {
+        var b = el.__hwArrowBuild;
+        var dur = 0.7;
+        var drawEase = gsap.parseEase("power2.in");
+        hwDrawOn(timeline, b.applied, at, dur, { ease: drawEase });
+        var dlen = b.applied.draw.getTotalLength();
+        var eps = 1e-4;
+        var v = ((drawEase(1) - drawEase(1 - eps)) / eps) * (dlen / dur);
+        var S = Math.min(0.06 * (v / 2000), 0.25);
+        var rec = springEase({ feel: "snappy" });
+        var FPS = 30;
+        var st = { s: 0 };
+        var hg = b.headG;
+        hwOnUpdate(timeline, function () {
+          var along = 1 + st.s;
+          gsap.set(hg, { scaleX: along, scaleY: 1 / along });
+        });
+        timeline.set(hg, { opacity: 1 }, at + dur);
+        timeline.to(st, { s: S, duration: 2 / FPS, ease: "power3.out" }, at + dur);
+        timeline.to(st, { s: 0, duration: rec.duration, ease: rec.ease }, at + dur + 3 / FPS);
+        if (!b.boiled) {
+          b.boiled = true;
+          hwBoilPose(timeline, el, b.boil, { seed: b.seed });
+        }
+      }
+      // hw-underline squiggle path (registry hwMarkPath, underline style)
+      function hwMarkPath(w, h, seed) {
+        function wob(n, range) {
+          return hwHash(n, seed) * (range === undefined ? 5 : range);
+        }
+        var mid = h / 2;
+        var segs = Math.max(5, Math.round(w / 95));
+        var d = "M 2 " + (mid + wob(0, 4)).toFixed(1);
+        for (var i = 1; i <= segs; i++) {
+          var x = (w / segs) * i;
+          d +=
+            " Q " + (x - w / segs / 2 + wob(i * 4 + 1, 9)).toFixed(1) +
+            " " + (mid + (i % 2 ? -1 : 1) * (9 + wob(i * 4 + 2, 4))).toFixed(1) +
+            " " + x.toFixed(1) +
+            " " + (mid + wob(i * 4 + 3, 4)).toFixed(1);
+        }
+        return d;
+      }
+      function hwMarkOn(timeline, el, at, dur) {
+        var p = el.querySelector("path");
+        var len = p.getTotalLength();
+        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len, opacity: 0 });
+        timeline.set(p, { opacity: 1 }, at);
+        timeline.to(p, { strokeDashoffset: 0, duration: dur, ease: "power2.inOut" }, at);
+      }
+
+      /* ---- frame helpers ---- */
+      // spring-pop-entrance: smooth power3 settle, scale 0 -> 1, short drop from above
+      function popCard(card, at) {
+        tl.fromTo(
+          card,
+          { scale: 0, opacity: 0, y: -30 },
+          { scale: 1, opacity: 1, y: 0, duration: 0.55, ease: "power3.out" },
+          at,
+        );
+      }
+      // a window's weather icon pops in with its pet
+      function popIcon(svgEl, at) {
+        tl.fromTo(
+          svgEl,
+          { scale: 0, opacity: 0, rotation: -24 },
+          { scale: 1, opacity: 1, rotation: 0, duration: 0.45, ease: "power3.out" },
+          at,
+        );
+      }
+      // field note written along its arrow (left-to-right pen wipe)
+      function writeOn(span, at, dur) {
+        tl.fromTo(
+          span,
+          { clipPath: "inset(0% 100% 0% 0%)" },
+          { clipPath: "inset(0% 0% 0% 0%)", duration: dur, ease: "power1.inOut" },
+          at,
+        );
+      }
+
+      /* ---- Scene 1 (0.0–1.1s, "Neglected,") ----
+         card 1 is already seated; its happy clip starts as the push-in settles
+         (0.5s) and the sun pops with it. Card 2 drops into the centre slot on
+         "Neglected" and its gloomy clip + rain cloud arrive as it lands. */
+      popIcon(byId("sun"), 0.5);
+      gsap.set(byId("sun-rays"), { transformOrigin: "50% 50%" });
+      tl.fromTo(byId("sun-rays"), { rotation: 0 }, { rotation: 22, duration: DUR - 0.5, ease: "none" }, 0.5);
+      popCard(byId("card-2"), 0.3);
+      popIcon(byId("cloud"), 0.74);
+
+      /* ---- Scene 2 (1.1–2.9s, "its mood drains away.") ---- */
+      var arrow1 = byId("arrow-1");
+      hwArrowBuild(arrow1, { arrowStyle: "gentle", strokeType: "plain", boil: "calm" });
+      hwArrowOn(tl, arrow1, 1.2);
+      writeOn(byId("note-1-text"), 1.55, 0.6);
+
+      /* ---- Scene 3 (2.9–4.6s, "Leave it fifteen minutes") ---- */
+      popCard(byId("card-3"), 2.9);
+      popIcon(byId("moon"), 3.34);
+      var arrow2 = byId("arrow-2");
+      hwArrowBuild(arrow2, { arrowStyle: "gentle", strokeType: "plain", boil: "calm" });
+      hwArrowOn(tl, arrow2, 3.4);
+      writeOn(byId("note-2-text"), 3.6, 0.55);
+
+      /* ---- Scene 4 (4.6–6.02s, "and it falls asleep.") — coral underline, then hold ---- */
+      var mark = byId("mark");
+      mark.querySelector("path").setAttribute("d", hwMarkPath(236, 26, 7));
+      hwMarkOn(tl, mark, 5.34, 0.55);
+
+      /* ---- hand-drawn boil: ornaments, window icons, notes, underline ---- */
+      hwBoil(tl, [byId("orn-daisy-a"), byId("orn-daisy-b"), byId("orn-star-a"), byId("orn-star-b"), byId("orn-star-c")], {
+        amp: 1.2,
+        rot: 0.6,
+        frameDrop: 3,
+        seed: 11,
+      });
+      hwBoil(tl, [byId("sun-wrap"), byId("cloud-wrap"), byId("moon-wrap")], {
+        amp: 0.9,
+        rot: 0.5,
+        frameDrop: 3,
+        seed: 17,
+      });
+      hwBoil(tl, [byId("note-1-text"), byId("note-2-text")], { amp: 1.2, rot: 0.4, frameDrop: 3, seed: 23 });
+      hwBoil(tl, mark, { amp: 1.4, rot: 0.4, frameDrop: 3, seed: 5 });
+
+      // keep the timeline (and the boil) live through the last frame; no exit
+      tl.set({}, {}, DUR);
+
+      window.__timelines[COMP] = tl;
+    })();
+  </script>
+</template>

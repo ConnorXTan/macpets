@@ -1,0 +1,559 @@
+{
+  "tts_provider": "kokoro",
+  "voice_id": "bm_george",
+  "bgm": null,
+  "bgm_pending": false,
+  "bgm_provider": null,
+  "bgm_pid": null,
+  "bgm_log": null,
+  "bgm_mode": null,
+  "bgm_target_duration_s": null,
+  "bgm_seed_duration_s": null,
+  "bgm_loop_count": null,
+  "voices": [
+    {
+      "id": "01",
+      "path": "assets/voice/01.wav",
+      "duration_s": 5.547,
+      "words": [
+        {
+          "id": "w0",
+          "text": "Here,",
+          "start": 0.08,
+          "end": 0.42
+        },
+        {
+          "id": "w1",
+          "text": "at",
+          "start": 0.58,
+          "end": 0.66
+        },
+        {
+          "id": "w2",
+          "text": "the",
+          "start": 0.74,
+          "end": 0.99
+        },
+        {
+          "id": "w3",
+          "text": "very",
+          "start": 0.99,
+          "end": 1.35
+        },
+        {
+          "id": "w4",
+          "text": "top",
+          "start": 1.35,
+          "end": 1.62
+        },
+        {
+          "id": "w5",
+          "text": "of",
+          "start": 1.62,
+          "end": 1.79
+        },
+        {
+          "id": "w6",
+          "text": "the",
+          "start": 1.88,
+          "end": 2.07
+        },
+        {
+          "id": "w7",
+          "text": "screen,",
+          "start": 2.07,
+          "end": 2.66
+        },
+        {
+          "id": "w8",
+          "text": "lives",
+          "start": 2.74,
+          "end": 3.04
+        },
+        {
+          "id": "w9",
+          "text": "one",
+          "start": 3.04,
+          "end": 3.27
+        },
+        {
+          "id": "w10",
+          "text": "of",
+          "start": 3.27,
+          "end": 3.42
+        },
+        {
+          "id": "w11",
+          "text": "nature's",
+          "start": 3.42,
+          "end": 4.03
+        },
+        {
+          "id": "w12",
+          "text": "smallest",
+          "start": 4.03,
+          "end": 4.64
+        },
+        {
+          "id": "w13",
+          "text": "companions.",
+          "start": 4.64,
+          "end": 5.66
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "path": "assets/voice/02.wav",
+      "duration_s": 5.824,
+      "words": [
+        {
+          "id": "w0",
+          "text": "This",
+          "start": 0.03,
+          "end": 0.49
+        },
+        {
+          "id": "w1",
+          "text": "is",
+          "start": 0.49,
+          "end": 0.73
+        },
+        {
+          "id": "w2",
+          "text": "the",
+          "start": 0.73,
+          "end": 0.96
+        },
+        {
+          "id": "w3",
+          "text": "Mac",
+          "start": 1.17,
+          "end": 1.45
+        },
+        {
+          "id": "w4",
+          "text": "Pet.",
+          "start": 1.45,
+          "end": 1.92
+        },
+        {
+          "id": "w5",
+          "text": "To",
+          "start": 1.95,
+          "end": 2.13
+        },
+        {
+          "id": "w6",
+          "text": "pet",
+          "start": 2.13,
+          "end": 2.45
+        },
+        {
+          "id": "w7",
+          "text": "one,",
+          "start": 2.45,
+          "end": 2.88
+        },
+        {
+          "id": "w8",
+          "text": "simply",
+          "start": 3.09,
+          "end": 3.41
+        },
+        {
+          "id": "w9",
+          "text": "cup",
+          "start": 3.41,
+          "end": 3.64
+        },
+        {
+          "id": "w10",
+          "text": "a",
+          "start": 3.64,
+          "end": 3.87
+        },
+        {
+          "id": "w11",
+          "text": "hand",
+          "start": 3.87,
+          "end": 4.15
+        },
+        {
+          "id": "w12",
+          "text": "over",
+          "start": 4.23,
+          "end": 4.48
+        },
+        {
+          "id": "w13",
+          "text": "the",
+          "start": 4.48,
+          "end": 4.62
+        },
+        {
+          "id": "w14",
+          "text": "top",
+          "start": 4.62,
+          "end": 4.93
+        },
+        {
+          "id": "w15",
+          "text": "of",
+          "start": 4.93,
+          "end": 5.04
+        },
+        {
+          "id": "w16",
+          "text": "the",
+          "start": 5.04,
+          "end": 5.25
+        },
+        {
+          "id": "w17",
+          "text": "screen.",
+          "start": 5.25,
+          "end": 5.92
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "path": "assets/voice/03.wav",
+      "duration_s": 6.016,
+      "words": [
+        {
+          "id": "w0",
+          "text": "Neglected,",
+          "start": 0.03,
+          "end": 1.13
+        },
+        {
+          "id": "w1",
+          "text": "its",
+          "start": 1.13,
+          "end": 1.44
+        },
+        {
+          "id": "w2",
+          "text": "mood",
+          "start": 1.44,
+          "end": 1.85
+        },
+        {
+          "id": "w3",
+          "text": "drains",
+          "start": 1.85,
+          "end": 2.46
+        },
+        {
+          "id": "w4",
+          "text": "away.",
+          "start": 2.46,
+          "end": 2.92
+        },
+        {
+          "id": "w5",
+          "text": "Leave",
+          "start": 2.95,
+          "end": 3.29
+        },
+        {
+          "id": "w6",
+          "text": "it",
+          "start": 3.44,
+          "end": 3.49
+        },
+        {
+          "id": "w7",
+          "text": "15",
+          "start": 3.49,
+          "end": 3.98
+        },
+        {
+          "id": "w8",
+          "text": "minutes",
+          "start": 3.98,
+          "end": 4.56
+        },
+        {
+          "id": "w9",
+          "text": "and",
+          "start": 4.56,
+          "end": 4.8
+        },
+        {
+          "id": "w10",
+          "text": "it",
+          "start": 4.8,
+          "end": 4.96
+        },
+        {
+          "id": "w11",
+          "text": "falls",
+          "start": 4.96,
+          "end": 5.37
+        },
+        {
+          "id": "w12",
+          "text": "asleep.",
+          "start": 5.37,
+          "end": 6.12
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "path": "assets/voice/04.wav",
+      "duration_s": 4.523,
+      "words": [
+        {
+          "id": "w0",
+          "text": "Some",
+          "start": 0.05,
+          "end": 0.33
+        },
+        {
+          "id": "w1",
+          "text": "keepers",
+          "start": 0.33,
+          "end": 0.85
+        },
+        {
+          "id": "w2",
+          "text": "bring",
+          "start": 0.93,
+          "end": 1.31
+        },
+        {
+          "id": "w3",
+          "text": "their",
+          "start": 1.31,
+          "end": 1.71
+        },
+        {
+          "id": "w4",
+          "text": "own,",
+          "start": 1.71,
+          "end": 2.16
+        },
+        {
+          "id": "w5",
+          "text": "lifted",
+          "start": 2.17,
+          "end": 2.67
+        },
+        {
+          "id": "w6",
+          "text": "whole",
+          "start": 2.67,
+          "end": 3.03
+        },
+        {
+          "id": "w7",
+          "text": "from",
+          "start": 3.11,
+          "end": 3.43
+        },
+        {
+          "id": "w8",
+          "text": "a",
+          "start": 3.43,
+          "end": 3.51
+        },
+        {
+          "id": "w9",
+          "text": "single",
+          "start": 3.51,
+          "end": 4.01
+        },
+        {
+          "id": "w10",
+          "text": "photo.",
+          "start": 4.01,
+          "end": 4.52
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "path": "assets/voice/05.wav",
+      "duration_s": 4.288,
+      "words": [
+        {
+          "id": "w0",
+          "text": "and",
+          "start": 0.02,
+          "end": 0.25
+        },
+        {
+          "id": "w1",
+          "text": "each",
+          "start": 0.25,
+          "end": 0.58
+        },
+        {
+          "id": "w2",
+          "text": "week",
+          "start": 0.58,
+          "end": 0.91
+        },
+        {
+          "id": "w3",
+          "text": "they",
+          "start": 0.91,
+          "end": 1.24
+        },
+        {
+          "id": "w4",
+          "text": "gather",
+          "start": 1.24,
+          "end": 1.43
+        },
+        {
+          "id": "w5",
+          "text": "to",
+          "start": 1.8,
+          "end": 1.9
+        },
+        {
+          "id": "w6",
+          "text": "see",
+          "start": 1.96,
+          "end": 2.12
+        },
+        {
+          "id": "w7",
+          "text": "whose",
+          "start": 2.12,
+          "end": 2.54
+        },
+        {
+          "id": "w8",
+          "text": "pet",
+          "start": 2.54,
+          "end": 2.65
+        },
+        {
+          "id": "w9",
+          "text": "was",
+          "start": 2.85,
+          "end": 3
+        },
+        {
+          "id": "w10",
+          "text": "loved",
+          "start": 3,
+          "end": 3.38
+        },
+        {
+          "id": "w11",
+          "text": "the",
+          "start": 3.44,
+          "end": 3.76
+        },
+        {
+          "id": "w12",
+          "text": "most.",
+          "start": 3.76,
+          "end": 4.2
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "path": "assets/voice/06.wav",
+      "duration_s": 2.901,
+      "words": [
+        {
+          "id": "w0",
+          "text": "MacPets",
+          "start": 0.03,
+          "end": 0.72
+        },
+        {
+          "id": "w1",
+          "text": "free",
+          "start": 0.72,
+          "end": 1.14
+        },
+        {
+          "id": "w2",
+          "text": "for",
+          "start": 1.14,
+          "end": 1.45
+        },
+        {
+          "id": "w3",
+          "text": "your",
+          "start": 1.45,
+          "end": 1.87
+        },
+        {
+          "id": "w4",
+          "text": "MacBook.",
+          "start": 1.87,
+          "end": 2.81
+        }
+      ]
+    }
+  ],
+  "sfx": [
+    {
+      "id": "01",
+      "name": "birds chirping",
+      "file": "assets/sfx/birds-chirping.mp3",
+      "source": "openverse",
+      "duration_s": 0.309,
+      "license": "cc0",
+      "credit": "\"Single Bird Chirp\" by alegemaate is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "offset_s": 0,
+      "volume": 0.35
+    },
+    {
+      "id": "03",
+      "name": "paper flip",
+      "file": "assets/sfx/paper-flip.mp3",
+      "source": "openverse",
+      "duration_s": 0.5,
+      "license": "cc0",
+      "credit": "\"paper flip 3.wav\" by gynation is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "offset_s": 0,
+      "volume": 0.35
+    },
+    {
+      "id": "04",
+      "name": "camera shutter",
+      "file": "assets/sfx/camera-shutter.mp3",
+      "source": "openverse",
+      "duration_s": 0.295,
+      "license": "cc0",
+      "credit": "\"Camera Shutter\" by roachpowder is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "offset_s": 0,
+      "volume": 0.35
+    },
+    {
+      "id": "05",
+      "name": "pencil writing",
+      "file": "assets/sfx/pencil-writing.mp3",
+      "source": "openverse",
+      "duration_s": 1.074,
+      "license": "cc0",
+      "credit": "\"Pencil Writing on Paper\" by elliotlp is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+      "offset_s": 0,
+      "volume": 0.35
+    },
+    {
+      "id": "06",
+      "name": "soft chime",
+      "file": "assets/sfx/soft-chime.mp3",
+      "source": "openverse",
+      "duration_s": 5,
+      "license": "by",
+      "credit": "\"Notification Chime\" by hykenfreak is licensed under CC BY 4.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/4.0/.",
+      "offset_s": 0,
+      "volume": 0.35
+    }
+  ],
+  "total_duration_s": 29.099
+}

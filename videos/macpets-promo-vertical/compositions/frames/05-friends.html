@@ -1,0 +1,496 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-687709f56b16d44a-s.1y7ncw8ziy-z6.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-2ba5a01c16198eaa-s.p.01dtvdnylegqu.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    /* ---- frame root (styled by #root only) ---- */
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      color: #3B5245;
+    }
+
+    /* ---- full-bleed ground (clip on the lowest track) ---- */
+    #\30 5-friends-ground {
+      position: absolute;
+      inset: 0;
+      background: #F1EDE5;
+    }
+
+    /* ---- virtual camera (micro drift down the rows) ---- */
+    #\30 5-friends-cam {
+      position: absolute;
+      inset: 0;
+      transform-origin: 525px 900px;
+    }
+
+    /* ---- ornament wreath (behind content) ---- */
+    #\30 5-friends-cam .\30 5-friends-orn {
+      position: absolute;
+    }
+    #\30 5-friends-cam .\30 5-friends-orn svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #\30 5-friends-cam .\30 5-friends-orn path,
+    #\30 5-friends-cam .\30 5-friends-orn ellipse,
+    #\30 5-friends-cam .\30 5-friends-orn circle {
+      stroke: #3B5245;
+      stroke-width: 3;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    /* ---- headline (display ramp, flat charcoal on cream) ---- */
+    #\30 5-friends-headline {
+      position: absolute;
+      left: 85px;
+      top: 192px;
+      width: 880px;
+      margin: 0;
+      text-align: center;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-size: 128px;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: #3B5245;
+      white-space: nowrap;
+    }
+    #\30 5-friends-headline span {
+      display: inline-block;
+    }
+
+    /* ---- field note (hand-lettered, writes on) ---- */
+    #\30 5-friends-note {
+      position: absolute;
+      left: 125px;
+      top: 372px;
+      width: 800px;
+      text-align: center;
+      font-family: "Shantell Sans", sans-serif;
+      font-weight: 500;
+      font-size: 58px;
+      line-height: 1.25;
+      color: #3B5245;
+      white-space: nowrap;
+      transform: rotate(-2deg);
+      transform-origin: 50% 50%;
+    }
+    #\30 5-friends-note span {
+      display: inline-block;
+      white-space: pre;
+    }
+
+    /* ---- accent disc behind the plate ---- */
+    #\30 5-friends-disc {
+      position: absolute;
+      left: 125px;
+      top: 509px;
+      width: 800px;
+      height: 800px;
+      border-radius: 50%;
+      background: #F1CED7;
+      border: 3px solid #3B5245;
+      box-shadow: 6px 6px 0 #3B5245;
+    }
+
+    /* ---- the specimen plate: the real weekly board, cropped ---- */
+    #\30 5-friends-plate {
+      position: absolute;
+      left: 70px;
+      top: 680px;
+      width: 910px;
+      height: 458px;
+      background: #FFFFFF;
+      border: 3px solid #3B5245;
+      border-radius: 28px;
+      box-shadow: 6px 6px 0 #3B5245;
+    }
+    #\30 5-friends-crop {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 904px;
+      height: 452px;
+      overflow: hidden;
+      border-radius: 38px;
+    }
+    #\30 5-friends-board {
+      display: block;
+      width: 904px;
+      height: 452px;
+      object-fit: none;
+      object-position: -48px -521px;
+    }
+    #\30 5-friends-marks {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 904px;
+      height: 452px;
+    }
+
+    /* washi tape holding the plate */
+    #\30 5-friends-plate .\30 5-friends-tape {
+      position: absolute;
+      width: 118px;
+      height: 40px;
+      background: #F4E0AF;
+      border: 2px solid #3B5245;
+      border-radius: 8px;
+    }
+    #\30 5-friends-tape-l {
+      left: -66px;
+      top: -26px;
+    }
+    #\30 5-friends-tape-r {
+      left: 852px;
+      top: -26px;
+    }
+
+    /* ---- registry: hw-box-label (ring) — CSS pattern from compositions/components/hw-box-label.html ---- */
+    #\30 5-friends-marks .hw-box {
+      position: absolute;
+      pointer-events: none;
+    }
+    #\30 5-friends-marks .hw-box .hw-bx-deform,
+    #\30 5-friends-marks .hw-box .hw-bx-boil {
+      position: absolute;
+      inset: 0;
+    }
+    #\30 5-friends-marks .hw-box svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #\30 5-friends-marks .hw-box path {
+      fill: none;
+      stroke: #C4385A;
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ---- registry: hw-underline — CSS pattern from compositions/components/hw-underline.html ---- */
+    #\30 5-friends-marks .hw-mark {
+      position: absolute;
+      pointer-events: none;
+    }
+    #\30 5-friends-marks .hw-mark svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    #\30 5-friends-marks .hw-mark path {
+      fill: none;
+      stroke: #C4385A;
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="05-friends"
+    data-start="0"
+    data-duration="4.288"
+    data-width="1080"
+    data-height="1920"
+  >
+    <div
+      id="05-friends-ground"
+      class="clip"
+      data-start="0"
+      data-duration="4.288"
+      data-track-index="0"
+    ></div>
+
+    <div id="05-friends-cam" data-layout-allow-overflow>
+      <!-- ornament wreath: top-right daisy, top-left star + sparkle, bottom-left cloud + star, bottom-right daisy -->
+      <div class="05-friends-orn" id="05-friends-orn-daisy1" data-layout-allow-overflow style="left: 900px; top: 10px; width: 210px; height: 210px">
+        <svg viewBox="-60 -60 120 120" id="05-friends-orn-daisy1-svg">
+          <ellipse cx="0" cy="-33" rx="13" ry="24" fill="#FFFFFF" transform="rotate(0)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="23" fill="#FFFFFF" transform="rotate(44)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="25" fill="#FFFFFF" transform="rotate(91)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="23" fill="#FFFFFF" transform="rotate(134)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="24" fill="#FFFFFF" transform="rotate(181)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="25" fill="#FFFFFF" transform="rotate(226)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="23" fill="#FFFFFF" transform="rotate(269)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="24" fill="#FFFFFF" transform="rotate(316)"></ellipse>
+          <circle cx="0" cy="0" r="17" fill="#E3B43C"></circle>
+        </svg>
+      </div>
+      <div class="05-friends-orn" id="05-friends-orn-star1" data-layout-allow-overflow style="left: 50px; top: 78px; width: 112px; height: 112px">
+        <svg viewBox="-50 -50 100 100">
+          <path fill="#E9C362" d="M0 -44 L11.2 -15.4 L41.9 -13.6 L18.1 5.9 L25.9 35.6 L0 19 L-25.9 35.6 L-18.1 5.9 L-41.9 -13.6 L-11.2 -15.4 Z"></path>
+        </svg>
+      </div>
+      <div class="05-friends-orn" id="05-friends-orn-spark1" data-layout-allow-overflow style="left: 186px; top: 34px; width: 60px; height: 60px">
+        <svg viewBox="-30 -30 60 60">
+          <path fill="#E6A7B6" d="M0 -26 Q4 -4 26 0 Q4 4 0 26 Q-4 4 -26 0 Q-4 -4 0 -26 Z"></path>
+        </svg>
+      </div>
+      <div class="05-friends-orn" id="05-friends-orn-cloud" data-layout-allow-overflow style="left: -62px; top: 1362px; width: 250px; height: 136px">
+        <svg viewBox="0 0 240 130">
+          <path fill="#FFFFFF" d="M40 112 Q8 112 10 86 Q12 60 40 60 Q42 26 82 26 Q110 4 140 28 Q170 14 190 44 Q228 46 226 80 Q226 112 196 112 Z"></path>
+        </svg>
+      </div>
+      <div class="05-friends-orn" id="05-friends-orn-star2" data-layout-allow-overflow style="left: 296px; top: 1478px; width: 70px; height: 70px">
+        <svg viewBox="-50 -50 100 100">
+          <path fill="#E6A7B6" d="M0 -44 L11.2 -15.4 L41.9 -13.6 L18.1 5.9 L25.9 35.6 L0 19 L-25.9 35.6 L-18.1 5.9 L-41.9 -13.6 L-11.2 -15.4 Z"></path>
+        </svg>
+      </div>
+      <div class="05-friends-orn" id="05-friends-orn-daisy2" data-layout-allow-overflow style="left: 902px; top: 1346px; width: 168px; height: 168px">
+        <svg viewBox="-60 -60 120 120" id="05-friends-orn-daisy2-svg">
+          <ellipse cx="0" cy="-33" rx="13" ry="24" fill="#FFFFFF" transform="rotate(12)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="25" fill="#FFFFFF" transform="rotate(58)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="23" fill="#FFFFFF" transform="rotate(103)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="24" fill="#FFFFFF" transform="rotate(147)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="25" fill="#FFFFFF" transform="rotate(193)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="23" fill="#FFFFFF" transform="rotate(238)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="24" fill="#FFFFFF" transform="rotate(283)"></ellipse>
+          <ellipse cx="0" cy="-33" rx="13" ry="23" fill="#FFFFFF" transform="rotate(327)"></ellipse>
+          <circle cx="0" cy="0" r="17" fill="#F1CED7"></circle>
+        </svg>
+      </div>
+
+      <!-- side headline + field note -->
+      <h1 id="05-friends-headline"><span id="05-friends-hw1">Every</span> <span id="05-friends-hw2">week</span></h1>
+      <div id="05-friends-note">friends race for XP</div>
+
+      <!-- accent disc behind the plate -->
+      <div id="05-friends-disc"></div>
+
+      <!-- the specimen plate: real Settings → Friends "This week" board, cropped (never redrawn) -->
+      <div id="05-friends-plate" data-layout-allow-overflow>
+        <div id="05-friends-crop" data-layout-allow-overflow>
+          <img id="05-friends-board" src="assets/app-settings-friends.png" alt="" />
+        </div>
+        <div id="05-friends-marks" data-layout-allow-overflow>
+          <!-- hw-box-label ring around the #1 row (maya, 2,410 XP); board coords = image px - (48, 521) -->
+          <div class="hw-box" id="05-friends-ring" style="left: 24px; top: 110px; width: 852px; height: 82px">
+            <div class="hw-bx-deform">
+              <div class="hw-bx-boil" id="05-friends-ring-boil">
+                <svg viewBox="0 0 852 82"><path id="05-friends-ring-path"></path></svg>
+              </div>
+            </div>
+          </div>
+          <!-- hw-underline under "you" + its pill -->
+          <div class="hw-mark" id="05-friends-under" style="left: 188px; top: 247px; width: 128px; height: 24px">
+            <svg viewBox="0 0 128 24"><path id="05-friends-under-path"></path></svg>
+          </div>
+        </div>
+        <div class="05-friends-tape" id="05-friends-tape-l" data-layout-allow-overflow></div>
+        <div class="05-friends-tape" id="05-friends-tape-r" data-layout-allow-overflow></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      var FID = "05-friends";
+      var DUR = 4.288;
+      function el(name) {
+        return document.getElementById(FID + "-" + name);
+      }
+
+      var tl = gsap.timeline({ paused: true });
+
+      /* ---- hw family runtime (local copies of the registry helpers) ---- */
+      var hwRenders = [];
+      function hwOnUpdate(fn) {
+        if (!hwRenders.length) {
+          tl.eventCallback("onUpdate", function () {
+            for (var i = 0; i < hwRenders.length; i++) hwRenders[i]();
+          });
+        }
+        hwRenders.push(fn);
+        fn();
+      }
+      function hwHash(n, seed) {
+        var x = Math.sin(n * 127.1 + (seed || 1) * 311.7) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1;
+      }
+      function hwBoil(target, opts) {
+        var amp = opts.amp, rot = opts.rot, fps = 30, drop = 3, seed = opts.seed || 1;
+        var els = gsap.utils.toArray(target);
+        hwOnUpdate(function () {
+          var step = Math.floor((tl.time() * fps) / drop);
+          for (var i = 0; i < els.length; i++) {
+            gsap.set(els[i], {
+              x: hwHash(step * 3 + i * 97, seed) * amp,
+              y: hwHash(step * 3 + 1 + i * 97, seed) * amp,
+              rotation: hwHash(step * 3 + 2 + i * 97, seed) * rot,
+            });
+          }
+        });
+      }
+      // hw-box-label: wobbled rounded-rect path in a w x h box
+      function hwWobbleRect(w, h, r, seed, amp) {
+        amp = amp === undefined ? 3.5 : amp;
+        function wob(n) {
+          return hwHash(n, seed) * amp;
+        }
+        var d = "M " + (r + wob(1)) + " " + wob(2);
+        d += " L " + (w / 2 + wob(3)) + " " + wob(4);
+        d += " L " + (w - r + wob(5)) + " " + wob(6);
+        d += " Q " + (w + wob(7)) + " " + wob(8) + " " + (w + wob(9)) + " " + (r + wob(10));
+        d += " L " + (w + wob(11)) + " " + (h / 2 + wob(12));
+        d += " L " + (w + wob(13)) + " " + (h - r + wob(14));
+        d += " Q " + (w + wob(15)) + " " + (h + wob(16)) + " " + (w - r + wob(17)) + " " + (h + wob(18));
+        d += " L " + (w / 2 + wob(19)) + " " + (h + wob(20));
+        d += " L " + (r + wob(21)) + " " + (h + wob(22));
+        d += " Q " + wob(23) + " " + (h + wob(24)) + " " + wob(25) + " " + (h - r + wob(26));
+        d += " L " + wob(27) + " " + (h / 2 + wob(28));
+        d += " L " + wob(29) + " " + (r + wob(30));
+        d += " Q " + wob(31) + " " + wob(32) + " " + (r + wob(33)) + " " + wob(34);
+        return d;
+      }
+      // hw-underline: squiggle underline path
+      function hwMarkPath(w, h, seed) {
+        function wob(n, range) {
+          return hwHash(n, seed) * (range === undefined ? 5 : range);
+        }
+        var mid = h / 2;
+        var segs = Math.max(5, Math.round(w / 95));
+        var d = "M 2 " + (mid + wob(0, 4));
+        for (var i = 1; i <= segs; i++) {
+          var x = (w / segs) * i;
+          d +=
+            " Q " + (x - w / segs / 2 + wob(i * 4 + 1, 9)) + " " +
+            (mid + (i % 2 ? -1 : 1) * (9 + wob(i * 4 + 2, 4))) + " " +
+            x.toFixed(1) + " " + (mid + wob(i * 4 + 3, 4));
+        }
+        return d;
+      }
+      // draw-on (hwDrawOn): dash-animate a solid path; opacity guard kills the round-cap nub pre-draw
+      function hwDrawOn(p, at, dur) {
+        var len = p.getTotalLength();
+        p.setAttribute("stroke-dasharray", len + " " + len);
+        p.setAttribute("stroke-dashoffset", len);
+        gsap.set(p, { opacity: 0 });
+        tl.set(p, { opacity: 1 }, at);
+        tl.to(p, { strokeDashoffset: 0, duration: dur, ease: "power2.inOut" }, at);
+      }
+
+      /* ---- build: split the field note into write-on glyphs ---- */
+      var note = el("note");
+      var noteText = note.textContent;
+      note.textContent = "";
+      var glyphs = [];
+      for (var c = 0; c < noteText.length; c++) {
+        var s = document.createElement("span");
+        s.textContent = noteText.charAt(c);
+        note.appendChild(s);
+        glyphs.push(s);
+      }
+
+      var ringPath = el("ring-path");
+      ringPath.setAttribute("d", hwWobbleRect(852, 82, 26, 3));
+      var underPath = el("under-path");
+      underPath.setAttribute("d", hwMarkPath(128, 24, 4));
+
+      /* ---- Scene 1 (0.0–1.2s, "And each week,"): headline settles, plate slides up ---- */
+      // ornament wreath pops on (sticker slap, low overshoot)
+      var orns = [
+        ["orn-daisy1", 0.1],
+        ["orn-star1", 0.16],
+        ["orn-spark1", 0.24],
+        ["orn-cloud", 0.42],
+        ["orn-daisy2", 0.5],
+        ["orn-star2", 0.58],
+      ];
+      for (var o = 0; o < orns.length; o++) {
+        tl.fromTo(
+          el(orns[o][0]),
+          { scale: 0.2, opacity: 0, rotation: -14 },
+          { scale: 1, opacity: 1, rotation: 0, duration: 0.55, ease: "back.out(2)" },
+          orns[o][1],
+        );
+      }
+      // daisies turn slowly for the whole shot (seek-safe linear drift)
+      tl.fromTo(el("orn-daisy1-svg"), { rotation: 0 }, { rotation: 28, duration: DUR, ease: "none" }, 0);
+      tl.fromTo(el("orn-daisy2-svg"), { rotation: 0 }, { rotation: -24, duration: DUR, ease: "none" }, 0);
+
+      // side headline "Every week" settles at the top, word by word on the VO
+      tl.fromTo(
+        el("hw1"),
+        { y: 46, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.65, ease: "power3.out" },
+        0.08,
+      );
+      tl.fromTo(
+        el("hw2"),
+        { y: 46, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.65, ease: "power3.out" },
+        0.5,
+      );
+
+      // the board plate slides up into the middle and settles (ease-out, no spring)
+      tl.fromTo(
+        el("plate"),
+        { y: 380, rotation: 2.5 },
+        { y: 0, rotation: 0, duration: 1.05, ease: "power3.out" },
+        0.04,
+      );
+      tl.fromTo(el("plate"), { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 0.04);
+
+      // accent disc scales up behind it (spring overshoot)
+      tl.fromTo(
+        el("disc"),
+        { scale: 0.3, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.85, ease: "back.out(1.6)" },
+        0.32,
+      );
+
+      // tape slaps the specimen down once it lands
+      tl.fromTo(
+        el("tape-l"),
+        { scale: 1.5, opacity: 0, rotation: -40 },
+        { scale: 1, opacity: 1, rotation: -40, duration: 0.28, ease: "power2.out" },
+        0.86,
+      );
+      tl.fromTo(
+        el("tape-r"),
+        { scale: 1.5, opacity: 0, rotation: 40 },
+        { scale: 1, opacity: 1, rotation: 40, duration: 0.28, ease: "power2.out" },
+        0.98,
+      );
+
+      /* ---- camera: slow drift down the rows + micro push, easing to rest ---- */
+      tl.fromTo(
+        el("cam"),
+        { y: 0, scale: 1 },
+        { y: -18, scale: 1.025, duration: DUR - 0.4, ease: "sine.inOut" },
+        0.4,
+      );
+
+      /* ---- Scene 2 (1.2–2.9s, "they gather, to see whose pet"): field note writes on ---- */
+      tl.fromTo(
+        glyphs,
+        { opacity: 0, y: 10, scale: 0.8 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.22, ease: "power2.out", stagger: 0.05 },
+        1.26,
+      );
+
+      /* ---- Scene 3 (2.9–4.29s, "was loved the most."): ring #1, underline "you", hold ---- */
+      hwDrawOn(ringPath, 2.95, 0.75);
+      hwBoil(el("ring-boil"), { amp: 1.6, rot: 0.5, seed: 3 }); // hw-box-label boil: "calm"
+      hwDrawOn(underPath, 3.62, 0.45);
+      hwBoil(el("under"), { amp: 1.5, rot: 0.4, seed: 5 });
+
+      window.__timelines["05-friends"] = tl;
+    })();
+  </script>
+</template>

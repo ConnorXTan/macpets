@@ -1,0 +1,634 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+    @font-face{font-family:Figtree;font-style:normal;font-weight:300 900;font-display:swap;src:url("assets/fonts/captured-400bf8aa837fcb7e-s.2u3lqdovtp4z3.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Figtree;font-style:normal;font-weight:300 900;font-display:swap;src:url("assets/fonts/captured-f7aa21714c1c53f8-s.p.0jgzmitmnoe6_.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-687709f56b16d44a-s.1y7ncw8ziy-z6.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-2ba5a01c16198eaa-s.p.01dtvdnylegqu.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    /* ---- frame root (styled by #root only) ---- */
+    #root {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: "Young Serif", serif;
+      color: #3b5245;
+      /* own stacking context: layering below is DOM order only, so nothing in this frame can
+         rise above the real app clips the assembler mounts after the frame at the host root */
+      isolation: isolate;
+    }
+
+    /* ---- full-bleed ground: its own clip, never on #root ---- */
+    [id="03-moods-ground"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      background: #f1ede5;
+    }
+    [id="03-moods-stage"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+
+    /* ---- hand-drawn ornament wreath (behind content: earlier in DOM order) ---- */
+    [class~="03-moods-orn"] {
+      position: absolute;
+      overflow: visible;
+    }
+    [class~="03-moods-orn"] * {
+      stroke: #3b5245;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ---- field-guide specimen card: pastel cap + white body ---- */
+    [class~="03-moods-card"] {
+      position: absolute;
+      left: 60px;
+      width: 880px;
+      height: 430px;
+      box-sizing: border-box;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 28px;
+      box-shadow: 6px 6px 0 #3b5245;
+      overflow: hidden;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+    [class~="03-moods-cap"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 874px;
+      height: 64px;
+      box-sizing: border-box;
+      border-bottom: 3px solid #3b5245;
+      display: flex;
+      align-items: center;
+      padding: 0 26px;
+      font-family: "Young Serif", serif;
+      font-size: 38px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      color: #3b5245;
+      white-space: nowrap;
+    }
+    [class~="03-moods-cap"] i {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      margin-right: 16px;
+      box-sizing: border-box;
+      border: 2px solid #3b5245;
+      border-radius: 50%;
+      background: #ffffff;
+    }
+    /* specimen window — the real app clip is mounted over it at the host root */
+    [class~="03-moods-win"] {
+      position: absolute;
+      left: 21px;
+      top: 82px;
+      width: 324px;
+      height: 324px;
+      box-sizing: border-box;
+      border: 3px solid #3b5245;
+      border-radius: 20px;
+      background: #f1ede5;
+    }
+    [class~="03-moods-cap-text"] {
+      position: absolute;
+      left: 376px;
+      top: 64px;
+      width: 478px;
+      height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    [class~="03-moods-meta"] {
+      display: flex;
+      align-items: center;
+      font-family: Figtree, sans-serif;
+      font-weight: 600;
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #6b6b6b;
+      margin-bottom: 8px;
+    }
+    [class~="03-moods-meta"] i {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      margin-right: 12px;
+      box-sizing: border-box;
+      border: 2px solid #3b5245;
+      border-radius: 50%;
+      background: #e3b43c;
+    }
+    [class~="03-moods-word"] {
+      position: relative;
+      display: inline-block;
+      align-self: flex-start;
+      font-family: "Young Serif", serif;
+      font-size: 104px;
+      line-height: 1.05;
+      letter-spacing: 0.01em;
+      color: #3b5245;
+      white-space: nowrap;
+    }
+
+    /* ---- hw-arrow (registry: hw-arrow) ---- */
+    [class~="03-moods-arrow-rot"] {
+      position: absolute;
+      width: 128px;
+      height: 56px;
+      transform: rotate(90deg); /* static wrapper — the boil owns the inner .hw-arrow transform */
+      transform-origin: 50% 50%;
+    }
+    [class~="03-moods-arrow-rot"] .hw-arrow {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 128px;
+      height: 56px;
+      pointer-events: none;
+    }
+    [class~="03-moods-arrow-rot"] .hw-arrow svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    [class~="03-moods-arrow-rot"] .hw-arrow path {
+      fill: none;
+      stroke: #3b5245;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ---- hand-written margin notes ---- */
+    [class~="03-moods-note"] {
+      position: absolute;
+      transform: rotate(-4deg); /* static — the reveal is a clip-path wipe on the child */
+      transform-origin: 0% 50%;
+    }
+    [class~="03-moods-note"] span {
+      display: block;
+      padding: 4px 12px;
+      font-family: "Shantell Sans", sans-serif;
+      font-weight: 600;
+      font-size: 44px;
+      line-height: 1.1;
+      color: #3b5245;
+      white-space: nowrap;
+    }
+
+    /* ---- hw-underline (registry: hw-underline) ---- */
+    [id="03-moods-underline"] {
+      position: absolute;
+      pointer-events: none;
+    }
+    [id="03-moods-underline"] svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    [id="03-moods-underline"] path {
+      fill: none;
+      stroke: #c4385a;
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <div id="root" data-composition-id="03-moods" data-width="1080" data-height="1920">
+    <!-- full-bleed cream ground (lowest content track) -->
+    <div id="03-moods-ground" class="clip" data-start="0" data-duration="6.016" data-track-index="0"></div>
+
+    <div id="03-moods-stage" class="clip" data-start="0" data-duration="6.016" data-track-index="1">
+      <!-- ornament wreath: corners + right gutter, cropping past the edges -->
+      <svg id="03-moods-orn-daisy" class="03-moods-orn" viewBox="0 0 200 200" style="left: 918px; top: -78px; width: 230px; height: 230px">
+        <g fill="#ffffff">
+          <ellipse cx="100" cy="50" rx="21" ry="44" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(45 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(90 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(135 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(180 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(225 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(270 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(315 100 100)" />
+        </g>
+        <circle cx="100" cy="100" r="30" fill="#e3b43c" />
+      </svg>
+      <svg id="03-moods-orn-star1" class="03-moods-orn" viewBox="0 0 100 100" style="left: 14px; top: 12px; width: 58px; height: 58px">
+        <path d="M50 6 L61 37 L94 38 L68 58 L77 90 L50 71 L23 90 L32 58 L6 38 L39 37 Z" fill="#e9c362" />
+      </svg>
+      <svg id="03-moods-orn-sun" class="03-moods-orn" viewBox="0 0 160 160" style="left: 968px; top: 498px; width: 170px; height: 170px">
+        <g fill="none">
+          <path d="M80 12 L80 30 M80 130 L80 148 M12 80 L30 80 M130 80 L148 80 M32 32 L45 45 M115 115 L128 128 M128 32 L115 45 M45 115 L32 128" />
+        </g>
+        <circle cx="80" cy="80" r="36" fill="#e3b43c" />
+      </svg>
+      <svg id="03-moods-orn-star2" class="03-moods-orn" viewBox="0 0 100 100" style="left: -16px; top: 1072px; width: 64px; height: 64px">
+        <path d="M50 6 L61 37 L94 38 L68 58 L77 90 L50 71 L23 90 L32 58 L6 38 L39 37 Z" fill="#f1ced7" />
+      </svg>
+      <svg id="03-moods-orn-cloud" class="03-moods-orn" viewBox="0 0 220 130" style="left: 952px; top: 1086px; width: 210px; height: 124px">
+        <path d="M50 110 C20 110 12 78 38 68 C34 40 70 28 88 46 C98 18 150 18 158 52 C190 48 205 80 186 98 C182 108 172 110 160 110 Z" fill="#ffffff" />
+      </svg>
+      <svg id="03-moods-orn-daisy2" class="03-moods-orn" viewBox="0 0 200 200" style="left: 966px; top: 1432px; width: 140px; height: 140px">
+        <g fill="#f1ced7">
+          <ellipse cx="100" cy="50" rx="21" ry="44" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(60 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(120 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(180 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(240 100 100)" />
+          <ellipse cx="100" cy="50" rx="21" ry="44" transform="rotate(300 100 100)" />
+        </g>
+        <circle cx="100" cy="100" r="28" fill="#e3b43c" />
+      </svg>
+
+      <!-- card 1 — already seated: Petted -> content -->
+      <div id="03-moods-card1" class="03-moods-card" style="top: 80px">
+        <div class="03-moods-cap" style="background: #e3b43c"><i></i>Petted</div>
+        <div class="03-moods-win" style="background: #f1ede5"></div>
+        <div class="03-moods-cap-text">
+          <div class="03-moods-meta"><i></i>mood</div>
+          <div class="03-moods-word">content</div>
+        </div>
+      </div>
+
+      <!-- card 2 — the focal: Neglected -> gloomy -->
+      <div id="03-moods-card2" class="03-moods-card" style="top: 618px">
+        <div class="03-moods-cap" style="background: #f1ced7"><i></i>Neglected</div>
+        <div class="03-moods-win" style="background: #f1ede5"></div>
+        <div class="03-moods-cap-text">
+          <div class="03-moods-meta"><i></i>mood</div>
+          <div class="03-moods-word">gloomy</div>
+        </div>
+      </div>
+
+      <!-- card 3 — 15 min alone -> asleep (dusk window so the white z's read) -->
+      <div id="03-moods-card3" class="03-moods-card" style="top: 1156px">
+        <div class="03-moods-cap" style="background: #f4e0af"><i></i>15 min alone</div>
+        <div class="03-moods-win" style="background: #e6a7b6"></div>
+        <div class="03-moods-cap-text">
+          <div class="03-moods-meta"><i></i>mood</div>
+          <div id="03-moods-word3" class="03-moods-word">asleep<div id="03-moods-underline" style="left: -8px; top: 104px; width: 344px; height: 34px"><svg viewBox="0 0 344 34"><path></path></svg></div></div>
+        </div>
+      </div>
+
+      <!-- arrows: short hand-drawn connectors in the gaps (card -> card), drawing downward -->
+      <div class="03-moods-arrow-rot" style="left: 422px; top: 536px">
+        <div id="03-moods-arrow1" class="hw-arrow"><svg viewBox="0 0 128 56"></svg></div>
+      </div>
+      <div class="03-moods-arrow-rot" style="left: 422px; top: 1074px">
+        <div id="03-moods-arrow2" class="hw-arrow"><svg viewBox="0 0 128 56"></svg></div>
+      </div>
+
+      <!-- margin notes beside each arrow -->
+      <div class="03-moods-note" style="left: 528px; top: 536px"><span id="03-moods-note1">no pets</span></div>
+      <div class="03-moods-note" style="left: 528px; top: 1074px"><span id="03-moods-note2">15 min</span></div>
+    </div>
+
+    <!--
+      Real app clips (1600x960, VP9 alpha). Hoisted to the host root by assemble-index.mjs.
+      Box 318x537.6 + fit "cover" = uniform scale 0.56 (height-driven; never non-uniform),
+      cropped only at the empty left/right of the source, so the box spans just the card
+      window's inner width (x 87-405). Vertically the clip's alpha bounds (y 402-955) land in
+      the window (inner y top+88..top+406): pet centred, feet on a shared ground line.
+      Starts land after the 0.5s push-slide-in and after each card's pop has settled.
+    -->
+    <video
+      id="03-moods-vid-happy"
+      class="clip"
+      data-frame-video="approved"
+      src="assets/app-mochi-happy.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="0.5"
+      data-duration="5.516"
+      data-media-start="0"
+      data-track-index="5"
+      data-frame-video-x="87"
+      data-frame-video-y="-54.8"
+      data-frame-video-width="318"
+      data-frame-video-height="537.6"
+      data-frame-video-fit="cover"
+    ></video>
+    <video
+      id="03-moods-vid-gloomy-a"
+      class="clip"
+      data-frame-video="approved"
+      src="assets/app-mochi-gloomy.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="0.5"
+      data-duration="4"
+      data-media-start="0"
+      data-track-index="6"
+      data-frame-video-x="87"
+      data-frame-video-y="483.2"
+      data-frame-video-width="318"
+      data-frame-video-height="537.6"
+      data-frame-video-fit="cover"
+    ></video>
+    <video
+      id="03-moods-vid-gloomy-b"
+      class="clip"
+      data-frame-video="approved"
+      src="assets/app-mochi-gloomy.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="4.5"
+      data-duration="1.516"
+      data-media-start="0"
+      data-track-index="7"
+      data-frame-video-x="87"
+      data-frame-video-y="483.2"
+      data-frame-video-width="318"
+      data-frame-video-height="537.6"
+      data-frame-video-fit="cover"
+    ></video>
+    <video
+      id="03-moods-vid-sleepy"
+      class="clip"
+      data-frame-video="approved"
+      src="assets/app-mochi-sleepy.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="3.4"
+      data-duration="2.616"
+      data-media-start="0"
+      data-track-index="8"
+      data-frame-video-x="87"
+      data-frame-video-y="1021.2"
+      data-frame-video-width="318"
+      data-frame-video-height="537.6"
+      data-frame-video-fit="cover"
+    ></video>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      var DURATION = 6.016;
+      var $ = function (id) {
+        return document.getElementById(id);
+      };
+
+      /* ---- hw family runtime (local copies of the registry helpers; same math, no globals) ---- */
+      function hwOnUpdate(tl, fn) {
+        if (!tl.__hwRenders) {
+          tl.__hwRenders = [];
+          tl.eventCallback("onUpdate", function () {
+            for (var i = 0; i < tl.__hwRenders.length; i++) tl.__hwRenders[i]();
+          });
+        }
+        tl.__hwRenders.push(fn);
+        fn();
+      }
+      function hwHash(n, seed) {
+        var x = Math.sin(n * 127.1 + (seed || 1) * 311.7) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1;
+      }
+      function hwBoil(tl, targets, opts) {
+        opts = opts || {};
+        var amp = opts.amp !== undefined ? opts.amp : 1.6;
+        var rot = opts.rot !== undefined ? opts.rot : 0.5;
+        var fps = opts.fps || 30;
+        var drop = opts.frameDrop || 3;
+        var seed = opts.seed || 1;
+        var els = targets;
+        hwOnUpdate(tl, function () {
+          var step = Math.floor((tl.time() * fps) / drop);
+          for (var i = 0; i < els.length; i++) {
+            gsap.set(els[i], {
+              x: hwHash(step * 3 + i * 97, seed) * amp,
+              y: hwHash(step * 3 + 1 + i * 97, seed) * amp,
+              rotation: (opts.baseRot || 0) + hwHash(step * 3 + 2 + i * 97, seed) * rot,
+            });
+          }
+        });
+      }
+      function hwBoilPose(tl, target, pose, opts) {
+        opts = opts || {};
+        var poses = { calm: { amp: 1.6, rot: 0.5 }, lively: { amp: 2.6, rot: 0.9 } };
+        if (pose === "off") return;
+        var p = poses[pose] || poses.calm;
+        hwBoil(tl, [target], { amp: p.amp, rot: p.rot, frameDrop: 3, seed: opts.seed || 1 });
+      }
+      var LN1000 = Math.log(1000);
+      function springEase(f) {
+        var zeta = f.zeta,
+          response = f.response;
+        var w0 = (2 * Math.PI) / response;
+        var T = LN1000 / (zeta * w0);
+        var wd = w0 * Math.sqrt(1 - zeta * zeta);
+        var x = function (t) {
+          return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + ((zeta * w0) / wd) * Math.sin(wd * t));
+        };
+        var xT = x(T);
+        return {
+          ease: function (p) {
+            return p >= 1 ? 1 : x(p * T) / xT;
+          },
+          duration: T,
+        };
+      }
+      function hwDrawOn(tl, p, at, dur, ease) {
+        var len = p.getTotalLength();
+        p.setAttribute("stroke-dasharray", len + " " + len);
+        p.setAttribute("stroke-dashoffset", len);
+        gsap.set(p, { opacity: 0 }); // kill the round-cap start nub pre-draw
+        tl.set(p, { opacity: 1 }, at);
+        tl.to(p, { strokeDashoffset: 0, duration: dur, ease: ease }, at);
+      }
+
+      // hwArrowBuild (registry hw-arrow, strokeType "plain"): wobbled curve + separate head
+      // group, seed derived from the element id, travel-aligned arrival rig on the head.
+      function hwArrowBuild(el, CONFIG) {
+        var svg = el.querySelector("svg");
+        var idStr = el.id;
+        var seed = 0;
+        for (var si = 0; si < idStr.length; si++) seed = (seed * 31 + idStr.charCodeAt(si)) % 997;
+        seed = (seed % 96) + 1;
+        var style = CONFIG.arrowStyle || "gentle";
+        var vb = svg.viewBox.baseVal;
+        var w = vb.width,
+          h = vb.height;
+        var bend = style === "swoop" ? 0.55 : style === "gentle" ? 0.28 : 0.06;
+        function wob(v, n, range) {
+          return v + hwHash(n, seed) * range;
+        }
+        var x0 = wob(4, 1, 3),
+          y0 = wob(h * 0.72, 2, 4),
+          x1 = wob(w - 10, 3, 4),
+          y1 = wob(h * 0.3, 4, 4);
+        var cx1 = wob(w * 0.35, 5, 10),
+          cy1 = wob(h * (0.72 + bend * 0.5), 6, 8);
+        var cx2 = wob(w * 0.7, 7, 10),
+          cy2 = wob(h * (0.3 + bend), 8, 8);
+        var ang = Math.atan2(y1 - cy2, x1 - cx2);
+        function headSeg(da, len) {
+          var a = ang + Math.PI + da;
+          return "M " + x1.toFixed(1) + " " + y1.toFixed(1) + " l " + (Math.cos(a) * len).toFixed(1) + " " + (Math.sin(a) * len).toFixed(1);
+        }
+        var ns = "http://www.w3.org/2000/svg";
+        var curve = document.createElementNS(ns, "path");
+        curve.setAttribute(
+          "d",
+          "M " + x0.toFixed(1) + " " + y0.toFixed(1) + " C " + cx1.toFixed(1) + " " + cy1.toFixed(1) + ", " + cx2.toFixed(1) + " " + cy2.toFixed(1) + ", " + x1.toFixed(1) + " " + y1.toFixed(1),
+        );
+        svg.appendChild(curve);
+        var headG = document.createElementNS(ns, "g");
+        var headInner = document.createElementNS(ns, "g");
+        var head = document.createElementNS(ns, "path");
+        head.setAttribute("d", headSeg(0.5, wob(26, 9, 4)) + " " + headSeg(-0.5, wob(26, 10, 4)));
+        headInner.appendChild(head);
+        headG.appendChild(headInner);
+        svg.appendChild(headG);
+        var angDeg = (ang * 180) / Math.PI;
+        gsap.set(headG, { transformOrigin: "50% 50%", rotation: angDeg, opacity: 0 });
+        gsap.set(headInner, { transformOrigin: "50% 50%", rotation: -angDeg });
+        return { el: el, draw: curve, headG: headG, seed: seed, boil: CONFIG.boil || "calm" };
+      }
+      // hwArrowOn: accelerating pen draw (power2.in, 0.7s locked), then the head pops with the
+      // travel-aligned, volume-preserving arrival stretch + snappy spring recovery; boil after.
+      function hwArrowOn(tl, b, at) {
+        var dur = 0.7;
+        var drawEase = gsap.parseEase("power2.in");
+        hwDrawOn(tl, b.draw, at, dur, drawEase);
+        var dlen = b.draw.getTotalLength();
+        var eps = 1e-4;
+        var v = ((drawEase(1) - drawEase(1 - eps)) / eps) * (dlen / dur);
+        var S = Math.min(0.06 * (v / 2000), 0.25);
+        var rec = springEase({ zeta: 0.9, response: 0.22 });
+        var FPS = 30;
+        var st = { s: 0 };
+        var hg = b.headG;
+        hwOnUpdate(tl, function () {
+          var along = 1 + st.s;
+          gsap.set(hg, { scaleX: along, scaleY: 1 / along });
+        });
+        tl.set(hg, { opacity: 1 }, at + dur);
+        tl.to(st, { s: S, duration: 2 / FPS, ease: "power3.out" }, at + dur);
+        tl.to(st, { s: 0, duration: rec.duration, ease: rec.ease }, at + dur + 3 / FPS);
+        hwBoilPose(tl, b.el, b.boil, { seed: b.seed });
+      }
+
+      // hw-underline: wobbled squiggle path + dash draw-on (registry hwMarkPath / hwMarkOn).
+      function hwMarkPath(w, h, seed) {
+        function wob(n, range) {
+          return hwHash(n, seed) * (range === undefined ? 5 : range);
+        }
+        var mid = h / 2;
+        var segs = Math.max(5, Math.round(w / 95));
+        var d = "M 2 " + (mid + wob(0, 4));
+        for (var i = 1; i <= segs; i++) {
+          var x = (w / segs) * i;
+          d += " Q " + (x - w / segs / 2 + wob(i * 4 + 1, 9)) + " " + (mid + (i % 2 ? -1 : 1) * (9 + wob(i * 4 + 2, 4))) + " " + x.toFixed(1) + " " + (mid + wob(i * 4 + 3, 4));
+        }
+        return d;
+      }
+      function hwMarkOn(tl, p, at, dur) {
+        var len = p.getTotalLength();
+        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+        tl.to(p, { strokeDashoffset: 0, duration: dur === undefined ? 0.55 : dur, ease: "power2.inOut" }, at);
+      }
+
+      /* ---- timeline (cues from the frame-3 voice word timings) ---- */
+      var tl = gsap.timeline({ paused: true });
+
+      // beat map
+      var CARD2_AT = 0.06; //  "Neglected," (0.03)
+      var POP_DUR = 0.5;
+      var ARROW1_AT = 1.2; //  "its mood drains" (1.13-2.46)
+      var NOTE1_AT = 1.85; //  "drains" (1.85)
+      var CARD3_AT = 2.95; //  "Leave" (2.95)
+      var ARROW2_AT = 3.4; //  "it 15" (3.44-3.98)
+      var NOTE2_AT = 3.75; //  "15 minutes"
+      var UNDER_AT = 5.3; //   "asleep." (5.37)
+
+      // Scene 1 — card 1 is already seated; card 2 drops into the middle slot (spring-pop, smooth settle)
+      tl.fromTo(
+        $("03-moods-card2"),
+        { scale: 0, opacity: 0, y: -24 },
+        { scale: 1, opacity: 1, y: 0, duration: POP_DUR, ease: "power3.out" },
+        CARD2_AT,
+      );
+
+      // Scene 2 — short hand-drawn arrow card 1 -> card 2, note "no pets"
+      var arrow1 = hwArrowBuild($("03-moods-arrow1"), { arrowStyle: "gentle", strokeType: "plain", boil: "calm" });
+      hwArrowOn(tl, arrow1, ARROW1_AT);
+      tl.fromTo(
+        $("03-moods-note1"),
+        { clipPath: "inset(0% 100% 0% 0%)", opacity: 1 },
+        { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 0.45, ease: "power1.inOut" },
+        NOTE1_AT,
+      );
+
+      // Scene 3 — card 3 drops into the bottom slot on "Leave"; arrow card 2 -> card 3, note "15 min"
+      tl.fromTo(
+        $("03-moods-card3"),
+        { scale: 0, opacity: 0, y: -24 },
+        { scale: 1, opacity: 1, y: 0, duration: POP_DUR, ease: "power3.out" },
+        CARD3_AT,
+      );
+      var arrow2 = hwArrowBuild($("03-moods-arrow2"), { arrowStyle: "gentle", strokeType: "plain", boil: "calm" });
+      hwArrowOn(tl, arrow2, ARROW2_AT);
+      tl.fromTo(
+        $("03-moods-note2"),
+        { clipPath: "inset(0% 100% 0% 0%)", opacity: 1 },
+        { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 0.45, ease: "power1.inOut" },
+        NOTE2_AT,
+      );
+
+      // Scene 4 — coral hand-drawn underline under "asleep"; then hold still
+      var ul = $("03-moods-underline");
+      var ulPath = ul.querySelector("path");
+      ulPath.setAttribute("d", hwMarkPath(344, 34, 4));
+      hwMarkOn(tl, ulPath, UNDER_AT, 0.55);
+      hwBoil(tl, [ul], { amp: 1.5, rot: 0.4, frameDrop: 3, seed: 5 });
+
+      // hand-drawn ornaments breathe with the same calm boil (static otherwise)
+      hwBoil(
+        tl,
+        [
+          $("03-moods-orn-daisy"),
+          $("03-moods-orn-star1"),
+          $("03-moods-orn-sun"),
+          $("03-moods-orn-star2"),
+          $("03-moods-orn-cloud"),
+          $("03-moods-orn-daisy2"),
+        ],
+        { amp: 1.2, rot: 0.6, frameDrop: 3, seed: 9 },
+      );
+
+      // full-span anchor so the boil keeps ticking through the hold to the last frame
+      tl.to({}, { duration: DURATION }, 0);
+
+      window.__timelines["03-moods"] = tl;
+    })();
+  </script>
+</template>

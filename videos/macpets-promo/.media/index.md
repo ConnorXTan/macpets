@@ -1,4 +1,4 @@
-# .media · 18 assets
+# .media · 29 assets
 
 id         type   dur   dims       path                               description
 image_001  image  —     760×1056   assets/app-guide-covering.png      app guide covering
@@ -19,3 +19,14 @@ image_008  image  —     800×156    assets/app-sensor-meter-ready.png  app sen
 image_009  image  —     1000×1436  assets/app-settings-friends.png    app settings friends
 image_010  image  —     1000×1436  assets/app-settings-pet.png        app settings pet
 image_011  image  —     816×790    assets/app-xp-bursts.png           app xp bursts
+voice_007  voice  5.5s  —          assets/voice/01.wav                Here, at the very top of the screen, lives one of nature's smallest companions.
+voice_008  voice  5.8s  —          assets/voice/02.wav                This is the Mac Pet. To pet one, simply cup a hand over the top of the screen.
+voice_009  voice  6s    —          assets/voice/03.wav                Neglected, its mood drains away. Leave it fifteen minutes, and it falls asleep.
+voice_010  voice  4.5s  —          assets/voice/04.wav                Some keepers bring their own, lifted whole from a single photo.
+voice_011  voice  4.3s  —          assets/voice/05.wav                And each week, they gather, to see whose pet was loved the most.
+voice_012  voice  2.9s  —          assets/voice/06.wav                Mac Pets. Free, for your MacBook.
+sfx_001    sfx    0.3s  —          assets/sfx/camera-shutter.mp3      camera shutter
+sfx_002    sfx    5s    —          assets/sfx/soft-chime.mp3          soft chime
+sfx_003    sfx    0.3s  —          assets/sfx/birds-chirping.mp3      birds chirping
+sfx_004    sfx    0.5s  —          assets/sfx/paper-flip.mp3          paper flip
+sfx_005    sfx    1.1s  —          assets/sfx/pencil-writing.mp3      pencil writing

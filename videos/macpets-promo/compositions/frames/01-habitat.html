@@ -1,0 +1,679 @@
+<template>
+  <style>
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    /* Frame root: styled by #root only (never a class on the root). */
+    #root {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden; /* the scene clips the camera world */
+      container-type: size;
+      font-family: "Young Serif", serif;
+      color: #3b5245;
+    }
+    #root *,
+    #root *::before,
+    #root *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Full-bleed paper ground: its own clip layer, outside the camera world. */
+    .hab-ground {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      background: #f1ede5;
+    }
+
+    /* viewport-change: ONE world wrapper carries the whole camera.
+       Everything inside is authored at its final (1x) layout. */
+    .hab-world {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: 50% 50%;
+    }
+    .hab-abs {
+      position: absolute;
+    }
+
+    /* ---- illustrated MacBook (world coordinates) ---- */
+    .hab-base {
+      left: 276px;
+      top: 828px;
+      width: 1368px;
+      height: 42px;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 8px 8px 21px 21px;
+      box-shadow: 4px 4px 0 #3b5245;
+    }
+    .hab-scoop {
+      left: 870px;
+      top: 840px;
+      width: 180px;
+      height: 14px;
+      background: #f4e0af;
+      border: 3px solid #3b5245;
+      border-top: 0;
+      border-radius: 0 0 14px 14px;
+    }
+    .hab-lid {
+      left: 336px;
+      top: 56px;
+      width: 1248px;
+      height: 784px;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 30px;
+      box-shadow: 6px 6px 0 #3b5245;
+    }
+    .hab-bezel {
+      left: 344px;
+      top: 64px;
+      width: 1232px;
+      height: 768px;
+      background: #3b5245;
+      border-radius: 22px;
+    }
+    .hab-screen {
+      left: 358px;
+      top: 78px;
+      width: 1204px;
+      height: 740px;
+      background: #f2dda6;
+      border-radius: 10px;
+    }
+    .hab-strip {
+      left: 865px;
+      top: 70px;
+      width: 190px;
+      height: 42px;
+      background: #3b5245;
+      border-radius: 0 0 16px 16px;
+    }
+    .hab-lens {
+      left: 953.5px;
+      top: 86.5px;
+      width: 13px;
+      height: 13px;
+      background: #6b6b6b;
+      border-radius: 50%;
+    }
+    .hab-glint {
+      left: 3px;
+      top: 3px;
+      width: 3.6px;
+      height: 3.6px;
+      background: #ffffff;
+      border-radius: 50%;
+    }
+    .hab-mochi {
+      display: block;
+      left: 893.5px;
+      top: 119.85px;
+      width: 150.75px;
+      height: auto;
+    }
+
+    /* ---- ornaments (hand-drawn stickers, boil after they enter frame) ---- */
+    .hab-orn svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* ---- hw-arrow (registry component, inked charcoal) ---- */
+    .hab-flip {
+      transform: scaleX(-1); /* static mirror: tail at the label, head at Mochi */
+    }
+    .hw-arrow {
+      position: absolute;
+      pointer-events: none;
+      --hw-arrow-color: #3b5245;
+      --hw-arrow-w: 4;
+    }
+    .hw-arrow svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .hw-arrow path {
+      fill: none;
+      stroke: var(--hw-arrow-color, #3b5245);
+      stroke-width: var(--hw-arrow-w, 4);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ---- hw-box-label (registry component) as a field-guide tag:
+       wobbled outline draws on, white body + butter cap + hard offset shadow ---- */
+    .hab-tilt {
+      transform: rotate(-3deg); /* static tilt; GSAP never touches this wrapper */
+    }
+    .hw-box {
+      position: absolute;
+      pointer-events: none;
+      --hw-box-ink: #3b5245;
+      --hw-box-w: 3;
+    }
+    .hw-box .hw-bx-deform,
+    .hw-box .hw-bx-boil {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .hw-box svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .hw-box path:not([stroke]) {
+      fill: none;
+      stroke: var(--hw-box-ink, #3b5245);
+      stroke-width: var(--hw-box-w, 3);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .hab-tag-shadow {
+      fill: #3b5245;
+    }
+    .hab-tag-body {
+      fill: #ffffff;
+    }
+    .hab-tag-cap {
+      fill: #e3b43c;
+    }
+    .hab-tag-title {
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 100%;
+      text-align: center;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-size: 1.8cqw;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      color: #3b5245;
+      white-space: nowrap;
+    }
+    .hab-tag-sub {
+      position: absolute;
+      left: 0;
+      top: 85px;
+      width: 100%;
+      text-align: center;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-size: 1.4cqw;
+      line-height: 1.3;
+      color: #3b5245;
+      white-space: nowrap;
+    }
+    .hab-tag-pin {
+      position: absolute;
+      left: 176px;
+      top: -9px;
+      width: 20px;
+      height: 20px;
+      background: #c4385a;
+      border: 2px solid #3b5245;
+      border-radius: 50%;
+      box-shadow: 2px 2px 0 #3b5245;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="01-habitat"
+    data-start="0"
+    data-duration="5.547"
+    data-width="1920"
+    data-height="1080"
+  >
+    <div
+      id="01-habitat-ground"
+      class="clip hab-ground"
+      data-start="0"
+      data-duration="5.547"
+      data-track-index="0"
+    ></div>
+
+    <div id="01-habitat-world" class="hab-world">
+      <!-- ornaments: a daisy and a sun at the far edges, two small sparkles for the empty corners -->
+      <div id="01-habitat-daisy" class="hab-abs hab-orn" style="left: -22px; top: 674px; width: 196px; height: 196px">
+        <svg viewBox="0 0 196 196">
+          <g fill="#FFFFFF" stroke="#3B5245" stroke-width="2.1" stroke-linejoin="round">
+            <ellipse cx="98" cy="52" rx="19" ry="38" transform="rotate(0 98 98)"></ellipse>
+            <ellipse cx="98" cy="53" rx="18" ry="37" transform="rotate(44 98 98)"></ellipse>
+            <ellipse cx="98" cy="51" rx="19.5" ry="39" transform="rotate(91 98 98)"></ellipse>
+            <ellipse cx="98" cy="53" rx="18" ry="37" transform="rotate(134 98 98)"></ellipse>
+            <ellipse cx="98" cy="52" rx="19" ry="38" transform="rotate(180 98 98)"></ellipse>
+            <ellipse cx="98" cy="54" rx="18.5" ry="36" transform="rotate(225 98 98)"></ellipse>
+            <ellipse cx="98" cy="52" rx="19" ry="38" transform="rotate(269 98 98)"></ellipse>
+            <ellipse cx="98" cy="53" rx="18" ry="37" transform="rotate(315 98 98)"></ellipse>
+          </g>
+          <circle cx="98" cy="98" r="26" fill="#E3B43C" stroke="#3B5245" stroke-width="2.1"></circle>
+          <circle cx="90" cy="92" r="2.6" fill="#3B5245"></circle>
+          <circle cx="104" cy="96" r="2.6" fill="#3B5245"></circle>
+          <circle cx="95" cy="106" r="2.6" fill="#3B5245"></circle>
+        </svg>
+      </div>
+
+      <div id="01-habitat-sun" class="hab-abs hab-orn" style="left: 1748px; top: -16px; width: 184px; height: 184px">
+        <svg viewBox="0 0 184 184">
+          <g fill="#E9C362" stroke="#3B5245" stroke-width="2.1" stroke-linejoin="round">
+            <rect x="86" y="4" width="12" height="25" rx="6" transform="rotate(0 92 92)"></rect>
+            <rect x="86" y="5" width="12" height="24" rx="6" transform="rotate(30 92 92)"></rect>
+            <rect x="86" y="4" width="12" height="25" rx="6" transform="rotate(61 92 92)"></rect>
+            <rect x="86" y="5" width="12" height="24" rx="6" transform="rotate(90 92 92)"></rect>
+            <rect x="86" y="4" width="12" height="25" rx="6" transform="rotate(119 92 92)"></rect>
+            <rect x="86" y="5" width="12" height="24" rx="6" transform="rotate(150 92 92)"></rect>
+            <rect x="86" y="4" width="12" height="25" rx="6" transform="rotate(181 92 92)"></rect>
+            <rect x="86" y="5" width="12" height="24" rx="6" transform="rotate(210 92 92)"></rect>
+            <rect x="86" y="4" width="12" height="25" rx="6" transform="rotate(239 92 92)"></rect>
+            <rect x="86" y="5" width="12" height="24" rx="6" transform="rotate(270 92 92)"></rect>
+            <rect x="86" y="4" width="12" height="25" rx="6" transform="rotate(301 92 92)"></rect>
+            <rect x="86" y="5" width="12" height="24" rx="6" transform="rotate(330 92 92)"></rect>
+          </g>
+          <circle cx="92" cy="92" r="50" fill="#E3B43C" stroke="#3B5245" stroke-width="2.1"></circle>
+          <circle cx="68" cy="102" r="7" fill="#F1CED7"></circle>
+          <circle cx="116" cy="102" r="7" fill="#F1CED7"></circle>
+          <circle cx="77" cy="88" r="3.6" fill="#3B5245"></circle>
+          <circle cx="107" cy="88" r="3.6" fill="#3B5245"></circle>
+          <path d="M 82 103 Q 92 113 102 103" fill="none" stroke="#3B5245" stroke-width="2.6" stroke-linecap="round"></path>
+        </svg>
+      </div>
+
+      <div id="01-habitat-spark-a" class="hab-abs hab-orn" style="left: 160px; top: 130px; width: 60px; height: 60px">
+        <svg viewBox="0 0 60 60">
+          <path d="M 30 2 Q 34 26 58 30 Q 34 34 30 58 Q 26 34 2 30 Q 26 26 30 2 Z" fill="#E9C362" stroke="#3B5245" stroke-width="2.1" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+
+      <div id="01-habitat-spark-b" class="hab-abs hab-orn" style="left: 1816px; top: 668px; width: 44px; height: 44px">
+        <svg viewBox="0 0 60 60">
+          <path d="M 30 2 Q 34 26 58 30 Q 34 34 30 58 Q 26 34 2 30 Q 26 26 30 2 Z" fill="#F1CED7" stroke="#3B5245" stroke-width="2.6" stroke-linejoin="round"></path>
+        </svg>
+      </div>
+
+      <!-- the habitat: an illustrated MacBook (base behind, lid in front) -->
+      <div class="hab-abs hab-base"></div>
+      <div class="hab-abs hab-lid"></div>
+      <div class="hab-abs hab-bezel"></div>
+      <div class="hab-abs hab-screen"></div>
+      <div class="hab-abs hab-strip"></div>
+      <div class="hab-abs hab-lens"><div class="hab-abs hab-glint"></div></div>
+      <div class="hab-abs hab-scoop"></div>
+
+      <!-- Mochi, the real app portrait (crisp at the 7x opening) -->
+      <img id="01-habitat-mochi" class="hab-abs hab-mochi" src="assets/app-mochi.png" alt="" />
+
+      <!-- hw-arrow: mirrored so the tail sits at the tag and the head points at Mochi -->
+      <div class="hab-abs hab-flip" style="left: 1052px; top: 108.7px; width: 370px; height: 321px">
+        <div id="01-habitat-arrow" class="hw-arrow" style="left: 0; top: 0; width: 370px; height: 321px">
+          <svg viewBox="0 0 370 321"></svg>
+        </div>
+      </div>
+
+      <!-- hw-box-label: the field-guide tag, straddling the lid's right edge -->
+      <div class="hab-abs hab-tilt" style="left: 1432px; top: 300px; width: 372px; height: 144px">
+        <div id="01-habitat-tag" class="hw-box" style="left: 0; top: 0; width: 372px; height: 144px">
+          <div class="hw-bx-deform">
+            <div id="01-habitat-tag-boil" class="hw-bx-boil">
+              <svg viewBox="0 0 372 144">
+                <path id="01-habitat-tag-shadow" class="hab-tag-shadow" stroke="none" transform="translate(6 6)"></path>
+                <path id="01-habitat-tag-body" class="hab-tag-body" stroke="none"></path>
+                <path id="01-habitat-tag-cap" class="hab-tag-cap" stroke="none"></path>
+                <path id="01-habitat-tag-rule"></path>
+                <path id="01-habitat-tag-line"></path>
+              </svg>
+              <div id="01-habitat-tag-title" class="hab-tag-title">Felis macbookus</div>
+              <div id="01-habitat-tag-sub" class="hab-tag-sub">the Mac Pet</div>
+              <div id="01-habitat-tag-pin" class="hab-tag-pin"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mochi's idle clip takes over in place once the camera has locked (hoisted to the host by the assembler) -->
+    <video
+      id="01-habitat-idle"
+      class="clip"
+      data-frame-video="approved"
+      src="assets/app-mochi-idle.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-media-start="0.3"
+      data-start="3.95"
+      data-duration="1.597"
+      data-track-index="2"
+      data-frame-video-x="610"
+      data-frame-video-y="-120"
+      data-frame-video-width="720"
+      data-frame-video-height="432"
+      data-frame-video-fit="contain"
+      style="position: absolute; left: 610px; top: -120px; width: 720px; height: 432px; object-fit: contain"
+    ></video>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script>
+    (function () {
+      var FRAME_ID = "01-habitat";
+      var DURATION = 5.547;
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+      var byId = function (name) {
+        return document.getElementById(FRAME_ID + "-" + name);
+      };
+
+      /* ---- hw family runtime (from the registry items; kept local so sibling
+         frames can never overwrite these helpers) ---- */
+      var renders = [];
+      var hwOnUpdate = function (fn) {
+        if (!renders.length) {
+          tl.eventCallback("onUpdate", function () {
+            for (var i = 0; i < renders.length; i++) renders[i]();
+          });
+        }
+        renders.push(fn);
+        fn();
+      };
+      var hwHash = function (n, seed) {
+        var x = Math.sin(n * 127.1 + (seed || 1) * 311.7) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1;
+      };
+      var hwBoil = function (target, opts) {
+        opts = opts || {};
+        var amp = opts.amp !== undefined ? opts.amp : 1.6;
+        var rot = opts.rot !== undefined ? opts.rot : 0.5;
+        var fps = opts.fps || 30;
+        var drop = opts.frameDrop || 3;
+        var seed = opts.seed || 1;
+        var els = gsap.utils.toArray(target);
+        hwOnUpdate(function () {
+          var step = Math.floor((tl.time() * fps) / drop);
+          for (var i = 0; i < els.length; i++) {
+            gsap.set(els[i], {
+              x: hwHash(step * 3 + i * 97, seed) * amp,
+              y: hwHash(step * 3 + 1 + i * 97, seed) * amp,
+              rotation: (opts.baseRot || 0) + hwHash(step * 3 + 2 + i * 97, seed) * rot,
+            });
+          }
+        });
+      };
+      var hwBoilPose = function (target, pose, opts) {
+        opts = opts || {};
+        var poses = { calm: { amp: 1.6, rot: 0.5 }, lively: { amp: 2.6, rot: 0.9 } };
+        if (pose === "off") return;
+        var p = poses[pose];
+        if (!p) {
+          console.error('hw: unknown boil pose "' + pose + '" - falling back to "calm"');
+          p = poses.calm;
+        }
+        hwBoil(target, { amp: p.amp, rot: p.rot, frameDrop: 3, seed: opts.seed || 1 });
+      };
+      var LN1000 = Math.log(1000);
+      var FEELS = { snappy: { zeta: 0.9, response: 0.22 } };
+      var springEase = function (opts) {
+        var f = opts.feel ? FEELS[opts.feel] : opts;
+        var zeta = f.zeta;
+        var w0 = (2 * Math.PI) / f.response;
+        var T = LN1000 / (zeta * w0);
+        var wd = w0 * Math.sqrt(1 - zeta * zeta);
+        var x = function (t) {
+          return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + ((zeta * w0) / wd) * Math.sin(wd * t));
+        };
+        var xT = x(T);
+        return {
+          ease: function (p) {
+            return p >= 1 ? 1 : x(p * T) / xT;
+          },
+          duration: T,
+        };
+      };
+      // strokeType control: "plain" (shipped default) | "soft"
+      var hwStrokeApply = function (pathEl, type) {
+        if (type === "soft") {
+          pathEl.style.filter = "blur(0.6px)";
+          return { draw: pathEl, group: null, type: type };
+        }
+        if (type !== "plain") console.error('hw: unknown strokeType "' + type + '" - falling back to "plain"');
+        return { draw: pathEl, group: null, type: "plain" };
+      };
+      var hwDrawOn = function (applied, at, dur, opts) {
+        opts = opts || {};
+        var p = applied.draw;
+        var len = p.getTotalLength();
+        p.setAttribute("stroke-dasharray", len + " " + len);
+        p.setAttribute("stroke-dashoffset", len);
+        gsap.set(p, { opacity: 0 }); // kill the round-cap start nub pre-draw
+        tl.set(p, { opacity: 1 }, at);
+        tl.to(p, { strokeDashoffset: 0, duration: dur === undefined ? 0.7 : dur, ease: opts.ease || "power2.inOut" }, at);
+      };
+
+      /* ---- camera: viewport-change, one .world, one cam object, one writer ----
+         The open is punched in 7x on Mochi's face under the camera strip; ONE
+         decelerating pull (log-scale, so the zoom reads even) runs from frame 0
+         and locks at 4.0s. The vertical aim is solved from the screen's top edge:
+         it sits above frame at the open, reaches the frame top as the screen
+         fills the frame (scale 1.6, the no-chrome middle beat), and lands home. */
+      var world = byId("world");
+      var S0 = 7; // PNG renders 1055px wide at the open (source 1256px): crisp
+      var SCREEN_TOP = 78; // world y of the screen's top edge
+      var YTOP_OPEN = -42; // screen y of that edge at the open (strip bottom lands at y 196)
+      var AIM_K = 3.8; // edge reaches the frame top exactly when scale = 1.6
+      var CX = 960;
+      var CY = 540;
+      var cam = { p: 0, scale: S0, x: 0, y: 0 };
+      var applyCamera = function () {
+        var z = 1 - cam.p; // 1 at the open, 0 at the lock
+        var s = Math.pow(S0, z);
+        var g = 1 - Math.pow(1 - z, AIM_K);
+        var yTop = SCREEN_TOP - (SCREEN_TOP - YTOP_OPEN) * g;
+        var focusY = SCREEN_TOP - (yTop - CY) / s; // world y held at frame centre
+        cam.scale = s;
+        cam.x = 0; // Mochi's face is authored on the vertical centre line
+        cam.y = -(focusY - CY) * s; // single-wrapper form: T = -offset x S
+        world.style.transform = "translate(" + cam.x + "px, " + cam.y + "px) scale(" + cam.scale + ")";
+      };
+      applyCamera(); // seed frame 0 punched in
+      tl.fromTo(cam, { p: 0 }, { p: 1, duration: 4.0, ease: "power1.out", onUpdate: applyCamera }, 0);
+      hwOnUpdate(applyCamera); // every seek re-applies the camera (static after 4.0s)
+
+      /* ---- Mochi: PNG -> idle clip handoff at the same spot ----
+         The clip (data-start 3.95) paints above the frame in the same pose; the
+         PNG fades out beneath it, and returns under the clip's last frames so the
+         held final frame still shows Mochi through the next crossfade. */
+      var mochi = byId("mochi");
+      tl.fromTo(mochi, { opacity: 1 }, { opacity: 0, duration: 0.25, ease: "none" }, 4.02);
+      tl.fromTo(mochi, { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "none", immediateRender: false }, 5.42);
+
+      /* ---- ornaments: hand-drawn boil (they enter frame during the pull) ---- */
+      hwBoil([byId("daisy"), byId("sun"), byId("spark-a"), byId("spark-b")], {
+        amp: 1.4,
+        rot: 0.6,
+        frameDrop: 3,
+        seed: 7,
+      });
+
+      /* ---- hw-box-label, customised into the field-guide tag ---- */
+      var TAG = { W: 372, H: 144, CAP_H: 62, SEED: 3, AMP: 3.5 };
+      var hwWobbleRect = function (w, h, r, seed, amp) {
+        var wob = function (n) {
+          return hwHash(n, seed) * amp;
+        };
+        var d = "M " + (r + wob(1)) + " " + wob(2);
+        d += " L " + (w / 2 + wob(3)) + " " + wob(4);
+        d += " L " + (w - r + wob(5)) + " " + wob(6);
+        d += " Q " + (w + wob(7)) + " " + wob(8) + " " + (w + wob(9)) + " " + (r + wob(10));
+        d += " L " + (w + wob(11)) + " " + (h / 2 + wob(12));
+        d += " L " + (w + wob(13)) + " " + (h - r + wob(14));
+        d += " Q " + (w + wob(15)) + " " + (h + wob(16)) + " " + (w - r + wob(17)) + " " + (h + wob(18));
+        d += " L " + (w / 2 + wob(19)) + " " + (h + wob(20));
+        d += " L " + (r + wob(21)) + " " + (h + wob(22));
+        d += " Q " + wob(23) + " " + (h + wob(24)) + " " + wob(25) + " " + (h - r + wob(26));
+        d += " L " + wob(27) + " " + (h / 2 + wob(28));
+        d += " L " + wob(29) + " " + (r + wob(30));
+        d += " Q " + wob(31) + " " + wob(32) + " " + (r + wob(33)) + " " + wob(34);
+        return d;
+      };
+      var tagBuild = function () {
+        var W = TAG.W,
+          H = TAG.H,
+          C = TAG.CAP_H,
+          seed = TAG.SEED,
+          amp = TAG.AMP;
+        var r = Math.min(26, W * 0.1);
+        var wob = function (n) {
+          return hwHash(n, seed) * amp;
+        };
+        var outline = hwWobbleRect(W, H, r, seed, amp);
+        // where the cap's lower edge meets the wobbled sides (same vertices as the outline)
+        var rx0 = W + wob(9),
+          ry0 = r + wob(10),
+          rx1 = W + wob(11),
+          ry1 = H / 2 + wob(12);
+        var xR = rx0 + (rx1 - rx0) * ((C - ry0) / (ry1 - ry0));
+        var lx0 = wob(29),
+          ly0 = r + wob(30),
+          lx1 = wob(27),
+          ly1 = H / 2 + wob(28);
+        var xL = lx0 + (lx1 - lx0) * ((C - ly0) / (ly1 - ly0));
+        var cap = "M " + (r + wob(1)) + " " + wob(2);
+        cap += " L " + (W / 2 + wob(3)) + " " + wob(4);
+        cap += " L " + (W - r + wob(5)) + " " + wob(6);
+        cap += " Q " + (W + wob(7)) + " " + wob(8) + " " + rx0 + " " + ry0;
+        cap += " L " + xR + " " + C + " L " + xL + " " + C + " L " + lx0 + " " + ly0;
+        cap += " Q " + wob(31) + " " + wob(32) + " " + (r + wob(33)) + " " + wob(34) + " Z";
+        var rule = "M " + xL + " " + C + " Q " + (W / 2 + wob(41) * 2) + " " + (C + wob(42) * 1.2) + " " + xR + " " + C;
+        byId("tag-shadow").setAttribute("d", outline + " Z");
+        byId("tag-body").setAttribute("d", outline + " Z");
+        byId("tag-cap").setAttribute("d", cap);
+        byId("tag-rule").setAttribute("d", rule);
+        byId("tag-line").setAttribute("d", outline);
+        return {
+          line: hwStrokeApply(byId("tag-line"), "plain"),
+          rule: hwStrokeApply(byId("tag-rule"), "plain"),
+        };
+      };
+      var tagOn = function (applied, at) {
+        hwDrawOn(applied.line, at, 0.75); // the pen traces the tag
+        tl.fromTo([byId("tag-body"), byId("tag-cap")], { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.out" }, at + 0.3);
+        tl.fromTo(byId("tag-shadow"), { opacity: 0 }, { opacity: 1, duration: 0.22, ease: "power2.out" }, at + 0.42);
+        hwDrawOn(applied.rule, at + 0.5, 0.3);
+        tl.fromTo(byId("tag-title"), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, at + 0.55);
+        tl.fromTo(byId("tag-sub"), { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, at + 0.68);
+        tl.fromTo(byId("tag-pin"), { scale: 0 }, { scale: 1, duration: 0.3, ease: "back.out(2.4)" }, at + 0.78);
+        hwBoilPose(byId("tag-boil"), "calm", { seed: TAG.SEED });
+      };
+
+      /* ---- hw-arrow (registry builder: curve + travel-aligned head rig) ---- */
+      var hwArrowBuild = function (el, CONFIG) {
+        var svg = el.querySelector("svg");
+        var idStr = el.id;
+        var seed = 0;
+        for (var si = 0; si < idStr.length; si++) seed = (seed * 31 + idStr.charCodeAt(si)) % 997;
+        seed = (seed % 96) + 1;
+        var style = CONFIG.arrowStyle;
+        if (style !== "straight" && style !== "gentle" && style !== "swoop") {
+          console.error('hw: unknown arrowStyle "' + style + '" - falling back to "gentle"');
+          style = "gentle";
+        }
+        var vb = svg.viewBox.baseVal;
+        var w = vb.width,
+          h = vb.height;
+        var bend = style === "swoop" ? 0.55 : style === "gentle" ? 0.28 : 0.06;
+        var wob = function (v, n, range) {
+          return v + hwHash(n, seed) * range;
+        };
+        var x0 = wob(4, 1, 3),
+          y0 = wob(h * 0.72, 2, 4),
+          x1 = wob(w - 10, 3, 4),
+          y1 = wob(h * 0.3, 4, 4);
+        var cx1 = wob(w * 0.35, 5, 10),
+          cy1 = wob(h * (0.72 + bend * 0.5), 6, 8);
+        var cx2 = wob(w * 0.7, 7, 10),
+          cy2 = wob(h * (0.3 + bend), 8, 8);
+        var ang = Math.atan2(y1 - cy2, x1 - cx2);
+        var headSeg = function (da, len) {
+          var a = ang + Math.PI + da;
+          return "M " + x1.toFixed(1) + " " + y1.toFixed(1) + " l " + (Math.cos(a) * len).toFixed(1) + " " + (Math.sin(a) * len).toFixed(1);
+        };
+        var ns = "http://www.w3.org/2000/svg";
+        var curve = document.createElementNS(ns, "path");
+        curve.setAttribute(
+          "d",
+          "M " + x0.toFixed(1) + " " + y0.toFixed(1) + " C " + cx1.toFixed(1) + " " + cy1.toFixed(1) + ", " + cx2.toFixed(1) + " " + cy2.toFixed(1) + ", " + x1.toFixed(1) + " " + y1.toFixed(1),
+        );
+        svg.appendChild(curve);
+        var headG = document.createElementNS(ns, "g");
+        var headInner = document.createElementNS(ns, "g");
+        var head = document.createElementNS(ns, "path");
+        head.setAttribute("d", headSeg(0.5, wob(34, 9, 6)) + " " + headSeg(-0.5, wob(34, 10, 6)));
+        headInner.appendChild(head);
+        headG.appendChild(headInner);
+        svg.appendChild(headG);
+        var applied = hwStrokeApply(curve, CONFIG.strokeType);
+        var angDeg = (ang * 180) / Math.PI;
+        gsap.set(headG, { transformOrigin: "50% 50%", rotation: angDeg, opacity: 0 });
+        gsap.set(headInner, { transformOrigin: "50% 50%", rotation: -angDeg });
+        return { el: el, applied: applied, headG: headG, seed: seed, boil: CONFIG.boil };
+      };
+      var hwArrowOn = function (b, at) {
+        var dur = 0.7; // item-locked
+        var drawEase = gsap.parseEase("power2.in"); // the pen accelerates into the head
+        hwDrawOn(b.applied, at, dur, { ease: drawEase });
+        var dlen = b.applied.draw.getTotalLength();
+        var eps = 1e-4;
+        var v = ((drawEase(1) - drawEase(1 - eps)) / eps) * (dlen / dur);
+        var S = Math.min(0.06 * (v / 2000), 0.25);
+        var rec = springEase({ feel: "snappy" });
+        var FPS = 30;
+        var st = { s: 0 };
+        var hg = b.headG;
+        hwOnUpdate(function () {
+          var along = 1 + st.s;
+          gsap.set(hg, { scaleX: along, scaleY: 1 / along }); // volume-preserving arrival stretch
+        });
+        tl.set(hg, { opacity: 1 }, at + dur);
+        tl.to(st, { s: S, duration: 2 / FPS, ease: "power3.out" }, at + dur);
+        tl.to(st, { s: 0, duration: rec.duration, ease: rec.ease }, at + dur + 3 / FPS);
+        hwBoilPose(b.el, b.boil, { seed: b.seed });
+      };
+
+      /* ---- Scene 4: on "companions" the tag draws on, then the arrow ---- */
+      var tagApplied = tagBuild();
+      tagOn(tagApplied, 4.2);
+      var arrow = hwArrowBuild(byId("arrow"), { arrowStyle: "gentle", strokeType: "plain", boil: "calm" });
+      hwArrowOn(arrow, 4.5);
+
+      // keep the timeline alive to the frame's last frame so the boil never freezes
+      tl.set({}, {}, DURATION);
+
+      window.__timelines["01-habitat"] = tl;
+    })();
+  </script>
+</template>

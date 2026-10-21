@@ -1,0 +1,627 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-cdd6c4d0967b2d83-s.14zj-3dq8psdv.woff2")format("woff2");unicode-range:U+460-52F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-04665fa023d0755d-s.0hbm_8u_7_gdv.woff2")format("woff2");unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-b15a44b05052b8b1-s.1rlp4v8z2-7qd.woff2")format("woff2");unicode-range:U+102-103,U+110-111,U+128-129,U+168-169,U+1A0-1A1,U+1AF-1B0,U+300-301,U+303-304,U+308-309,U+323,U+329,U+1EA0-1EF9,U+20AB}
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-687709f56b16d44a-s.1y7ncw8ziy-z6.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Shantell Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url("assets/fonts/captured-2ba5a01c16198eaa-s.p.01dtvdnylegqu.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    /* Frame root: styled by #root only (never a class on the composition root). */
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+    }
+    #root * {
+      box-sizing: border-box;
+    }
+
+    /* Full-bleed cream ground lives on its own clip layer, not on #root. */
+    [id="02-petting-ground"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      background: #f1ede5;
+      z-index: 0;
+    }
+
+    /* ---- hand-drawn ornament layer (behind content) ---- */
+    [class~="02-petting-orn"] {
+      position: absolute;
+      overflow: visible;
+      z-index: 1;
+    }
+    [class~="02-petting-orn"] path,
+    [class~="02-petting-orn"] circle,
+    [class~="02-petting-orn"] ellipse,
+    [class~="02-petting-orn"] line {
+      vector-effect: non-scaling-stroke;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ---- the illustrated MacBook lid, held close ---- */
+    [id="02-petting-lid"] {
+      position: absolute;
+      left: 24px;
+      top: 330px;
+      width: 1032px;
+      height: 777px;
+      background: #3b5245;
+      border: 3px solid #3b5245;
+      border-radius: 60px 60px 26px 26px;
+      box-shadow: 6px 6px 0 #3b5245;
+      z-index: 2;
+    }
+    [id="02-petting-screen"] {
+      position: absolute;
+      left: 50px;
+      top: 356px;
+      width: 980px;
+      height: 728px;
+      background: #f2dda6;
+      border-radius: 34px 34px 12px 12px;
+      z-index: 3;
+    }
+    [id="02-petting-strip"] {
+      position: absolute;
+      left: 360px;
+      top: 354px;
+      width: 360px;
+      height: 76px;
+      overflow: visible;
+      z-index: 4;
+    }
+    [id="02-petting-base"] {
+      position: absolute;
+      left: 6px;
+      top: 1104px;
+      width: 1068px;
+      height: 36px;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 8px 8px 22px 22px;
+      box-shadow: 6px 6px 0 #3b5245;
+      z-index: 4;
+    }
+    [id="02-petting-base-scoop"] {
+      position: absolute;
+      left: 449px;
+      top: -3px;
+      width: 170px;
+      height: 15px;
+      background: #f1ede5;
+      border: 3px solid #3b5245;
+      border-top: none;
+      border-radius: 0 0 14px 14px;
+    }
+
+    /* ---- hw-box-label (registry component, customized: charcoal ink, soft
+       stroke, brand handwriting face, label inside, no blurred shadow) ----
+       Wrapper anatomy kept: position wrapper > deform > boil > svg + label. */
+    [class~="02-petting-hwbox"] {
+      position: absolute;
+      pointer-events: none;
+      z-index: 5;
+      --hw-box-ink: #3b5245;
+      --hw-box-w: 5;
+    }
+    [class~="02-petting-hwbx-deform"],
+    [class~="02-petting-hwbx-boil"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+    [class~="02-petting-hwbox"] svg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    [class~="02-petting-hwbox"] path:not([stroke]) {
+      fill: none;
+      stroke: var(--hw-box-ink);
+      stroke-width: var(--hw-box-w);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    [class~="02-petting-hwbx-label"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Shantell Sans", sans-serif;
+      font-weight: 600;
+      font-size: 34px;
+      line-height: 1;
+      color: var(--hw-box-ink);
+      white-space: nowrap;
+    }
+
+    /* ---- the light-sensor meter card (real app image, swapped by state) ---- */
+    [id="02-petting-card"] {
+      position: absolute;
+      left: 56px;
+      top: 1222px;
+      width: 968px;
+      z-index: 6;
+    }
+    [id="02-petting-card-face"] {
+      position: relative;
+      width: 968px;
+      padding: 15px 13px;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 20px;
+      box-shadow: 6px 6px 0 #3b5245;
+    }
+    /* Window onto the real meter image: shows source rows 52-152 of 156 (the
+       image's empty top margin is cropped, never redrawn). Scale 936/800. */
+    [id="02-petting-meter"] {
+      position: relative;
+      width: 936px;
+      height: 117px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #faf3eb;
+    }
+    [id="02-petting-meter"] img {
+      position: absolute;
+      left: 0;
+      top: -60.84px;
+      width: 936px;
+      height: 182.52px;
+      display: block;
+    }
+    [id="02-petting-meter-past"] {
+      visibility: hidden;
+    }
+
+    /* Mochi clips: declared here, hoisted to the host root by the assembler
+       using the data-frame-video-* geometry (inline style is preview parity only). */
+    [id="02-petting-mochi-idle"],
+    [id="02-petting-mochi-petted"] {
+      z-index: 20;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="02-petting"
+    data-width="1080"
+    data-height="1920"
+    data-duration="5.824"
+  >
+    <div
+      id="02-petting-ground"
+      class="clip"
+      data-start="0"
+      data-duration="5.824"
+      data-track-index="0"
+    ></div>
+
+    <!-- ornament wreath: cloud + sun up top, daisies + stars below -->
+    <svg
+      id="02-petting-orn-cloud"
+      class="02-petting-orn"
+      viewBox="0 0 260 130"
+      style="left: -34px; top: 112px; width: 260px; height: 130px"
+    >
+      <path
+        d="M40,112 C10,112 6,74 34,66 C30,32 74,20 96,42 C108,12 160,10 172,44 C196,28 236,42 228,76 C254,82 250,114 222,114 Z"
+        fill="#ffffff"
+        stroke="#3b5245"
+        stroke-width="3"
+      />
+      <path d="M64,92 Q80,100 96,92" fill="none" stroke="#3b5245" stroke-width="3" />
+    </svg>
+
+    <svg
+      id="02-petting-orn-sun"
+      class="02-petting-orn"
+      viewBox="0 0 220 220"
+      style="left: 878px; top: -34px; width: 220px; height: 220px"
+    >
+      <g stroke="#3b5245" stroke-width="3" fill="none">
+        <line x1="110" y1="38" x2="110" y2="14" />
+        <line x1="161" y1="59" x2="178" y2="42" />
+        <line x1="182" y1="110" x2="206" y2="110" />
+        <line x1="161" y1="161" x2="178" y2="178" />
+        <line x1="110" y1="182" x2="110" y2="206" />
+        <line x1="59" y1="161" x2="42" y2="178" />
+        <line x1="38" y1="110" x2="14" y2="110" />
+        <line x1="59" y1="59" x2="42" y2="42" />
+      </g>
+      <circle cx="110" cy="110" r="58" fill="#e3b43c" stroke="#3b5245" stroke-width="3" />
+      <path d="M86,104 Q93,96 100,104" fill="none" stroke="#3b5245" stroke-width="3" />
+      <path d="M120,104 Q127,96 134,104" fill="none" stroke="#3b5245" stroke-width="3" />
+      <path d="M96,122 Q110,134 124,122" fill="none" stroke="#3b5245" stroke-width="3" />
+      <circle cx="80" cy="120" r="7" fill="#f1ced7" />
+      <circle cx="140" cy="120" r="7" fill="#f1ced7" />
+    </svg>
+
+    <svg
+      id="02-petting-orn-star-a"
+      class="02-petting-orn"
+      viewBox="0 0 60 60"
+      style="left: 222px; top: 232px; width: 50px; height: 50px"
+    >
+      <path
+        d="M30,4 L36.47,21.1 L54.73,21.97 L40.46,33.4 L45.28,51.03 L30,41 L14.72,51.03 L19.54,33.4 L5.27,21.97 L23.53,21.1 Z"
+        fill="#e3b43c"
+        stroke="#3b5245"
+        stroke-width="3"
+      />
+    </svg>
+
+    <svg
+      id="02-petting-orn-daisy-a"
+      class="02-petting-orn"
+      viewBox="0 0 200 200"
+      style="left: -21px; top: 1427px; width: 170px; height: 170px"
+    >
+      <g fill="#ffffff" stroke="#3b5245" stroke-width="3">
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(0 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(45 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(90 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(135 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(180 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(225 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(270 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(315 100 100)" />
+      </g>
+      <circle cx="100" cy="100" r="26" fill="#e3b43c" stroke="#3b5245" stroke-width="3" />
+    </svg>
+
+    <svg
+      id="02-petting-orn-star-b"
+      class="02-petting-orn"
+      viewBox="0 0 60 60"
+      style="left: 834px; top: 1446px; width: 52px; height: 52px"
+    >
+      <path
+        d="M30,4 L36.47,21.1 L54.73,21.97 L40.46,33.4 L45.28,51.03 L30,41 L14.72,51.03 L19.54,33.4 L5.27,21.97 L23.53,21.1 Z"
+        fill="#e6a7b6"
+        stroke="#3b5245"
+        stroke-width="3"
+      />
+    </svg>
+
+    <svg
+      id="02-petting-orn-daisy-b"
+      class="02-petting-orn"
+      viewBox="0 0 200 200"
+      style="left: 914px; top: 1466px; width: 110px; height: 110px"
+    >
+      <g fill="#f1ced7" stroke="#3b5245" stroke-width="3">
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(0 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(45 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(90 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(135 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(180 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(225 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(270 100 100)" />
+        <ellipse cx="100" cy="52" rx="22" ry="38" transform="rotate(315 100 100)" />
+      </g>
+      <circle cx="100" cy="100" r="26" fill="#e3b43c" stroke="#3b5245" stroke-width="3" />
+    </svg>
+
+    <!-- the held surface: MacBook lid top, screen, camera strip, base lip -->
+    <div id="02-petting-lid"></div>
+    <div id="02-petting-screen"></div>
+    <svg id="02-petting-strip" viewBox="0 0 360 76">
+      <path
+        d="M0,0 H360 Q346,0 346,14 V44 Q346,76 314,76 H46 Q14,76 14,44 V14 Q14,0 0,0 Z"
+        fill="#3b5245"
+      />
+      <!-- ambient light sensor -->
+      <circle cx="54" cy="36" r="7" fill="#f2dda6" fill-opacity="0.55" />
+      <!-- camera -->
+      <circle
+        cx="180"
+        cy="36"
+        r="13"
+        fill="#3b5245"
+        stroke="#f1ede5"
+        stroke-opacity="0.45"
+        stroke-width="3"
+      />
+      <circle cx="184" cy="32" r="3.5" fill="#f1ede5" fill-opacity="0.7" />
+    </svg>
+    <div id="02-petting-base"><div id="02-petting-base-scoop"></div></div>
+
+    <!-- hw-box-label: "light sensor", drawn on beside the camera strip -->
+    <div
+      id="02-petting-sensor-box"
+      class="02-petting-hwbox"
+      style="left: 70px; top: 378px; width: 240px; height: 70px"
+    >
+      <div class="02-petting-hwbx-deform">
+        <div class="02-petting-hwbx-boil">
+          <svg viewBox="0 0 240 70"><path id="02-petting-sensor-box-path"></path></svg>
+          <div id="02-petting-sensor-box-label" class="02-petting-hwbx-label"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- the app's light-sensor meter, held in a white sticker card -->
+    <div id="02-petting-card">
+      <div id="02-petting-card-face">
+        <div id="02-petting-meter">
+          <img
+            id="02-petting-meter-ready"
+            src="assets/app-sensor-meter-ready.png"
+            alt="Light sensor meter at rest"
+          />
+          <img
+            id="02-petting-meter-past"
+            src="assets/app-sensor-meter-past.png"
+            alt="Light sensor meter past the paw mark"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Mochi: idle (0-2.4s) then petted (2.4s on), identical geometry.
+         Petted enters at media 0.4s: petted(t) == idle(t + 2.0), so at the
+         2.4s cut both clips show the same seated pose and the swap is invisible.
+         Scale 1.4 uniform (1600x960 -> 2240x1344); pet lands centered under the
+         camera strip, ears just below it; hand/hearts rise over the lid's top edge. -->
+    <video
+      id="02-petting-mochi-idle"
+      data-frame-video="approved"
+      src="assets/app-mochi-idle.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="0"
+      data-duration="2.4"
+      data-track-index="1"
+      data-frame-video-x="-566"
+      data-frame-video-y="-280"
+      data-frame-video-width="2240"
+      data-frame-video-height="1344"
+      data-frame-video-fit="contain"
+      style="position: absolute; left: -566px; top: -280px; width: 2240px; height: 1344px; object-fit: contain"
+    ></video>
+    <video
+      id="02-petting-mochi-petted"
+      data-frame-video="approved"
+      src="assets/app-mochi-petted.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="2.4"
+      data-duration="3.424"
+      data-media-start="0.4"
+      data-track-index="2"
+      data-frame-video-x="-566"
+      data-frame-video-y="-280"
+      data-frame-video-width="2240"
+      data-frame-video-height="1344"
+      data-frame-video-fit="contain"
+      style="position: absolute; left: -566px; top: -280px; width: 2240px; height: 1344px; object-fit: contain"
+    ></video>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+
+      var COMP_ID = "02-petting";
+      var DUR = 5.824;
+      // VO cues: "This is the Mac Pet." 0-1.9 · "To pet one, simply" 1.9-3.3 ·
+      // "cup a hand over the top of the screen." 3.3-5.0 · hold 5.0-5.824
+      var T_CARD = 1.95; // meter card rises in on "To pet one"
+      var T_LABEL = 2.3; // "light sensor" label draws on toward "simply"
+      var T_LAND = 3.34; // clip's hand lands on Mochi ("cup a hand") -> meter past the mark
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      var tl = gsap.timeline({ paused: true });
+
+      /* ---- hw-boil helpers (hw family runtime, kept local to this frame) ---- */
+      function hwOnUpdate(timeline, fn) {
+        if (!timeline.__hwRenders) {
+          timeline.__hwRenders = [];
+          timeline.eventCallback("onUpdate", function () {
+            for (var i = 0; i < timeline.__hwRenders.length; i++) timeline.__hwRenders[i]();
+          });
+        }
+        timeline.__hwRenders.push(fn);
+        fn();
+      }
+      function hwHash(n, seed) {
+        var x = Math.sin(n * 127.1 + (seed || 1) * 311.7) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1;
+      }
+      function hwBoil(timeline, els, opts) {
+        opts = opts || {};
+        var amp = opts.amp !== undefined ? opts.amp : 1.6;
+        var rot = opts.rot !== undefined ? opts.rot : 0.5;
+        var fps = opts.fps || 30;
+        var drop = opts.frameDrop || 3;
+        var seed = opts.seed || 1;
+        hwOnUpdate(timeline, function () {
+          var step = Math.floor((timeline.time() * fps) / drop);
+          for (var i = 0; i < els.length; i++) {
+            gsap.set(els[i], {
+              x: hwHash(step * 3 + i * 97, seed) * amp,
+              y: hwHash(step * 3 + 1 + i * 97, seed) * amp,
+              rotation: hwHash(step * 3 + 2 + i * 97, seed) * rot,
+            });
+          }
+        });
+      }
+      // boil control: authored poses over the family-locked frameDrop 3
+      function hwBoilPose(timeline, els, pose, opts) {
+        opts = opts || {};
+        var poses = { calm: { amp: 1.6, rot: 0.5 }, lively: { amp: 2.6, rot: 0.9 } };
+        if (pose === "off") return;
+        var p = poses[pose];
+        if (!p) {
+          console.error('hw: unknown boil pose "' + pose + '" - falling back to "calm"');
+          p = poses.calm;
+        }
+        hwBoil(timeline, els, { amp: p.amp, rot: p.rot, frameDrop: 3, seed: opts.seed || 1 });
+      }
+
+      /* ---- stroke matrix (this frame uses "soft"; plain kept as the fallback) ---- */
+      var hwStrokeTypes = { plain: {}, soft: { blur: 0.6 } };
+      function hwStrokeApply(pathEl, type) {
+        var cfg = hwStrokeTypes[type];
+        if (!cfg) {
+          console.error('hw: unsupported strokeType "' + type + '" - falling back to "plain"');
+          type = "plain";
+        }
+        if (type === "soft") pathEl.style.filter = "blur(" + hwStrokeTypes.soft.blur + "px)";
+        return { draw: pathEl, type: type };
+      }
+      function hwDrawOn(timeline, applied, at, dur) {
+        var p = applied.draw;
+        var len = p.getTotalLength();
+        p.setAttribute("stroke-dasharray", len + " " + len);
+        p.setAttribute("stroke-dashoffset", len);
+        gsap.set(p, { opacity: 0 }); // kill the round-cap start nub pre-draw
+        timeline.set(p, { opacity: 1 }, at);
+        timeline.fromTo(
+          p,
+          { strokeDashoffset: len },
+          { strokeDashoffset: 0, duration: dur, ease: "power2.inOut", immediateRender: false },
+          at,
+        );
+      }
+
+      /* ---- hw-box helpers ---- */
+      var CONFIG = {
+        entrance: "draw", // draw-on stroke + label fade
+        strokeType: "soft", // storyboard: hw-box-label, soft
+        labelPos: "inside", // label sits inside the box, beside the camera strip
+        boil: "calm",
+      };
+      function hwWobbleRect(w, h, r, seed, amp) {
+        amp = amp === undefined ? 3.5 : amp;
+        function wob(n) {
+          return hwHash(n, seed) * amp;
+        }
+        var d = "M " + (r + wob(1)) + " " + wob(2);
+        d += " L " + (w / 2 + wob(3)) + " " + wob(4);
+        d += " L " + (w - r + wob(5)) + " " + wob(6);
+        d += " Q " + (w + wob(7)) + " " + wob(8) + " " + (w + wob(9)) + " " + (r + wob(10));
+        d += " L " + (w + wob(11)) + " " + (h / 2 + wob(12));
+        d += " L " + (w + wob(13)) + " " + (h - r + wob(14));
+        d +=
+          " Q " + (w + wob(15)) + " " + (h + wob(16)) + " " + (w - r + wob(17)) + " " + (h + wob(18));
+        d += " L " + (w / 2 + wob(19)) + " " + (h + wob(20));
+        d += " L " + (r + wob(21)) + " " + (h + wob(22));
+        d += " Q " + wob(23) + " " + (h + wob(24)) + " " + wob(25) + " " + (h - r + wob(26));
+        d += " L " + wob(27) + " " + (h / 2 + wob(28));
+        d += " L " + wob(29) + " " + (r + wob(30));
+        d += " Q " + wob(31) + " " + wob(32) + " " + (r + wob(33)) + " " + wob(34);
+        return d;
+      }
+      function hwBoxBuild(el, opts) {
+        opts = opts || {};
+        var svg = el.querySelector("svg");
+        var vb = svg.getAttribute("viewBox").split(" ");
+        var W = parseFloat(vb[2]);
+        var H = parseFloat(vb[3]);
+        var path = svg.querySelector("path");
+        path.setAttribute("d", hwWobbleRect(W, H, Math.min(26, W * 0.1), opts.seed || 1));
+        el.__hwCfg = { seed: opts.seed || 1, boil: CONFIG.boil };
+        el.__hwApplied = hwStrokeApply(path, CONFIG.strokeType);
+        el.__hwLabel = el.querySelector('[class~="02-petting-hwbx-label"]');
+        el.__hwLabel.textContent = opts.label || "";
+      }
+      function hwBoxOn(timeline, el, at) {
+        hwDrawOn(timeline, el.__hwApplied, at, 0.75);
+        timeline.fromTo(
+          el.__hwLabel,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.4, ease: "power2.out" },
+          at + 0.55,
+        );
+        hwBoilPose(timeline, [el.querySelector('[class~="02-petting-hwbx-boil"]')], el.__hwCfg.boil, {
+          seed: el.__hwCfg.seed,
+        });
+      }
+
+      /* ---- Scene 1 (0-1.9): lid + Mochi hold; only the ornament boil breathes ---- */
+      hwBoil(
+        tl,
+        [
+          byId("02-petting-orn-cloud"),
+          byId("02-petting-orn-sun"),
+          byId("02-petting-orn-star-a"),
+          byId("02-petting-orn-daisy-a"),
+          byId("02-petting-orn-star-b"),
+          byId("02-petting-orn-daisy-b"),
+        ],
+        { amp: 1.6, rot: 0.5, frameDrop: 3, seed: 7 },
+      );
+
+      /* ---- Scene 2 (1.9-3.3): meter card rises in below the lid ---- */
+      var card = byId("02-petting-card");
+      tl.fromTo(card, { y: 120 }, { y: 0, duration: 0.7, ease: "back.out(1.3)" }, T_CARD);
+      tl.fromTo(card, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, T_CARD);
+
+      // "light sensor" label draws on beside the camera strip
+      var box = byId("02-petting-sensor-box");
+      hwBoxBuild(box, { seed: 3, label: "light sensor" });
+      hwBoxOn(tl, box, T_LABEL);
+
+      /* ---- Scene 3 (3.3-5.0): the hand lands (from the clip) and the meter
+         swaps state: discrete-text-sequence — whole-state replacement at a
+         threshold, reverse-searched each update, instant (no tween between). ---- */
+      var meterReady = byId("02-petting-meter-ready");
+      var meterPast = byId("02-petting-meter-past");
+      var METER_SEQUENCE = [
+        { t: 0, state: "ready" },
+        { t: T_LAND, state: "past" },
+      ];
+      function meterStateAt(time) {
+        for (var i = METER_SEQUENCE.length - 1; i >= 0; i--) {
+          if (time >= METER_SEQUENCE[i].t) return METER_SEQUENCE[i].state;
+        }
+        return METER_SEQUENCE[0].state;
+      }
+      var driver = { t: 0 };
+      function renderMeter() {
+        var s = meterStateAt(driver.t);
+        meterReady.style.visibility = s === "ready" ? "visible" : "hidden";
+        meterPast.style.visibility = s === "past" ? "visible" : "hidden";
+      }
+      tl.fromTo(
+        driver,
+        { t: 0 },
+        { t: DUR, duration: DUR, ease: "none", onUpdate: renderMeter },
+        0,
+      );
+      renderMeter();
+
+      // state pulse on completion: a small press-up on the card face as the meter crosses
+      var face = byId("02-petting-card-face");
+      tl.fromTo(face, { scale: 1 }, { scale: 1.035, duration: 0.12, ease: "power2.out" }, T_LAND);
+      tl.to(face, { scale: 1, duration: 0.45, ease: "back.out(2.2)" }, T_LAND + 0.12);
+
+      /* ---- Scene 4 (5.0-5.824): hold — hand strokes on in the clip, hearts
+         drift, meter stays past the mark, boil only. No exit. ---- */
+
+      window.__timelines[COMP_ID] = tl;
+    })();
+  </script>
+</template>

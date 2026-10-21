@@ -1,0 +1,386 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "Young Serif";
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+      src: url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2") format("woff2");
+      unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+        U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: "Young Serif";
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+      src: url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308,
+        U+329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      font-family: "Young Serif";
+      font-weight: 400;
+      color: #3b5245;
+    }
+
+    /* full-bleed cream paper ground (a clip layer, never on #root) */
+    [id="06-cta-ground"] {
+      position: absolute;
+      inset: 0;
+      background: #f1ede5;
+      z-index: 0;
+    }
+
+    /* ornament wreath — hand-drawn stickers, behind content, cropping past the edges */
+    [class~="06-cta-orn"] {
+      position: absolute;
+      z-index: 1;
+      overflow: visible;
+    }
+    [class~="06-cta-orn"] path,
+    [class~="06-cta-orn"] circle,
+    [class~="06-cta-orn"] line {
+      stroke: #3b5245;
+      stroke-width: 2.1px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* lockup: icon + wordmark (one settle) */
+    [id="06-cta-lockup"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      z-index: 2;
+      transform-origin: 825px 365px;
+    }
+    [id="06-cta-icon"] {
+      position: absolute;
+      left: 362px;
+      top: 216px;
+      width: 300px;
+      height: 300px;
+      display: block;
+    }
+    [id="06-cta-word"] {
+      position: absolute;
+      left: 680px;
+      top: 230px;
+      margin: 0;
+      font-size: 125px; /* display 6.5cqw */
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      color: #3b5245;
+    }
+
+    /* coral "Free" tag under the wordmark */
+    [id="06-cta-pill"] {
+      position: absolute;
+      left: 688px;
+      top: 400px;
+      z-index: 3;
+      padding: 10px 38px 14px;
+      border: 3px solid #3b5245;
+      border-radius: 50px;
+      background: #c4385a;
+      box-shadow: 4px 4px 0 #3b5245;
+      color: #ffffff;
+      font-size: 48px; /* 2.5cqw */
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      text-shadow: 3px 3px 0 #3b5245;
+      transform-origin: 50% 50%;
+    }
+
+    /* Mochi's cushion — the seat the real idle clip lands on */
+    [id="06-cta-cushion"] {
+      position: absolute;
+      left: 1266px;
+      top: 440px;
+      width: 260px;
+      height: 50px;
+      z-index: 2;
+      border: 3px solid #3b5245;
+      border-radius: 50%;
+      background: #f1ced7;
+      box-shadow: 4px 4px 0 #3b5245;
+      transform-origin: 50% 100%;
+    }
+
+    /* address chip — reveals left to right */
+    [id="06-cta-url"] {
+      position: absolute;
+      left: 0;
+      top: 576px;
+      width: 1920px;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+    }
+    [id="06-cta-url-chip"] {
+      padding: 18px 50px 24px;
+      border: 3px solid #3b5245;
+      border-radius: 50px;
+      background: #ffffff;
+      box-shadow: 6px 6px 0 #3b5245;
+      font-size: 54px; /* title 2.8cqw */
+      line-height: 1.15;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      color: #3b5245;
+    }
+
+    /* availability meta line */
+    [id="06-cta-meta"] {
+      position: absolute;
+      left: 0;
+      top: 730px;
+      width: 1920px;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 22px;
+      font-size: 32px; /* 1.67cqw */
+      line-height: 1.3;
+      white-space: nowrap;
+      color: #6b6b6b;
+    }
+    [id="06-cta-meta-dot"] {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #3b5245;
+      border-radius: 50%;
+      background: #e3b43c;
+      flex: none;
+    }
+
+    /* standalone-preview placement of the real idle clip; at assembly the approved
+       clip is hoisted to the host root using its data-frame-video-* geometry */
+    [id="06-cta-mochi"] {
+      position: absolute;
+      left: 891px;
+      top: -148px;
+      width: 1040px;
+      height: 624px;
+      object-fit: contain;
+      z-index: 5;
+    }
+  </style>
+
+  <div id="root" data-composition-id="06-cta" data-width="1920" data-height="1080">
+    <div
+      id="06-cta-ground"
+      class="clip"
+      data-start="0"
+      data-duration="2.901"
+      data-track-index="0"
+    ></div>
+
+    <!-- ornament: daisy, top-left, cropping past the corner -->
+    <svg
+      id="06-cta-orn-daisy"
+      class="06-cta-orn"
+      style="left: -70px; top: -64px; width: 260px; height: 260px"
+      viewBox="0 0 260 260"
+    >
+      <g transform="translate(130 130)">
+        <path d="M0 -26 C -20 -50 -18 -96 0 -110 C 18 -96 20 -50 0 -26 Z" fill="#ffffff" transform="rotate(0)" />
+        <path d="M0 -26 C -20 -50 -18 -96 0 -110 C 18 -96 20 -50 0 -26 Z" fill="#ffffff" transform="rotate(45)" />
+        <path d="M0 -26 C -20 -50 -18 -96 0 -110 C 18 -96 20 -50 0 -26 Z" fill="#ffffff" transform="rotate(90)" />
+        <path d="M0 -26 C -20 -50 -18 -96 0 -110 C 18 -96 20 -50 0 -26 Z" fill="#ffffff" transform="rotate(135)" />
+        <path d="M0 -26 C -20 -50 -18 -96 0 -110 C 18 -96 20 -50 0 -26 Z" fill="#ffffff" transform="rotate(180)" />
+        <path d="M0 -26 C -20 -50 -18 -96 0 -110 C 18 -96 20 -50 0 -26 Z" fill="#ffffff" transform="rotate(225)" />
+        <path d="M0 -26 C -20 -50 -18 -96 0 -110 C 18 -96 20 -50 0 -26 Z" fill="#ffffff" transform="rotate(270)" />
+        <path d="M0 -26 C -20 -50 -18 -96 0 -110 C 18 -96 20 -50 0 -26 Z" fill="#ffffff" transform="rotate(315)" />
+        <circle cx="0" cy="0" r="30" fill="#e3b43c" />
+      </g>
+    </svg>
+
+    <!-- ornament: star, top-right -->
+    <svg
+      id="06-cta-orn-star"
+      class="06-cta-orn"
+      style="left: 1736px; top: 36px; width: 170px; height: 170px"
+      viewBox="0 0 170 170"
+    >
+      <path
+        d="M85 12 C 92 40 98 56 106 62 C 116 68 136 68 158 70 C 140 84 126 94 122 104 C 118 116 126 136 132 158 C 112 146 96 136 85 136 C 74 136 58 146 38 158 C 44 136 52 116 48 104 C 44 94 30 84 12 70 C 34 68 54 68 64 62 C 72 56 78 40 85 12 Z"
+        fill="#e3b43c"
+        transform="rotate(12 85 85)"
+      />
+    </svg>
+
+    <!-- ornament: small sparkle near the top edge -->
+    <svg
+      id="06-cta-orn-spark"
+      class="06-cta-orn"
+      style="left: 1528px; top: 96px; width: 84px; height: 84px"
+      viewBox="0 0 84 84"
+    >
+      <path
+        d="M42 6 C 46 30 54 38 78 42 C 54 46 46 54 42 78 C 38 54 30 46 6 42 C 30 38 38 30 42 6 Z"
+        fill="#f1ced7"
+      />
+    </svg>
+
+    <!-- ornament: sun, left edge -->
+    <svg
+      id="06-cta-orn-sun"
+      class="06-cta-orn"
+      style="left: -96px; top: 560px; width: 240px; height: 240px"
+      viewBox="0 0 240 240"
+    >
+      <g transform="translate(120 120)">
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(0)" />
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(40)" />
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(80)" />
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(120)" />
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(160)" />
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(200)" />
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(240)" />
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(280)" />
+        <line x1="0" y1="-74" x2="0" y2="-104" transform="rotate(320)" />
+        <circle cx="0" cy="0" r="58" fill="#e9c362" />
+      </g>
+    </svg>
+
+    <!-- ornament: cloud, right edge -->
+    <svg
+      id="06-cta-orn-cloud"
+      class="06-cta-orn"
+      style="left: 1716px; top: 618px; width: 260px; height: 150px"
+      viewBox="0 0 260 150"
+    >
+      <path
+        d="M40 126 C 14 126 6 98 24 84 C 14 58 42 40 64 52 C 72 22 112 12 134 34 C 150 12 196 18 202 50 C 232 50 248 80 236 102 C 244 120 230 128 214 126 Z"
+        fill="#ffffff"
+      />
+    </svg>
+
+    <!-- lockup: the real app icon + the name -->
+    <div id="06-cta-lockup">
+      <img id="06-cta-icon" src="assets/icon-icon-1024x1024.png" alt="" />
+      <div id="06-cta-word">Mac Pets</div>
+    </div>
+
+    <div id="06-cta-cushion"></div>
+
+    <div id="06-cta-pill">Free</div>
+
+    <div id="06-cta-url">
+      <div id="06-cta-url-chip">macpets-site.vercel.app</div>
+    </div>
+
+    <div id="06-cta-meta">
+      <span>Apple silicon MacBooks</span>
+      <span id="06-cta-meta-dot"></span>
+      <span>macOS 14 or later</span>
+    </div>
+
+    <!-- Mochi, the real idle clip (breathing + blinking), seated on the cushion.
+         Source canvas 1600x960, Mochi at x 631-968 / y 531-931; shown at a uniform 0.65. -->
+    <video
+      id="06-cta-mochi"
+      class="clip"
+      data-frame-video="approved"
+      src="assets/app-mochi-idle.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="0.5"
+      data-duration="2.401"
+      data-track-index="3"
+      data-frame-video-x="891"
+      data-frame-video-y="-148"
+      data-frame-video-width="1040"
+      data-frame-video-height="624"
+      data-frame-video-fit="contain"
+    ></video>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      var byId = function (id) {
+        return document.getElementById(id);
+      };
+      var lockup = byId("06-cta-lockup");
+      var cushion = byId("06-cta-cushion");
+      var pill = byId("06-cta-pill");
+      var urlChip = byId("06-cta-url-chip");
+      var meta = byId("06-cta-meta");
+
+      var tl = gsap.timeline({ paused: true });
+
+      // Scene 1 (0.0–0.7s, "Mac Pets."): the lockup settles — one gentle fade + scale settle
+      // (scale-swap incoming half: EXIT_SCALE -> 1.0 with a soft back.out).
+      tl.fromTo(
+        lockup,
+        { scale: 0.86 },
+        { scale: 1, duration: 0.6, ease: "back.out(1.4)" },
+        0,
+      );
+      tl.fromTo(lockup, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power1.out" }, 0);
+      // the cushion arrives with the lockup, so Mochi's clip (t=0.5) lands on a seat
+      tl.fromTo(
+        cushion,
+        { scale: 0.6, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.36, ease: "back.out(1.6)" },
+        0.1,
+      );
+      // Mochi lands at 0.5s — the cushion gives under the weight, then recovers
+      tl.fromTo(
+        cushion,
+        { scaleX: 1, scaleY: 1 },
+        { scaleX: 1.06, scaleY: 0.84, duration: 0.08, ease: "power2.out", immediateRender: false },
+        0.5,
+      );
+      tl.fromTo(
+        cushion,
+        { scaleX: 1.06, scaleY: 0.84 },
+        { scaleX: 1, scaleY: 1, duration: 0.3, ease: "back.out(2)", immediateRender: false },
+        0.58,
+      );
+
+      // Scene 2 (0.7–1.4s, "free,"): the coral "Free" tag lands under the wordmark
+      tl.fromTo(
+        pill,
+        { y: -28, scale: 0.7, rotation: -9 },
+        { y: 0, scale: 1, rotation: -3, duration: 0.42, ease: "back.out(1.7)" },
+        0.7,
+      );
+      tl.fromTo(pill, { opacity: 0 }, { opacity: 1, duration: 0.18, ease: "power1.out" }, 0.7);
+
+      // Scene 3 (1.4–2.9s, "for your MacBook."): the address reveals left to right…
+      tl.fromTo(
+        urlChip,
+        { clipPath: "inset(-14px 101% -14px -14px)" },
+        { clipPath: "inset(-14px -3% -14px -14px)", duration: 0.55, ease: "power2.inOut" },
+        1.16,
+      );
+      // …then the small availability line, on "MacBook"; hold still to the last frame
+      tl.fromTo(
+        meta,
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" },
+        1.9,
+      );
+
+      window.__timelines["06-cta"] = tl;
+    })();
+  </script>
+</template>

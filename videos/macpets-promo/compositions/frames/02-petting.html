@@ -1,0 +1,742 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face {
+      font-family: "Young Serif";
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+      src: url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2") format("woff2");
+      unicode-range: U+100-2BA, U+2BD-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-2FF, U+304, U+308, U+329,
+        U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113,
+        U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: "Young Serif";
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+      src: url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+304, U+308,
+        U+329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      font-family: "Young Serif", serif;
+    }
+    [data-composition-id="02-petting"] *,
+    [data-composition-id="02-petting"] *::before,
+    [data-composition-id="02-petting"] *::after {
+      box-sizing: border-box;
+    }
+
+    /* ---- ground: cream paper + ornament wreath + the illustrated MacBook lid ---- */
+    [id="02-petting-ground"] {
+      position: absolute;
+      inset: 0;
+      background: #f1ede5;
+      container-type: size;
+      overflow: hidden;
+      z-index: 0;
+    }
+    [data-composition-id="02-petting"] .orn {
+      position: absolute;
+      pointer-events: none;
+    }
+    [data-composition-id="02-petting"] .orn svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    [id="02-petting-orn-daisy-a"] { left: -22px; top: -32px; width: 170px; height: 170px; }
+    [id="02-petting-orn-sun"] { left: 1768px; top: -46px; width: 190px; height: 190px; }
+    [id="02-petting-orn-star"] { left: 52px; top: 428px; width: 94px; height: 94px; }
+    [id="02-petting-orn-daisy-b"] { left: -30px; top: 738px; width: 140px; height: 140px; }
+    [id="02-petting-orn-cloud"] { left: 1752px; top: 690px; width: 210px; height: 115px; }
+    [id="02-petting-orn-spark"] { left: 1798px; top: 238px; width: 62px; height: 62px; }
+
+    /* Lid held close: top edge in frame, body crops off the bottom (device surface,
+       not content — every content element stays above y 900). */
+    [id="02-petting-lid"] {
+      position: absolute;
+      left: 190px;
+      top: 132px;
+      width: 1540px;
+      height: 1100px;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 44px;
+      box-shadow: 8px 8px 0 #3b5245;
+    }
+    [id="02-petting-screen"] {
+      position: absolute;
+      left: 220px;
+      top: 162px;
+      width: 1480px;
+      height: 1060px;
+      background: #f2dda6;
+      border: 3px solid #3b5245;
+      border-radius: 24px;
+    }
+    /* dark camera strip hanging from the screen's top edge, centered on x 960;
+       lens left of centre, sensor dot right of centre (under the stroking hand) */
+    [id="02-petting-strip"] {
+      position: absolute;
+      left: 835px;
+      top: 162px;
+      width: 250px;
+      height: 64px;
+      background: #3b5245;
+      border-radius: 0 0 28px 28px;
+    }
+    [id="02-petting-lens"] {
+      position: absolute;
+      left: 936px;
+      top: 184px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #3b5245;
+      border: 3px solid #6b6b6b;
+    }
+    [id="02-petting-glint"] {
+      position: absolute;
+      left: 941px;
+      top: 189px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #f1ede5;
+    }
+    [id="02-petting-sensor"] {
+      position: absolute;
+      left: 979px;
+      top: 189px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #6b6b6b;
+    }
+
+    /* ---- overlay: annotation + readout card (above the lid) ---- */
+    [id="02-petting-overlay"] {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    /* small butter marker ring that singles out the sensor dot */
+    [id="02-petting-ring"] {
+      position: absolute;
+      left: 970px;
+      top: 180px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 3px solid #e3b43c;
+    }
+
+    /* hw-box-label (registry component, ported): position wrapper > deform > boil > svg + label */
+    [data-composition-id="02-petting"] .hw-box {
+      position: absolute;
+      pointer-events: none;
+    }
+    [data-composition-id="02-petting"] .hw-box .hw-bx-deform,
+    [data-composition-id="02-petting"] .hw-box .hw-bx-boil {
+      position: absolute;
+      inset: 0;
+    }
+    [data-composition-id="02-petting"] .hw-box svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    [data-composition-id="02-petting"] .hw-box path:not([stroke]) {
+      fill: none;
+      stroke: var(--hw-box-ink, #3b5245);
+      stroke-width: var(--hw-box-w, 6);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    [data-composition-id="02-petting"] .hw-box .hw-bx-label {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      text-align: center;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-size: 32px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      color: var(--hw-box-ink, #3b5245);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    [id="02-petting-label"] {
+      left: 470px;
+      top: 176px;
+      width: 270px;
+      height: 58px;
+      --hw-box-ink: #3b5245;
+      --hw-box-w: 5;
+    }
+
+    /* readout card: white sticker card holding the app's real light-sensor meter */
+    [id="02-petting-card"] {
+      position: absolute;
+      left: 1240px;
+      top: 438px;
+      width: 628px;
+      padding: 26px 20px;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 20px;
+      box-shadow: 6px 6px 0 #3b5245;
+    }
+    /* crop window: trims only the empty margins of the 800x156 app image (uniform scale 0.8025) */
+    [id="02-petting-meter"] {
+      position: relative;
+      width: 582px;
+      height: 66px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #faf3eb;
+    }
+    [id="02-petting-meter"] img {
+      position: absolute;
+      left: -20px;
+      top: -50px;
+      width: 642px;
+      height: 125.2px;
+      display: block;
+    }
+    [id="02-petting-meter-past"] {
+      opacity: 0;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="02-petting"
+    data-start="0"
+    data-duration="5.824"
+    data-width="1920"
+    data-height="1080"
+  >
+    <!-- Ground: cream paper, ornament wreath, the illustrated MacBook lid (static camera) -->
+    <div
+      id="02-petting-ground"
+      class="clip"
+      data-start="0"
+      data-duration="5.824"
+      data-track-index="0"
+    >
+      <div class="orn" id="02-petting-orn-daisy-a">
+        <svg viewBox="-80 -80 160 160">
+          <g fill="#FFFFFF" stroke="#3B5245" stroke-width="3" stroke-linejoin="round">
+            <ellipse cx="0" cy="-44" rx="17" ry="30" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(45)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(90)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(135)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(180)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(225)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(270)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(315)" />
+          </g>
+          <circle cx="0" cy="0" r="23" fill="#E3B43C" stroke="#3B5245" stroke-width="3" />
+        </svg>
+      </div>
+      <div class="orn" id="02-petting-orn-sun">
+        <svg viewBox="-95 -95 190 190">
+          <g stroke="#3B5245" stroke-width="5" stroke-linecap="round">
+            <line x1="0" y1="-58" x2="0" y2="-82" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(36)" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(72)" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(108)" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(144)" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(180)" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(216)" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(252)" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(288)" />
+            <line x1="0" y1="-58" x2="0" y2="-82" transform="rotate(324)" />
+          </g>
+          <circle cx="0" cy="0" r="44" fill="#E3B43C" stroke="#3B5245" stroke-width="3" />
+          <ellipse cx="-25" cy="9" rx="7" ry="4.5" fill="#F1CED7" />
+          <ellipse cx="25" cy="9" rx="7" ry="4.5" fill="#F1CED7" />
+          <circle cx="-14" cy="-6" r="4.5" fill="#3B5245" />
+          <circle cx="14" cy="-6" r="4.5" fill="#3B5245" />
+          <path
+            d="M -11 9 Q 0 20 11 9"
+            fill="none"
+            stroke="#3B5245"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+      <div class="orn" id="02-petting-orn-star">
+        <svg viewBox="-50 -50 100 100">
+          <path
+            d="M0,-44 L11.17,-15.37 L41.85,-13.6 L18.07,5.87 L25.86,35.6 L0,19 L-25.86,35.6 L-18.07,5.87 L-41.85,-13.6 L-11.17,-15.37 Z"
+            fill="#E9C362"
+            stroke="#3B5245"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+      <div class="orn" id="02-petting-orn-daisy-b">
+        <svg viewBox="-80 -80 160 160">
+          <g fill="#F1CED7" stroke="#3B5245" stroke-width="3" stroke-linejoin="round">
+            <ellipse cx="0" cy="-44" rx="17" ry="30" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(45)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(90)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(135)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(180)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(225)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(270)" />
+            <ellipse cx="0" cy="-44" rx="17" ry="30" transform="rotate(315)" />
+          </g>
+          <circle cx="0" cy="0" r="23" fill="#E3B43C" stroke="#3B5245" stroke-width="3" />
+        </svg>
+      </div>
+      <div class="orn" id="02-petting-orn-cloud">
+        <svg viewBox="0 0 220 120">
+          <path
+            d="M 44 104 C 18 104 10 78 30 66 C 22 40 52 26 72 38 C 82 12 124 8 138 34 C 156 20 186 30 184 56 C 208 58 214 96 188 104 Z"
+            fill="#FFFFFF"
+            stroke="#3B5245"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+      <div class="orn" id="02-petting-orn-spark">
+        <svg viewBox="-34 -34 68 68">
+          <path
+            d="M0 -30 C 3 -6 6 -3 30 0 C 6 3 3 6 0 30 C -3 6 -6 3 -30 0 C -6 -3 -3 -6 0 -30 Z"
+            fill="#E6A7B6"
+            stroke="#3B5245"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+
+      <div id="02-petting-lid"></div>
+      <div id="02-petting-screen"></div>
+      <div id="02-petting-strip"></div>
+      <div id="02-petting-sensor"></div>
+      <div id="02-petting-lens"></div>
+      <div id="02-petting-glint"></div>
+    </div>
+
+    <!-- Overlay: "light sensor" annotation + the app's real meter readout card -->
+    <div
+      id="02-petting-overlay"
+      class="clip"
+      data-start="0"
+      data-duration="5.824"
+      data-track-index="1"
+    >
+      <div id="02-petting-ring"></div>
+
+      <div class="hw-box" id="02-petting-label">
+        <div class="hw-bx-deform">
+          <div class="hw-bx-boil">
+            <svg viewBox="0 0 270 58"><path></path></svg>
+            <div class="hw-bx-label"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="02-petting-card">
+        <div id="02-petting-meter">
+          <img id="02-petting-meter-ready" src="assets/app-sensor-meter-ready.png" alt="" />
+          <img id="02-petting-meter-past" src="assets/app-sensor-meter-past.png" alt="" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Approved real app clips (transparent VP9). Hoisted to the host root by
+         assemble-index; geometry is host px. Both clips share the IDENTICAL box:
+         uniform scale 1.125 (1600x960 -> 1800x1080), Mochi's head centre (clip x 775)
+         on x 960 under the camera strip, ears resting at y 288, feet at y ~749.
+         Swap at 2.4s: petted starts at media 0.4 so its frame matches idle@2.4 exactly
+         (petted(t) == idle(t+2.0) through the shared hop; verified pixel-diff ~0),
+         and its hand then enters at 3.08s and lands at ~3.35s on "cup". -->
+    <video
+      data-frame-video="approved"
+      id="02-petting-mochi-idle"
+      src="assets/app-mochi-idle.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="0"
+      data-duration="2.4"
+      data-track-index="2"
+      data-frame-video-x="88"
+      data-frame-video-y="-306"
+      data-frame-video-width="1800"
+      data-frame-video-height="1080"
+      data-frame-video-fit="contain"
+    ></video>
+    <video
+      data-frame-video="approved"
+      id="02-petting-mochi-petted"
+      src="assets/app-mochi-petted.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-media-start="0.4"
+      data-start="2.4"
+      data-duration="3.424"
+      data-track-index="2"
+      data-frame-video-x="88"
+      data-frame-video-y="-306"
+      data-frame-video-width="1800"
+      data-frame-video-height="1080"
+      data-frame-video-fit="contain"
+    ></video>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      var FRAME_ID = "02-petting";
+      var DUR = 5.824;
+      var byId = function (id) {
+        return document.getElementById(id);
+      };
+
+      /* ======================================================================
+         hw-box-label runtime — ported from compositions/components/hw-box-label.html
+         (kept local to this frame so sibling frames' copies cannot collide).
+         ====================================================================== */
+      var CONFIG = {
+        entrance: "draw", // variant: "draw" (the shipped stroke draw-on + label fade)
+        strokeType: "soft", // variant: "plain" | "soft" | "sharp" | "spray"
+        labelPos: "inside", // variant: "above" | "inside"
+        boil: "calm", // variant: "off" | "calm" | "lively"
+      };
+
+      function hwOnUpdate(tl, fn) {
+        if (!tl.__hwRenders) {
+          tl.__hwRenders = [];
+          tl.eventCallback("onUpdate", function () {
+            for (var i = 0; i < tl.__hwRenders.length; i++) tl.__hwRenders[i]();
+          });
+        }
+        tl.__hwRenders.push(fn);
+        fn();
+      }
+      function hwHash(n, seed) {
+        var x = Math.sin(n * 127.1 + (seed || 1) * 311.7) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1;
+      }
+      function hwBoil(tl, target, opts) {
+        opts = opts || {};
+        var amp = opts.amp !== undefined ? opts.amp : 1.6;
+        var rot = opts.rot !== undefined ? opts.rot : 0.5;
+        var fps = opts.fps || 30;
+        var drop = opts.frameDrop || 3;
+        var seed = opts.seed || 1;
+        var els = gsap.utils.toArray(target);
+        hwOnUpdate(tl, function () {
+          var step = Math.floor((tl.time() * fps) / drop);
+          for (var i = 0; i < els.length; i++) {
+            gsap.set(els[i], {
+              x: hwHash(step * 3 + i * 97, seed) * amp,
+              y: hwHash(step * 3 + 1 + i * 97, seed) * amp,
+              rotation: (opts.baseRot || 0) + hwHash(step * 3 + 2 + i * 97, seed) * rot,
+            });
+          }
+        });
+      }
+      function hwBoilPose(tl, target, pose, opts) {
+        opts = opts || {};
+        var poses = { calm: { amp: 1.6, rot: 0.5 }, lively: { amp: 2.6, rot: 0.9 } };
+        if (pose === "off") return;
+        var p = poses[pose];
+        if (!p) {
+          console.error('hw: unknown boil pose "' + pose + '" — falling back to "calm"');
+          p = poses.calm;
+        }
+        hwBoil(tl, target, { amp: p.amp, rot: p.rot, frameDrop: 3, seed: opts.seed || 1 });
+      }
+
+      var hwStrokeTypes = {
+        plain: {},
+        soft: { blur: 0.6 },
+        sharp: { dash: [3.0, 1.55] },
+        spray: { coreOpacity: 0.5, coreBlur: 0.4, density: 0.16, scatter: 2.6, rMin: 1.1, rMax: 2.6 },
+      };
+      function hwStrokeApply(pathEl, type, opts) {
+        opts = opts || {};
+        var cfg = hwStrokeTypes[type];
+        if (!cfg) {
+          console.error('hw: unknown strokeType "' + type + '" — falling back to "plain"');
+          type = "plain";
+          cfg = hwStrokeTypes.plain;
+        }
+        var svg = pathEl.ownerSVGElement;
+        var ns = "http://www.w3.org/2000/svg";
+        var w = parseFloat(getComputedStyle(pathEl).strokeWidth) || 6;
+        if (type === "plain") return { draw: pathEl, group: null, type: type };
+        if (type === "soft") {
+          pathEl.style.filter = "blur(" + cfg.blur + "px)";
+          return { draw: pathEl, group: null, type: type };
+        }
+        var id = opts.id || "hwsm-" + Math.abs(Math.round(hwHash((opts.seed || 1) * 13.7, 5) * 1e6));
+        var defs = svg.querySelector("defs");
+        if (!defs) {
+          defs = document.createElementNS(ns, "defs");
+          svg.insertBefore(defs, svg.firstChild);
+        }
+        var mask = document.createElementNS(ns, "mask");
+        mask.setAttribute("id", id);
+        mask.setAttribute("maskUnits", "userSpaceOnUse");
+        var clone = document.createElementNS(ns, "path");
+        clone.setAttribute("d", pathEl.getAttribute("d"));
+        clone.setAttribute("fill", "none");
+        clone.setAttribute("stroke", "#fff");
+        clone.setAttribute("stroke-width", w * (type === "spray" ? 2 + (cfg.scatter * 2) / w : 1.7));
+        clone.setAttribute("stroke-linecap", "round");
+        clone.setAttribute("stroke-linejoin", "round");
+        mask.appendChild(clone);
+        defs.appendChild(mask);
+        var group = document.createElementNS(ns, "g");
+        group.setAttribute("mask", "url(#" + id + ")");
+        pathEl.parentNode.insertBefore(group, pathEl);
+        group.appendChild(pathEl);
+        if (type === "sharp") {
+          pathEl.setAttribute(
+            "stroke-dasharray",
+            (cfg.dash[0] * w).toFixed(1) + " " + (cfg.dash[1] * w).toFixed(1),
+          );
+        } else {
+          pathEl.setAttribute("stroke-opacity", cfg.coreOpacity);
+          pathEl.style.filter = "blur(" + cfg.coreBlur + "px)";
+          var len = pathEl.getTotalLength();
+          var n = Math.round(len * cfg.density * (opts.densityScale || 1));
+          var seed = opts.seed || 1;
+          var dots = document.createElementNS(ns, "g");
+          for (var i = 0; i < n; i++) {
+            var t = Math.min(1, Math.max(0, (i + 0.5) / n + (hwHash(i * 7, seed) * 0.35) / n));
+            var pt = pathEl.getPointAtLength(t * len);
+            var pt2 = pathEl.getPointAtLength(Math.min(len, t * len + 0.5));
+            var tx = pt2.x - pt.x,
+              ty = pt2.y - pt.y;
+            var tl2 = Math.hypot(tx, ty) || 1;
+            var nx = -ty / tl2,
+              nyv = tx / tl2;
+            var off = hwHash(i * 7 + 1, seed) * (cfg.scatter + w * 0.55);
+            var r = cfg.rMin + Math.abs(hwHash(i * 7 + 2, seed)) * (cfg.rMax - cfg.rMin);
+            var c = document.createElementNS(ns, "circle");
+            c.setAttribute("cx", (pt.x + nx * off).toFixed(1));
+            c.setAttribute("cy", (pt.y + nyv * off).toFixed(1));
+            c.setAttribute("r", r.toFixed(2));
+            c.setAttribute("fill", getComputedStyle(pathEl).stroke);
+            dots.appendChild(c);
+          }
+          group.appendChild(dots);
+        }
+        return { draw: clone, group: group, type: type };
+      }
+      function hwDrawOn(tl, applied, at, dur, opts) {
+        opts = opts || {};
+        var p = applied.draw;
+        var len = p.getTotalLength();
+        p.setAttribute("stroke-dasharray", len + " " + len);
+        p.setAttribute("stroke-dashoffset", len);
+        gsap.set(p, { opacity: 0 }); // kill the round-cap start nub pre-draw
+        tl.set(p, { opacity: 1 }, at);
+        tl.to(
+          p,
+          {
+            strokeDashoffset: 0,
+            duration: dur === undefined ? 0.7 : dur,
+            ease: opts.ease || "power2.inOut",
+          },
+          at,
+        );
+      }
+      function hwWobbleRect(w, h, r, seed, amp) {
+        amp = amp === undefined ? 3.5 : amp;
+        function wob(n) {
+          return hwHash(n, seed) * amp;
+        }
+        var d = "M " + (r + wob(1)) + " " + wob(2);
+        d += " L " + (w / 2 + wob(3)) + " " + wob(4);
+        d += " L " + (w - r + wob(5)) + " " + wob(6);
+        d += " Q " + (w + wob(7)) + " " + wob(8) + " " + (w + wob(9)) + " " + (r + wob(10));
+        d += " L " + (w + wob(11)) + " " + (h / 2 + wob(12));
+        d += " L " + (w + wob(13)) + " " + (h - r + wob(14));
+        d += " Q " + (w + wob(15)) + " " + (h + wob(16)) + " " + (w - r + wob(17)) + " " + (h + wob(18));
+        d += " L " + (w / 2 + wob(19)) + " " + (h + wob(20));
+        d += " L " + (r + wob(21)) + " " + (h + wob(22));
+        d += " Q " + wob(23) + " " + (h + wob(24)) + " " + wob(25) + " " + (h - r + wob(26));
+        d += " L " + wob(27) + " " + (h / 2 + wob(28));
+        d += " L " + wob(29) + " " + (r + wob(30));
+        d += " Q " + wob(31) + " " + wob(32) + " " + (r + wob(33)) + " " + wob(34);
+        return d;
+      }
+      function hwBxPick(name, val, values, dflt) {
+        if (values.indexOf(val) !== -1) return val;
+        console.error("hw: unknown " + name + ' "' + val + '" — falling back to "' + dflt + '"');
+        return dflt;
+      }
+      function hwBoxBuild(target, opts) {
+        opts = opts || {};
+        var el = document.querySelector(target);
+        var svg = el.querySelector("svg");
+        var vb = svg.getAttribute("viewBox").split(" ");
+        var W = parseFloat(vb[2]),
+          H = parseFloat(vb[3]);
+        var path = el.querySelector("path");
+        path.setAttribute("d", hwWobbleRect(W, H, Math.min(26, W * 0.1), opts.seed || 1));
+        var cfg = {
+          seed: opts.seed || 1,
+          // this port ships the "draw" entrance only (the drop/squash runtime is not bundled)
+          entrance: hwBxPick("entrance", opts.entrance !== undefined ? opts.entrance : CONFIG.entrance, ["draw"], "draw"),
+          labelPos: hwBxPick(
+            "labelPos",
+            opts.labelPos !== undefined ? opts.labelPos : CONFIG.labelPos,
+            ["above", "inside"],
+            "above",
+          ),
+          strokeType: opts.strokeType !== undefined ? opts.strokeType : CONFIG.strokeType,
+          boil: opts.boil !== undefined ? opts.boil : CONFIG.boil,
+        };
+        el.__hwCfg = cfg;
+        el.__hwApplied = hwStrokeApply(path, cfg.strokeType, {
+          seed: cfg.seed,
+          id: "hw-bx-m-" + target.replace(/[^a-zA-Z0-9_-]/g, ""),
+        });
+        var label = el.querySelector(".hw-bx-label");
+        label.textContent = opts.label || "";
+        if (cfg.labelPos === "above") {
+          label.style.top = "-64px";
+        } else {
+          label.style.top = "50%";
+          label.style.transform = "translateY(-50%)";
+        }
+      }
+      function hwBoxOn(tl, target, at) {
+        var el = document.querySelector(target);
+        var cfg = el.__hwCfg;
+        var label = el.querySelector(".hw-bx-label");
+        hwDrawOn(tl, el.__hwApplied, at, 0.75);
+        tl.to(label, { opacity: 1, duration: 0.4, ease: "power2.out" }, at + 0.55);
+        hwBoilPose(tl, target + " .hw-bx-boil", cfg.boil, { seed: cfg.seed });
+      }
+
+      /* ======================================================================
+         Frame 02-petting — one paused timeline, static camera (device-surface
+         showcase, stepwise-flow adapt: the core loop completes inside one held
+         surface via element-level state swaps).
+
+         VO: "This is the Mac Pet." 0.03–1.92 · "To pet one," 1.95–2.88 ·
+             "simply" 3.09 · "cup" 3.41 · "a hand" 3.64–4.15 · "over the top of the screen." 4.23–5.92
+         Scene 1 0.0–1.9  lid held close, Mochi (idle clip) under the camera strip; nothing enters
+         Scene 2 1.9–3.3  readout card rises in (right third) → "light sensor" label draws on
+                          beside the strip → butter ring marks the sensor dot
+         Scene 3 3.3–5.0  clip's hand lands on Mochi (~3.35); meter state swaps ready → past
+                          (discrete sequence) with a completion pulse; hearts/+1 from the clip
+         Scene 4 5.0–5.82 hold — meter stays past the mark, boil only
+         ====================================================================== */
+      var tl = gsap.timeline({ paused: true });
+
+      // --- ornament wreath: calm hand-drawn boil for the whole shot (static rotation in baseRot)
+      var ORNAMENTS = [
+        ["02-petting-orn-daisy-a", 11, 10],
+        ["02-petting-orn-sun", 23, 0],
+        ["02-petting-orn-star", 37, -12],
+        ["02-petting-orn-daisy-b", 41, -8],
+        ["02-petting-orn-cloud", 53, 0],
+        ["02-petting-orn-spark", 67, 14],
+      ];
+      for (var oi = 0; oi < ORNAMENTS.length; oi++) {
+        hwBoil(tl, [byId(ORNAMENTS[oi][0])], {
+          amp: 1.6,
+          rot: 0.5,
+          frameDrop: 3,
+          seed: ORNAMENTS[oi][1],
+          baseRot: ORNAMENTS[oi][2],
+        });
+      }
+
+      // --- Scene 2 (1.9–3.3): the readout card rises in on the right third ("To pet one")
+      var card = byId("02-petting-card");
+      tl.fromTo(
+        card,
+        { y: 90, rotation: 3 },
+        { y: 0, rotation: 0, duration: 0.75, ease: "back.out(1.3)" },
+        1.98,
+      );
+      tl.fromTo(card, { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power1.out" }, 1.98);
+
+      // hand-drawn "light sensor" label draws on beside the camera strip ("pet one")
+      var LABEL = '[id="02-petting-label"]';
+      hwBoxBuild(LABEL, { seed: 4, label: "light sensor" });
+      hwBoxOn(tl, LABEL, 2.3);
+
+      // butter marker ring pops around the sensor dot as the label lands
+      tl.fromTo(
+        byId("02-petting-ring"),
+        { scale: 0, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(2.2)" },
+        2.55,
+      );
+
+      // --- Scene 3 (3.3–5.0): meter state swap — discrete-text-sequence mechanics.
+      // Sparse { t, state } schedule, reverse-searched every update, INSTANT swaps.
+      // Shape: the descending hand's shadow tips the reading past the mark, it flickers
+      // back once as the palm settles, then holds past the paw mark from the landing on.
+      var METER_SEQUENCE = [
+        { t: 0.0, state: "ready" },
+        { t: 3.22, state: "past" },
+        { t: 3.31, state: "ready" },
+        { t: 3.4, state: "past" },
+      ];
+      function meterStateAt(time) {
+        for (var i = METER_SEQUENCE.length - 1; i >= 0; i--) {
+          if (time >= METER_SEQUENCE[i].t) return METER_SEQUENCE[i].state;
+        }
+        return "ready";
+      }
+      var meterReady = byId("02-petting-meter-ready");
+      var meterPast = byId("02-petting-meter-past");
+      var driver = { t: 0 };
+      tl.to(
+        driver,
+        {
+          t: DUR,
+          duration: DUR,
+          ease: "none",
+          onUpdate: function () {
+            var s = meterStateAt(driver.t);
+            meterReady.style.opacity = s === "ready" ? "1" : "0";
+            meterPast.style.opacity = s === "past" ? "1" : "0";
+          },
+        },
+        0,
+      );
+
+      // state pulse on completion (explicit up + down tweens): the card acknowledges the reading
+      tl.to(card, { scale: 1.05, duration: 0.14, ease: "power2.out" }, 3.4);
+      tl.to(card, { scale: 1, duration: 0.32, ease: "power2.inOut" }, 3.54);
+
+      // --- Scene 4 (5.0–5.82): deliberate hold — the clip strokes on, boil keeps the ink alive.
+
+      window.__timelines[FRAME_ID] = tl;
+    })();
+  </script>
+</template>

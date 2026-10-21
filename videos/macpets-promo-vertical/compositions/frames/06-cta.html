@@ -1,0 +1,399 @@
+<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:"Young Serif";font-style:normal;font-weight:400;font-display:block;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:"Young Serif";font-style:normal;font-weight:400;font-display:block;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    /* Frame root: styled by #root only (never a class on the composition element). */
+    #root {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-synthesis: none;
+      color: #3b5245;
+    }
+
+    /* Full-bleed cream paper ground — its own clip layer, never painted on #root. */
+    [id="06-cta-ground"] {
+      position: absolute;
+      inset: 0;
+      background: #f1ede5;
+      overflow: hidden;
+      container-type: size;
+    }
+
+    /* Content stage — the lockup. Frame-relative type in cqw (1080-wide container). */
+    [id="06-cta-stage"] {
+      position: absolute;
+      inset: 0;
+      container-type: size;
+    }
+
+    /* App icon — the real 1024px PNG, uniform scale. Squircle body = 824/1024 of the box,
+       so this 540px box shows a 434.5px squircle at x 166.7–601.3, y 319.7–754.3. */
+    [id="06-cta-icon"] {
+      position: absolute;
+      left: 114px;
+      top: 267px;
+      width: 540px;
+      height: 540px;
+      display: block;
+    }
+
+    /* "Mac Pets" — display ramp, flat charcoal on cream. */
+    [id="06-cta-word"] {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 790px;
+      text-align: center;
+      font-size: 14.8cqw;
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    [id="06-cta-free-row"],
+    [id="06-cta-url-row"],
+    [id="06-cta-meta-row"] {
+      position: absolute;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+    }
+    [id="06-cta-free-row"] { top: 1010px; }
+    [id="06-cta-url-row"] { top: 1160px; }
+    [id="06-cta-meta-row"] { top: 1316px; }
+
+    /* "Free" — coral marker pill (badge-pill shape, coral as a small high-attention marker). */
+    [id="06-cta-free"] {
+      display: block;
+      padding: 0.9cqw 4.4cqw 1.2cqw;
+      background: #c4385a;
+      color: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 50px;
+      box-shadow: 4px 4px 0 #3b5245;
+      font-size: 5.6cqw;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      text-shadow: 3px 3px 0 #3b5245;
+    }
+
+    /* Address sticker — white pill, 3px charcoal, 6px hard offset. */
+    [id="06-cta-url"] {
+      display: block;
+      padding: 1.6cqw 4cqw 1.9cqw;
+      background: #ffffff;
+      border: 3px solid #3b5245;
+      border-radius: 50px;
+      box-shadow: 6px 6px 0 #3b5245;
+      font-size: 5cqw;
+      line-height: 1.1;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    /* Requirements line — body ramp. */
+    [id="06-cta-meta"] {
+      display: flex;
+      align-items: center;
+      font-size: 3.2cqw;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    [id="06-cta-meta-dot"] {
+      display: block;
+      flex: none;
+      width: 16px;
+      height: 16px;
+      margin: 0 1.7cqw;
+      border-radius: 50%;
+      background: #e3b43c;
+      border: 2px solid #3b5245;
+    }
+
+    /* Emphasis marks beside Mochi's ear. */
+    [id="06-cta-marks"] {
+      position: absolute;
+      left: 820px;
+      top: 340px;
+      width: 120px;
+      height: 130px;
+      overflow: visible;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="06-cta"
+    data-width="1080"
+    data-height="1920"
+    data-duration="2.901"
+  >
+    <!-- Ground: cream paper + the ornament wreath (corners, cropping past the edges). -->
+    <div
+      id="06-cta-ground"
+      class="clip"
+      data-start="0"
+      data-duration="2.901"
+      data-track-index="0"
+    >
+      <!-- sun, top-left -->
+      <svg
+        style="position: absolute; left: -96px; top: -64px; width: 290px; height: 290px; overflow: visible"
+        viewBox="-80 -80 160 160"
+        aria-hidden="true"
+      >
+        <g fill="none" stroke="#3b5245" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke">
+          <line x1="0" y1="-50" x2="0" y2="-70" vector-effect="non-scaling-stroke" />
+          <line x1="35.4" y1="-35.4" x2="49.5" y2="-49.5" vector-effect="non-scaling-stroke" />
+          <line x1="50" y1="0" x2="70" y2="0" vector-effect="non-scaling-stroke" />
+          <line x1="35.4" y1="35.4" x2="49.5" y2="49.5" vector-effect="non-scaling-stroke" />
+          <line x1="0" y1="50" x2="0" y2="70" vector-effect="non-scaling-stroke" />
+          <line x1="-35.4" y1="35.4" x2="-49.5" y2="49.5" vector-effect="non-scaling-stroke" />
+          <line x1="-50" y1="0" x2="-70" y2="0" vector-effect="non-scaling-stroke" />
+          <line x1="-35.4" y1="-35.4" x2="-49.5" y2="-49.5" vector-effect="non-scaling-stroke" />
+        </g>
+        <circle cx="0" cy="0" r="38" fill="#e3b43c" stroke="#3b5245" stroke-width="3" vector-effect="non-scaling-stroke" />
+      </svg>
+
+      <!-- cloud, top-right (crops past the right edge) -->
+      <svg
+        style="position: absolute; left: 878px; top: 120px; width: 250px; height: 150px; overflow: visible"
+        viewBox="-80 -50 160 96"
+        aria-hidden="true"
+      >
+        <path
+          d="M-58 30 C-80 30 -80 2 -58 0 C-60 -26 -26 -36 -12 -16 C-4 -42 38 -40 40 -10 C64 -12 72 30 48 30 Z"
+          fill="#ffffff"
+          stroke="#3b5245"
+          stroke-width="3"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+
+      <!-- small star, top centre-right -->
+      <svg
+        style="position: absolute; left: 702px; top: 196px; width: 66px; height: 66px; overflow: visible"
+        viewBox="-50 -50 100 100"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 -44 L12.3 -16.9 L41.8 -13.6 L19.9 6.5 L25.9 35.6 L0 20.8 L-25.9 35.6 L-19.9 6.5 L-41.8 -13.6 L-12.3 -16.9 Z"
+          fill="#f1ced7"
+          stroke="#3b5245"
+          stroke-width="3"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+
+      <!-- sparkle, left of the "Free" row -->
+      <svg
+        style="position: absolute; left: 92px; top: 1000px; width: 74px; height: 74px; overflow: visible"
+        viewBox="-32 -32 64 64"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 -30 C4 -6 6 -4 30 0 C6 4 4 6 0 30 C-4 6 -6 4 -30 0 C-6 -4 -4 -6 0 -30 Z"
+          fill="#e3b43c"
+          stroke="#3b5245"
+          stroke-width="3"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+
+      <!-- daisy, bottom-left (crops past the left edge) -->
+      <svg
+        style="position: absolute; left: -84px; top: 1356px; width: 236px; height: 236px; overflow: visible"
+        viewBox="-60 -60 120 120"
+        aria-hidden="true"
+      >
+        <g fill="#ffffff" stroke="#3b5245" stroke-width="3" vector-effect="non-scaling-stroke">
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(0)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(45)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(90)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(135)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(180)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(225)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(270)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(315)" vector-effect="non-scaling-stroke" />
+        </g>
+        <circle cx="0" cy="0" r="16" fill="#e3b43c" stroke="#3b5245" stroke-width="3" vector-effect="non-scaling-stroke" />
+      </svg>
+
+      <!-- daisy, bottom-right (smaller, crops past the right edge) -->
+      <svg
+        style="position: absolute; left: 958px; top: 1420px; width: 170px; height: 170px; overflow: visible"
+        viewBox="-60 -60 120 120"
+        aria-hidden="true"
+      >
+        <g fill="#f1ced7" stroke="#3b5245" stroke-width="3" vector-effect="non-scaling-stroke">
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(0)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(45)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(90)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(135)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(180)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(225)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(270)" vector-effect="non-scaling-stroke" />
+          <ellipse cx="0" cy="-31" rx="13" ry="24" transform="rotate(315)" vector-effect="non-scaling-stroke" />
+        </g>
+        <circle cx="0" cy="0" r="16" fill="#e3b43c" stroke="#3b5245" stroke-width="3" vector-effect="non-scaling-stroke" />
+      </svg>
+
+      <!-- small star, bottom band centre-right -->
+      <svg
+        style="position: absolute; left: 742px; top: 1450px; width: 58px; height: 58px; overflow: visible"
+        viewBox="-50 -50 100 100"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 -44 L12.3 -16.9 L41.8 -13.6 L19.9 6.5 L25.9 35.6 L0 20.8 L-25.9 35.6 L-19.9 6.5 L-41.8 -13.6 L-12.3 -16.9 Z"
+          fill="#e3b43c"
+          stroke="#3b5245"
+          stroke-width="3"
+          stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+    </div>
+
+    <!-- Stage: the CTA lockup. -->
+    <div
+      id="06-cta-stage"
+      class="clip"
+      data-start="0"
+      data-duration="2.901"
+      data-track-index="1"
+    >
+      <img id="06-cta-icon" src="assets/icon-icon-1024x1024.png" alt="Mac Pets app icon" />
+
+      <!-- Short charcoal emphasis marks by Mochi's right ear (Mochi joins at 0.5s). -->
+      <svg id="06-cta-marks" viewBox="0 0 120 130" aria-hidden="true">
+        <g fill="none" stroke="#3b5245" stroke-width="4" stroke-linecap="round">
+          <line id="06-cta-mark-1" x1="54" y1="112" x2="104" y2="98" stroke-dasharray="56" />
+          <line id="06-cta-mark-2" x1="42" y1="80" x2="80" y2="44" stroke-dasharray="56" />
+          <line id="06-cta-mark-3" x1="18" y1="60" x2="28" y2="12" stroke-dasharray="56" />
+        </g>
+      </svg>
+
+      <div id="06-cta-word">Mac Pets</div>
+
+      <div id="06-cta-free-row">
+        <div id="06-cta-free">Free</div>
+      </div>
+
+      <div id="06-cta-url-row">
+        <div id="06-cta-url">macpets-site.vercel.app</div>
+      </div>
+
+      <div id="06-cta-meta-row">
+        <div id="06-cta-meta">
+          <span>Apple silicon MacBooks</span><span id="06-cta-meta-dot"></span><span>macOS 14 or later</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mochi idle (real app render, transparent VP9, 1600x960). assemble-index hoists this to the
+         host root with exactly this geometry: uniform 0.85 scale (1360x816, same 5:3 ratio), so
+         Mochi's body lands at x 628.5-913.3, y 411-754.5 — seated beside the icon, feet on the
+         icon's baseline, clear of the right keep-out. Joins at 0.5s, after the blur-crossfade has
+         resolved the frame, and holds (breathing/blinking) to the last frame. -->
+    <video
+      id="06-cta-mochi"
+      data-frame-video="approved"
+      src="assets/app-mochi-idle.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="0.5"
+      data-duration="2.401"
+      data-track-index="2"
+      data-frame-video-x="93"
+      data-frame-video-y="-36"
+      data-frame-video-width="1360"
+      data-frame-video-height="816"
+      data-frame-video-fit="contain"
+    ></video>
+  </div>
+
+  <script>
+    (function () {
+      window.__timelines = window.__timelines || {};
+      var byId = function (id) {
+        return document.getElementById(id);
+      };
+
+      var icon = byId("06-cta-icon");
+      var word = byId("06-cta-word");
+      var free = byId("06-cta-free");
+      var url = byId("06-cta-url");
+      var meta = byId("06-cta-meta");
+      var marks = [byId("06-cta-mark-1"), byId("06-cta-mark-2"), byId("06-cta-mark-3")];
+
+      var tl = gsap.timeline({ paused: true });
+
+      // Scene 1 (0.0–0.7s, "Mac Pets."): scale-swap incoming — the lockup settles.
+      // Incoming icon: EXIT_SCALE 0.72 -> 1.0, opacity 0 -> 1, soft back.out(1.4), same-centre origin.
+      tl.fromTo(
+        icon,
+        { scale: 0.72, opacity: 0, transformOrigin: "50% 50%" },
+        { scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.4)" },
+        0.05,
+      );
+      // Delayed inner reveal: the wordmark rises in once the icon has its shape.
+      tl.fromTo(
+        word,
+        { opacity: 0, y: 34 },
+        { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+        0.3,
+      );
+      // Mochi (hoisted clip) joins at 0.5s; three marks draw out from her ear.
+      tl.fromTo(
+        marks,
+        { strokeDashoffset: 56, opacity: 0 },
+        { strokeDashoffset: 0, opacity: 1, duration: 0.3, ease: "power2.out", stagger: 0.05 },
+        0.5,
+      );
+
+      // Scene 2 (0.7–1.4s, "free,"): the coral "Free" pill lands under the wordmark.
+      tl.fromTo(free, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: "none" }, 0.72);
+      tl.fromTo(
+        free,
+        { y: -70, scale: 0.6, rotation: -14 },
+        { y: 0, scale: 1, rotation: -4, duration: 0.5, ease: "back.out(1.8)" },
+        0.72,
+      );
+
+      // Scene 3 (1.4–2.9s, "for your MacBook."): the address wipes on left to right...
+      tl.fromTo(
+        url,
+        { clipPath: "inset(-14% 103% -14% -3%)" },
+        { clipPath: "inset(-14% -3% -14% -3%)", duration: 0.55, ease: "power2.inOut" },
+        1.36,
+      );
+      // ...then the requirements line in body type, on "MacBook."
+      tl.fromTo(
+        meta,
+        { opacity: 0, y: 26 },
+        { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
+        1.9,
+      );
+
+      // Hold still to the final frame.
+      tl.to({}, { duration: 0.001 }, 2.9);
+
+      window.__timelines["06-cta"] = tl;
+    })();
+  </script>
+</template>

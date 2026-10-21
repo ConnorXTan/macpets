@@ -1,0 +1,641 @@
+<template>
+  <style>
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:Young Serif;font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      color: #3B5245;
+      font-family: "Young Serif", serif;
+    }
+    #root * { box-sizing: border-box; }
+
+    /* full-bleed cream ground (clip layer, never on #root) */
+    [id="05-friends-ground"] {
+      position: absolute;
+      left: 0; top: 0;
+      width: 1920px; height: 1080px;
+      background: #F1EDE5;
+    }
+    [id="05-friends-stage"] {
+      position: absolute;
+      left: 0; top: 0;
+      width: 1920px; height: 1080px;
+      container-type: size;
+    }
+    [id="05-friends-cam"] {
+      position: absolute;
+      left: 0; top: 0;
+      width: 1920px; height: 1080px;
+    }
+
+    /* ---- ornament wreath (z1, behind content) ---- */
+    [id="05-friends-orn-daisy-a"],
+    [id="05-friends-orn-daisy-b"],
+    [id="05-friends-orn-star-a"],
+    [id="05-friends-orn-star-b"],
+    [id="05-friends-orn-spark-a"],
+    [id="05-friends-orn-spark-b"] {
+      position: absolute;
+      z-index: 1;
+      overflow: visible;
+      display: block;
+    }
+    [id="05-friends-orn-daisy-a"] { left: -48px; top: -52px; width: 184px; height: 184px; }
+    [id="05-friends-orn-daisy-b"] { left: 28px; top: 738px; width: 128px; height: 128px; }
+    [id="05-friends-orn-star-a"] { left: 1806px; top: 40px; width: 104px; height: 104px; }
+    [id="05-friends-orn-star-b"] { left: 1712px; top: 782px; width: 66px; height: 66px; }
+    [id="05-friends-orn-spark-a"] { left: 664px; top: 168px; width: 56px; height: 56px; }
+    [id="05-friends-orn-spark-b"] { left: 704px; top: 742px; width: 44px; height: 44px; }
+
+    /* ---- side headline + field note (left column) ---- */
+    [id="05-friends-headline"] {
+      position: absolute;
+      z-index: 2;
+      left: 128px;
+      top: 268px;
+      margin: 0;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-size: 6.5cqw;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: #3B5245;
+      white-space: nowrap;
+    }
+    [id="05-friends-hl-1"],
+    [id="05-friends-hl-2"] { display: block; }
+
+    [id="05-friends-note"] {
+      position: absolute;
+      z-index: 2;
+      left: 132px;
+      top: 586px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      white-space: nowrap;
+    }
+    [id="05-friends-bullet"] {
+      display: block;
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #E3B43C;
+      border: 2px solid #3B5245;
+    }
+    [id="05-friends-note-text"] {
+      display: block;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      font-size: 2cqw;
+      line-height: 1.5;
+      color: #3B5245;
+    }
+    [id="05-friends-note-text"] [data-w] { display: inline-block; white-space: nowrap; }
+    [id="05-friends-note-text"] [data-ch] { display: inline-block; }
+
+    /* ---- accent backer (springs up behind the plate) ---- */
+    [id="05-friends-backer"] {
+      position: absolute;
+      z-index: 2;
+      left: 840px;
+      top: 226px;
+      width: 1018px;
+      height: 498px;
+      background: #F1CED7;
+      border: 3px solid #3B5245;
+      border-radius: 28px;
+      box-shadow: 6px 6px 0 #3B5245;
+    }
+
+    /* ---- the specimen plate: real Friends board, cropped ---- */
+    [id="05-friends-mount"] {
+      position: absolute;
+      z-index: 3;
+      left: 812px;
+      top: 201px;
+      width: 1018px;
+      height: 498.2px;
+    }
+    [id="05-friends-plate"] {
+      position: absolute;
+      left: 0; top: 0;
+      width: 1018px;
+      height: 498.2px;
+      background: #FFFFFF;
+      border: 3px solid #3B5245;
+      border-radius: 28px;
+      box-shadow: 6px 6px 0 #3B5245;
+      overflow: hidden;
+    }
+    /* image 1000x1436 at 1.15x; window = source rect x60-940, y533-961 (inside the white board card) */
+    [id="05-friends-shot"] {
+      position: absolute;
+      left: -69px;
+      top: -612.95px;
+      width: 1150px;
+      height: 1651.4px;
+      max-width: none;
+      display: block;
+    }
+    [id="05-friends-tape"] {
+      position: absolute;
+      z-index: 2;
+      left: 434px;
+      top: -20px;
+      width: 150px;
+      height: 40px;
+      background: #F4E0AF;
+      border: 2px solid #3B5245;
+      border-radius: 6px;
+      transform: rotate(-3deg);
+    }
+    /* annotation layer: same origin as the plate's inner (image) window */
+    [id="05-friends-marks"] {
+      position: absolute;
+      z-index: 3;
+      left: 3px;
+      top: 3px;
+      width: 1012px;
+      height: 492.2px;
+      pointer-events: none;
+    }
+
+    /* ---- hw-box-label (registry look; ids instead of shared classes) ---- */
+    [id="05-friends-ring"] {
+      position: absolute;
+      pointer-events: none;
+      --hw-box-ink: #C4385A;
+      --hw-box-w: 6;
+    }
+    [id="05-friends-ring-deform"],
+    [id="05-friends-ring-boil"] {
+      position: absolute;
+      left: 0; top: 0; right: 0; bottom: 0;
+    }
+    [id="05-friends-ring"] svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    [id="05-friends-ring"] path:not([stroke]) {
+      fill: none;
+      stroke: var(--hw-box-ink);
+      stroke-width: var(--hw-box-w);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ---- hw-underline (registry look) ---- */
+    [id="05-friends-you-mark"] {
+      position: absolute;
+      pointer-events: none;
+      --hw-mark-color: #C4385A;
+      --hw-mark-w: 5;
+    }
+    [id="05-friends-you-mark"] svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    [id="05-friends-you-mark"] path {
+      fill: none;
+      stroke: var(--hw-mark-color);
+      stroke-width: var(--hw-mark-w);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <div
+    id="root"
+    data-composition-id="05-friends"
+    data-start="0"
+    data-duration="4.288"
+    data-width="1920"
+    data-height="1080"
+  >
+    <div
+      id="05-friends-ground"
+      class="clip"
+      data-start="0"
+      data-duration="4.288"
+      data-track-index="0"
+    ></div>
+
+    <div
+      id="05-friends-stage"
+      class="clip"
+      data-start="0"
+      data-duration="4.288"
+      data-track-index="1"
+    >
+      <div id="05-friends-cam">
+        <!-- ornament wreath -->
+        <svg id="05-friends-orn-daisy-a" viewBox="0 0 200 200" data-layout-allow-overflow aria-hidden="true">
+          <g fill="#FFFFFF" stroke="#3B5245" stroke-width="2.4" stroke-linejoin="round">
+            <ellipse cx="100" cy="50" rx="21" ry="40" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(45 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(90 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(135 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(180 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(225 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(270 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(315 100 100)" />
+          </g>
+          <circle cx="100" cy="100" r="27" fill="#E3B43C" stroke="#3B5245" stroke-width="2.4" />
+        </svg>
+        <svg id="05-friends-orn-daisy-b" viewBox="0 0 200 200" data-layout-allow-overflow aria-hidden="true">
+          <g fill="#FFFFFF" stroke="#3B5245" stroke-width="3.2" stroke-linejoin="round">
+            <ellipse cx="100" cy="50" rx="21" ry="40" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(45 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(90 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(135 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(180 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(225 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(270 100 100)" />
+            <ellipse cx="100" cy="50" rx="21" ry="40" transform="rotate(315 100 100)" />
+          </g>
+          <circle cx="100" cy="100" r="27" fill="#F4E0AF" stroke="#3B5245" stroke-width="3.2" />
+        </svg>
+        <svg id="05-friends-orn-star-a" viewBox="0 0 100 100" data-layout-allow-overflow aria-hidden="true">
+          <path d="M50 6 L61.8 35.8 L93.7 37.8 L69 58.2 L77 89.2 L50 72 L23 89.2 L31 58.2 L6.3 37.8 L38.2 35.8 Z" fill="#E3B43C" stroke="#3B5245" stroke-width="2.1" stroke-linejoin="round" />
+        </svg>
+        <svg id="05-friends-orn-star-b" viewBox="0 0 100 100" data-layout-allow-overflow aria-hidden="true">
+          <path d="M50 6 L61.8 35.8 L93.7 37.8 L69 58.2 L77 89.2 L50 72 L23 89.2 L31 58.2 L6.3 37.8 L38.2 35.8 Z" fill="#F1CED7" stroke="#3B5245" stroke-width="3.2" stroke-linejoin="round" />
+        </svg>
+        <svg id="05-friends-orn-spark-a" viewBox="0 0 100 100" data-layout-allow-overflow aria-hidden="true">
+          <path d="M50 4 Q56 44 96 50 Q56 56 50 96 Q44 56 4 50 Q44 44 50 4 Z" fill="#E6A7B6" stroke="#3B5245" stroke-width="3.6" stroke-linejoin="round" />
+        </svg>
+        <svg id="05-friends-orn-spark-b" viewBox="0 0 100 100" data-layout-allow-overflow aria-hidden="true">
+          <path d="M50 4 Q56 44 96 50 Q56 56 50 96 Q44 56 4 50 Q44 44 50 4 Z" fill="#E9C362" stroke="#3B5245" stroke-width="4.6" stroke-linejoin="round" />
+        </svg>
+
+        <!-- side headline -->
+        <h1 id="05-friends-headline">
+          <span id="05-friends-hl-1">Every</span>
+          <span id="05-friends-hl-2">week</span>
+        </h1>
+
+        <!-- field note -->
+        <div id="05-friends-note">
+          <span id="05-friends-bullet"></span>
+          <span id="05-friends-note-text"><span data-w><span data-ch>f</span><span data-ch>r</span><span data-ch>i</span><span data-ch>e</span><span data-ch>n</span><span data-ch>d</span><span data-ch>s</span></span> <span data-w><span data-ch>r</span><span data-ch>a</span><span data-ch>c</span><span data-ch>e</span></span> <span data-w><span data-ch>f</span><span data-ch>o</span><span data-ch>r</span></span> <span data-w><span data-ch>X</span><span data-ch>P</span></span></span>
+        </div>
+
+        <!-- accent backer -->
+        <div id="05-friends-backer"></div>
+
+        <!-- specimen plate -->
+        <div id="05-friends-mount">
+          <div id="05-friends-plate">
+            <img
+              id="05-friends-shot"
+              src="assets/app-settings-friends.png"
+              alt="MacPets weekly friends board"
+              data-layout-allow-overflow
+            />
+          </div>
+          <div id="05-friends-tape"></div>
+          <div id="05-friends-marks">
+            <!-- ring around row 1 (maya, 2,410 XP): source rect x84-924, y635-709 -->
+            <div
+              id="05-friends-ring"
+              style="left: 27.6px; top: 117.3px; width: 966px; height: 85.1px"
+            >
+              <div id="05-friends-ring-deform">
+                <div id="05-friends-ring-boil">
+                  <svg viewBox="0 0 966 85.1"><path id="05-friends-ring-path"></path></svg>
+                </div>
+              </div>
+            </div>
+            <!-- underline under "you" + pill: source x236-362, centre y777 -->
+            <div
+              id="05-friends-you-mark"
+              style="left: 202.4px; top: 271.6px; width: 144.9px; height: 18px"
+            >
+              <svg viewBox="0 0 144.9 18"><path id="05-friends-you-path"></path></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script>
+    (function () {
+      var FID = "05-friends";
+      window.__timelines = window.__timelines || {};
+      var byId = function (s) {
+        return document.getElementById(FID + "-" + s);
+      };
+
+      /* ================= hw family runtime (local copy of the registry helpers) ================= */
+      function hwOnUpdate(tl, fn) {
+        if (!tl.__hwRenders) {
+          tl.__hwRenders = [];
+          tl.eventCallback("onUpdate", function () {
+            for (var i = 0; i < tl.__hwRenders.length; i++) tl.__hwRenders[i]();
+          });
+        }
+        tl.__hwRenders.push(fn);
+        fn();
+      }
+      function hwHash(n, seed) {
+        var x = Math.sin(n * 127.1 + (seed || 1) * 311.7) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1;
+      }
+      function hwBoil(tl, target, opts) {
+        opts = opts || {};
+        var amp = opts.amp !== undefined ? opts.amp : 1.6;
+        var rot = opts.rot !== undefined ? opts.rot : 0.5;
+        var fps = opts.fps || 30;
+        var drop = opts.frameDrop || 3;
+        var seed = opts.seed || 1;
+        var els = gsap.utils.toArray(target);
+        hwOnUpdate(tl, function () {
+          var step = Math.floor((tl.time() * fps) / drop);
+          for (var i = 0; i < els.length; i++) {
+            gsap.set(els[i], {
+              x: hwHash(step * 3 + i * 97, seed) * amp,
+              y: hwHash(step * 3 + 1 + i * 97, seed) * amp,
+              rotation: (opts.baseRot || 0) + hwHash(step * 3 + 2 + i * 97, seed) * rot,
+            });
+          }
+        });
+      }
+      function hwBoilPose(tl, target, pose, opts) {
+        opts = opts || {};
+        var poses = { calm: { amp: 1.6, rot: 0.5 }, lively: { amp: 2.6, rot: 0.9 } };
+        if (pose === "off") return;
+        var p = poses[pose];
+        if (!p) {
+          console.error('hw: unknown boil pose "' + pose + '" — falling back to "calm"');
+          p = poses.calm;
+        }
+        hwBoil(tl, target, { amp: p.amp, rot: p.rot, frameDrop: 3, seed: opts.seed || 1 });
+      }
+
+      /* stroke matrix: plain | soft | sharp | spray */
+      var hwStrokeTypes = {
+        plain: {},
+        soft: { blur: 0.6 },
+        sharp: { dash: [3.0, 1.55] },
+        spray: { coreOpacity: 0.5, coreBlur: 0.4, density: 0.16, scatter: 2.6, rMin: 1.1, rMax: 2.6 },
+      };
+      function hwStrokeApply(pathEl, type, opts) {
+        opts = opts || {};
+        var cfg = hwStrokeTypes[type];
+        if (!cfg) {
+          console.error('hw: unknown strokeType "' + type + '" — falling back to "plain"');
+          type = "plain";
+          cfg = hwStrokeTypes.plain;
+        }
+        var svg = pathEl.ownerSVGElement;
+        var ns = "http://www.w3.org/2000/svg";
+        var w = parseFloat(getComputedStyle(pathEl).strokeWidth) || 6;
+        if (type === "plain") return { draw: pathEl, group: null, type: type };
+        if (type === "soft") {
+          pathEl.style.filter = "blur(" + cfg.blur + "px)";
+          return { draw: pathEl, group: null, type: type };
+        }
+        var id = opts.id;
+        var defs = svg.querySelector("defs");
+        if (!defs) {
+          defs = document.createElementNS(ns, "defs");
+          svg.insertBefore(defs, svg.firstChild);
+        }
+        var mask = document.createElementNS(ns, "mask");
+        mask.setAttribute("id", id);
+        mask.setAttribute("maskUnits", "userSpaceOnUse");
+        var clone = document.createElementNS(ns, "path");
+        clone.setAttribute("d", pathEl.getAttribute("d"));
+        clone.setAttribute("fill", "none");
+        clone.setAttribute("stroke", "#fff");
+        clone.setAttribute("stroke-width", w * (type === "spray" ? 2 + (cfg.scatter * 2) / w : 1.7));
+        clone.setAttribute("stroke-linecap", "round");
+        clone.setAttribute("stroke-linejoin", "round");
+        mask.appendChild(clone);
+        defs.appendChild(mask);
+        var group = document.createElementNS(ns, "g");
+        group.setAttribute("mask", "url(#" + id + ")");
+        pathEl.parentNode.insertBefore(group, pathEl);
+        group.appendChild(pathEl);
+        if (type === "sharp") {
+          pathEl.setAttribute(
+            "stroke-dasharray",
+            (cfg.dash[0] * w).toFixed(1) + " " + (cfg.dash[1] * w).toFixed(1),
+          );
+        } else {
+          pathEl.setAttribute("stroke-opacity", cfg.coreOpacity);
+          pathEl.style.filter = "blur(" + cfg.coreBlur + "px)";
+          var len = pathEl.getTotalLength();
+          var n = Math.round(len * cfg.density);
+          var seed = opts.seed || 1;
+          var dots = document.createElementNS(ns, "g");
+          for (var i = 0; i < n; i++) {
+            var t = Math.min(1, Math.max(0, (i + 0.5) / n + (hwHash(i * 7, seed) * 0.35) / n));
+            var pt = pathEl.getPointAtLength(t * len);
+            var pt2 = pathEl.getPointAtLength(Math.min(len, t * len + 0.5));
+            var tx = pt2.x - pt.x, ty = pt2.y - pt.y;
+            var tl2 = Math.hypot(tx, ty) || 1;
+            var nx = -ty / tl2, nyv = tx / tl2;
+            var off = hwHash(i * 7 + 1, seed) * (cfg.scatter + w * 0.55);
+            var r = cfg.rMin + Math.abs(hwHash(i * 7 + 2, seed)) * (cfg.rMax - cfg.rMin);
+            var c = document.createElementNS(ns, "circle");
+            c.setAttribute("cx", (pt.x + nx * off).toFixed(1));
+            c.setAttribute("cy", (pt.y + nyv * off).toFixed(1));
+            c.setAttribute("r", r.toFixed(2));
+            c.setAttribute("fill", getComputedStyle(pathEl).stroke);
+            dots.appendChild(c);
+          }
+          group.appendChild(dots);
+        }
+        return { draw: clone, group: group, type: type };
+      }
+      function hwDrawOn(tl, applied, at, dur, opts) {
+        opts = opts || {};
+        var p = applied.draw;
+        var len = p.getTotalLength();
+        p.setAttribute("stroke-dasharray", len + " " + len);
+        p.setAttribute("stroke-dashoffset", len);
+        gsap.set(p, { opacity: 0 });
+        tl.set(p, { opacity: 1 }, at);
+        tl.to(
+          p,
+          { strokeDashoffset: 0, duration: dur === undefined ? 0.7 : dur, ease: opts.ease || "power2.inOut" },
+          at,
+        );
+      }
+
+      /* ---- hw-box-label ---- */
+      var CONFIG = {
+        entrance: "draw", // draw-on ring (the shipped entrance)
+        strokeType: "sharp", // dry-marker micro gaps
+        labelPos: "inside", // no label on this ring
+        boil: "calm",
+      };
+      function hwWobbleRect(w, h, r, seed, amp) {
+        amp = amp === undefined ? 3.5 : amp;
+        function wob(n) {
+          return hwHash(n, seed) * amp;
+        }
+        var d = "M " + (r + wob(1)) + " " + wob(2);
+        d += " L " + (w / 2 + wob(3)) + " " + wob(4);
+        d += " L " + (w - r + wob(5)) + " " + wob(6);
+        d += " Q " + (w + wob(7)) + " " + wob(8) + " " + (w + wob(9)) + " " + (r + wob(10));
+        d += " L " + (w + wob(11)) + " " + (h / 2 + wob(12));
+        d += " L " + (w + wob(13)) + " " + (h - r + wob(14));
+        d += " Q " + (w + wob(15)) + " " + (h + wob(16)) + " " + (w - r + wob(17)) + " " + (h + wob(18));
+        d += " L " + (w / 2 + wob(19)) + " " + (h + wob(20));
+        d += " L " + (r + wob(21)) + " " + (h + wob(22));
+        d += " Q " + wob(23) + " " + (h + wob(24)) + " " + wob(25) + " " + (h - r + wob(26));
+        d += " L " + wob(27) + " " + (h / 2 + wob(28));
+        d += " L " + wob(29) + " " + (r + wob(30));
+        d += " Q " + wob(31) + " " + wob(32) + " " + (r + wob(33)) + " " + wob(34);
+        return d;
+      }
+      function hwBoxBuild(el, opts) {
+        opts = opts || {};
+        var svg = el.querySelector("svg");
+        var vb = svg.getAttribute("viewBox").split(" ");
+        var W = parseFloat(vb[2]), H = parseFloat(vb[3]);
+        var path = el.querySelector("path");
+        path.setAttribute("d", hwWobbleRect(W, H, Math.min(26, W * 0.1), opts.seed || 1));
+        var cfg = {
+          seed: opts.seed || 1,
+          strokeType: opts.strokeType !== undefined ? opts.strokeType : CONFIG.strokeType,
+          boil: opts.boil !== undefined ? opts.boil : CONFIG.boil,
+        };
+        el.__hwCfg = cfg;
+        el.__hwApplied = hwStrokeApply(path, cfg.strokeType, { seed: cfg.seed, id: opts.maskId });
+      }
+      function hwBoxOn(tl, el, at) {
+        var cfg = el.__hwCfg;
+        hwDrawOn(tl, el.__hwApplied, at, 0.75);
+        hwBoilPose(tl, el.querySelector("[id$='-boil']"), cfg.boil, { seed: cfg.seed });
+      }
+
+      /* ---- hw-underline (squiggle tuned for a short mark: fewer, shallower waves) ---- */
+      function hwMarkPath(w, h, seed) {
+        seed = seed || 1;
+        function wob(n, range) {
+          return hwHash(n, seed) * (range === undefined ? 5 : range);
+        }
+        var mid = h / 2;
+        var amp = Math.min(9, h / 2 - 2);
+        var segs = Math.max(3, Math.round(w / 60));
+        var d = "M 2 " + (mid + wob(0, amp * 0.4));
+        for (var i = 1; i <= segs; i++) {
+          var x = (w / segs) * i;
+          d +=
+            " Q " +
+            (x - w / segs / 2 + wob(i * 4 + 1, 6)) +
+            " " +
+            (mid + (i % 2 ? -1 : 1) * (amp * 0.75 + wob(i * 4 + 2, amp * 0.25))) +
+            " " +
+            x.toFixed(1) +
+            " " +
+            (mid + wob(i * 4 + 3, amp * 0.4));
+        }
+        return d;
+      }
+      function hwMarkOn(tl, el, at, dur) {
+        var p = el.querySelector("path");
+        var len = p.getTotalLength();
+        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len, opacity: 0 }); // hide the round-cap nub pre-draw
+        tl.set(p, { opacity: 1 }, at);
+        tl.to(
+          p,
+          { strokeDashoffset: 0, duration: dur === undefined ? 0.55 : dur, ease: "power2.inOut" },
+          at,
+        );
+      }
+
+      /* ================= elements ================= */
+      var cam = byId("cam");
+      var mount = byId("mount");
+      var backer = byId("backer");
+      var hl1 = byId("hl-1");
+      var hl2 = byId("hl-2");
+      var bullet = byId("bullet");
+      var chars = gsap.utils.toArray(byId("note-text").querySelectorAll("[data-ch]"));
+      var ornaments = [
+        byId("orn-daisy-a"),
+        byId("orn-star-a"),
+        byId("orn-spark-a"),
+        byId("orn-daisy-b"),
+        byId("orn-spark-b"),
+        byId("orn-star-b"),
+      ];
+      var ring = byId("ring");
+      var youMark = byId("you-mark");
+
+      hwBoxBuild(ring, { seed: 3, maskId: FID + "-ring-mask" });
+      byId("you-path").setAttribute("d", hwMarkPath(144.9, 18, 4));
+
+      /* ================= timeline ================= */
+      var tl = gsap.timeline({ paused: true });
+
+      // camera: near-static hold with a slow drift down the rows (micro push, whole shot)
+      gsap.set(cam, { transformOrigin: "68% 42%" });
+      tl.fromTo(cam, { scale: 1, y: 0 }, { scale: 1.025, y: -10, duration: 4.2, ease: "sine.inOut" }, 0);
+
+      // Scene 1 (0.0–1.2s) "And each week," — plate slides in from the right and settles
+      tl.fromTo(
+        mount,
+        { x: 900, rotation: 4 },
+        { x: 0, rotation: 0, duration: 1.0, ease: "power3.out" },
+        0,
+      );
+      // accent shape springs up behind the plate
+      tl.fromTo(
+        backer,
+        { scale: 0.55, rotation: -6, opacity: 0 },
+        { scale: 1, rotation: 2.5, opacity: 1, duration: 0.8, ease: "back.out(1.8)" },
+        0.38,
+      );
+      // side headline settles at left
+      tl.fromTo(hl1, { y: 46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.28);
+      tl.fromTo(hl2, { y: 46, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.42);
+      // ornament wreath pops in
+      for (var i = 0; i < ornaments.length; i++) {
+        tl.fromTo(
+          ornaments[i],
+          { scale: 0.4, rotation: -25, opacity: 0, transformOrigin: "50% 50%" },
+          { scale: 1, rotation: 0, opacity: 1, duration: 0.45, ease: "back.out(2.2)" },
+          0.4 + i * 0.07,
+        );
+      }
+
+      // Scene 2 (1.2–2.9s) "they gather, to see whose pet" — field note writes on
+      tl.fromTo(
+        bullet,
+        { scale: 0, opacity: 0, transformOrigin: "50% 50%" },
+        { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2.5)" },
+        1.22,
+      );
+      tl.fromTo(
+        chars,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.28, ease: "power2.out", stagger: 0.034 },
+        1.32,
+      );
+
+      // Scene 3 (2.9–4.29s) "was loved the most." — ring on #1, underline on "you", hold
+      hwBoxOn(tl, ring, 3.0);
+      hwMarkOn(tl, youMark, 3.55, 0.45);
+      hwBoil(tl, youMark, { amp: 1.2, rot: 0.4, frameDrop: 3, seed: 5 });
+
+      window.__timelines["05-friends"] = tl;
+    })();
+  </script>
+</template>

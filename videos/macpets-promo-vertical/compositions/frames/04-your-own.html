@@ -1,0 +1,506 @@
+<template>
+  <style>
+    @font-face{font-family:"Young Serif";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-5baf1b65c11560cb-s.3fa6shooes3qd.woff2")format("woff2");unicode-range:U+100-2BA,U+2BD-2C5,U+2C7-2CC,U+2CE-2D7,U+2DD-2FF,U+304,U+308,U+329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+    @font-face{font-family:"Young Serif";font-style:normal;font-weight:400;font-display:swap;src:url("assets/fonts/captured-d0f5953821b08bc1-s.p.21s_cahnw20sc.woff2")format("woff2");unicode-range:U+??,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+304,U+308,U+329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+    /* Frame root — styled by #root only (never a class on the composition root). */
+    #root {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: "Young Serif", serif;
+      font-weight: 400;
+      color: #3B5245;
+    }
+
+    /* ---- ground (full-bleed clip on the lowest track) + flat side color fields ---- */
+    .\30 4-your-own-ground {
+      position: absolute;
+      inset: 0;
+      background: #F1EDE5;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .\30 4-your-own-disc {
+      position: absolute;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+    }
+    #\30 4-your-own-disc-a { left: -200px; top: 220px; background: #F1D99D; }
+    #\30 4-your-own-disc-b { left: 590px; top: 910px; background: #F1CED7; }
+
+    /* ---- hand-drawn ornament wreath (behind content) ---- */
+    .\30 4-your-own-orn {
+      position: absolute;
+      z-index: 1;
+      transform-origin: 50% 50%;
+    }
+    .\30 4-your-own-orn-spin { width: 100%; height: 100%; transform-origin: 50% 50%; }
+    .\30 4-your-own-orn svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    #\30 4-your-own-orn-daisy-a { left: -40px; top: 60px; width: 150px; height: 150px; }
+    #\30 4-your-own-orn-star-a  { left: 965px; top: 170px; width: 96px; height: 96px; }
+    #\30 4-your-own-orn-cloud   { left: -55px; top: 885px; width: 170px; height: 99px; }
+    #\30 4-your-own-orn-sun     { left: 975px; top: 850px; width: 140px; height: 140px; }
+    #\30 4-your-own-orn-daisy-b { left: -10px; top: 1490px; width: 100px; height: 100px; }
+    #\30 4-your-own-orn-star-b  { left: 975px; top: 1500px; width: 70px; height: 70px; }
+
+    /* ---- title ---- */
+    #\30 4-your-own-title {
+      position: absolute;
+      left: 0;
+      top: 150px;
+      width: 1060px; /* centered on x = 530, clear of the right-edge button rail */
+      margin: 0;
+      z-index: 2;
+      text-align: center;
+      font-size: 100px;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      font-weight: 400;
+      color: #3B5245;
+      white-space: nowrap;
+    }
+    .\30 4-your-own-word { display: inline-block; }
+    #\30 4-your-own-word-own { color: #C4385A; }
+
+    /* ---- stacked split-tilt cards: float wrapper (idle) > card (entry + tilt) ---- */
+    .\30 4-your-own-float {
+      position: absolute;
+      left: 120px;
+      width: 820px;
+      height: 590px;
+      z-index: 2;
+      perspective: 2000px;
+      perspective-origin: 50% 50%;
+    }
+    #\30 4-your-own-float-top { top: 300px; }
+    #\30 4-your-own-float-bot { top: 954px; }
+
+    .\30 4-your-own-card {
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      background: #FFFFFF;
+      border: 3px solid #3B5245;
+      border-radius: 28px;
+      box-shadow: 6px 6px 0 #3B5245;
+      transform-origin: 50% 50%;
+      will-change: transform;
+    }
+    .\30 4-your-own-window {
+      position: relative;
+      flex: none;
+      width: 786px;
+      height: 490px;
+      box-sizing: border-box;
+      border: 3px solid #3B5245;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .\30 4-your-own-photo-win { background: #3B5245; }
+    #\30 4-your-own-photo {
+      position: absolute;
+      left: 0;
+      top: -101px;
+      width: 780px;
+      height: 1040px;
+      transform-origin: 390px 343px;
+      display: block;
+    }
+    .\30 4-your-own-desk { background: #F1CED7; }
+    .\30 4-your-own-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 34px;
+      box-sizing: border-box;
+      background: #FFFFFF;
+      border-bottom: 3px solid #3B5245;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding-left: 16px;
+    }
+    .\30 4-your-own-bar i {
+      display: block;
+      width: 14px;
+      height: 14px;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: 2px solid #3B5245;
+    }
+    .\30 4-your-own-bar i:nth-child(1) { background: #C4385A; }
+    .\30 4-your-own-bar i:nth-child(2) { background: #E3B43C; }
+    .\30 4-your-own-bar i:nth-child(3) { background: #F1D99D; }
+    /* Fallback still: aligned to the clip's first frame of Louie (uniform scale 0.75). */
+    #\30 4-your-own-cutout {
+      position: absolute;
+      left: 150.75px;
+      top: 182.3px;
+      width: 480px;
+      height: 270px;
+      display: block;
+    }
+    .\30 4-your-own-caption {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 40px;
+      line-height: 1;
+      letter-spacing: 0.02em;
+      color: #3B5245;
+      white-space: nowrap;
+    }
+    .\30 4-your-own-dot {
+      display: block;
+      width: 22px;
+      height: 22px;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: 2px solid #3B5245;
+    }
+    #\30 4-your-own-cap-top .\30 4-your-own-dot { background: #E3B43C; }
+    #\30 4-your-own-cap-bot .\30 4-your-own-dot { background: #C4385A; }
+
+    /* ---- inner-edge pill badges (outside the rotated cards) ---- */
+    .\30 4-your-own-badge {
+      position: absolute;
+      box-sizing: border-box;
+      height: 74px;
+      padding: 14px 30px;
+      border: 3px solid #3B5245;
+      border-radius: 50px;
+      box-shadow: 4px 4px 0 #3B5245;
+      font-size: 40px;
+      line-height: 40px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      z-index: 3;
+    }
+    #\30 4-your-own-badge-top {
+      left: 50px;
+      top: 567px;
+      background: #E3B43C;
+      color: #3B5245;
+      transform-origin: 50% 0%;
+    }
+    #\30 4-your-own-badge-bot {
+      right: 50px;
+      top: -51px;
+      background: #C4385A;
+      color: #FFFFFF;
+      text-shadow: 2px 2px 0 #3B5245;
+      transform-origin: 50% 100%;
+    }
+  </style>
+
+  <div id="root" data-composition-id="04-your-own" data-width="1080" data-height="1920">
+    <!-- full-bleed ground -->
+    <div
+      id="04-your-own-ground"
+      class="clip 04-your-own-ground"
+      data-start="0"
+      data-duration="4.523"
+      data-track-index="0"
+    >
+      <div id="04-your-own-disc-a" class="04-your-own-disc"></div>
+      <div id="04-your-own-disc-b" class="04-your-own-disc"></div>
+    </div>
+
+    <!-- ornament wreath -->
+    <div id="04-your-own-orn-daisy-a" class="04-your-own-orn">
+      <div class="04-your-own-orn-spin">
+        <svg viewBox="-60 -60 120 120" aria-hidden="true">
+          <g fill="#FFFFFF" stroke="#3B5245" stroke-width="3" stroke-linejoin="round">
+            <ellipse cx="0" cy="-31" rx="13" ry="22" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(45)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(90)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(135)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(180)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(225)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(270)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(315)" />
+          </g>
+          <circle r="15" fill="#E3B43C" stroke="#3B5245" stroke-width="3" />
+        </svg>
+      </div>
+    </div>
+    <div id="04-your-own-orn-star-a" class="04-your-own-orn">
+      <div class="04-your-own-orn-spin">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <path
+            d="M0,-40 L9.99,-13.75 L38.04,-12.36 L16.17,5.25 L23.51,32.36 L0,17 L-23.51,32.36 L-16.17,5.25 L-38.04,-12.36 L-9.99,-13.75 Z"
+            fill="#E3B43C"
+            stroke="#3B5245"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+    <div id="04-your-own-orn-cloud" class="04-your-own-orn">
+      <div class="04-your-own-orn-spin">
+        <svg viewBox="-62 -38 124 72" aria-hidden="true">
+          <path
+            d="M-44,24 C-60,24 -60,0 -44,-2 C-46,-22 -20,-30 -10,-14 C-4,-34 26,-34 30,-12 C48,-16 58,4 46,14 C50,22 42,26 36,24 Z"
+            fill="#FFFFFF"
+            stroke="#3B5245"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+    <div id="04-your-own-orn-sun" class="04-your-own-orn">
+      <div class="04-your-own-orn-spin">
+        <svg viewBox="-60 -60 120 120" aria-hidden="true">
+          <g stroke="#3B5245" stroke-width="3" stroke-linecap="round">
+            <line x1="0" y1="-36" x2="0" y2="-52" />
+            <line x1="0" y1="-36" x2="0" y2="-52" transform="rotate(45)" />
+            <line x1="0" y1="-36" x2="0" y2="-52" transform="rotate(90)" />
+            <line x1="0" y1="-36" x2="0" y2="-52" transform="rotate(135)" />
+            <line x1="0" y1="-36" x2="0" y2="-52" transform="rotate(180)" />
+            <line x1="0" y1="-36" x2="0" y2="-52" transform="rotate(225)" />
+            <line x1="0" y1="-36" x2="0" y2="-52" transform="rotate(270)" />
+            <line x1="0" y1="-36" x2="0" y2="-52" transform="rotate(315)" />
+          </g>
+          <circle r="26" fill="#E3B43C" stroke="#3B5245" stroke-width="3" />
+        </svg>
+      </div>
+    </div>
+    <div id="04-your-own-orn-daisy-b" class="04-your-own-orn">
+      <div class="04-your-own-orn-spin">
+        <svg viewBox="-60 -60 120 120" aria-hidden="true">
+          <g fill="#FFFFFF" stroke="#3B5245" stroke-width="3" stroke-linejoin="round">
+            <ellipse cx="0" cy="-31" rx="13" ry="22" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(60)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(120)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(180)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(240)" />
+            <ellipse cx="0" cy="-31" rx="13" ry="22" transform="rotate(300)" />
+          </g>
+          <circle r="15" fill="#F1CED7" stroke="#3B5245" stroke-width="3" />
+        </svg>
+      </div>
+    </div>
+    <div id="04-your-own-orn-star-b" class="04-your-own-orn">
+      <div class="04-your-own-orn-spin">
+        <svg viewBox="-50 -50 100 100" aria-hidden="true">
+          <path
+            d="M0,-40 L9.99,-13.75 L38.04,-12.36 L16.17,5.25 L23.51,32.36 L0,17 L-23.51,32.36 L-16.17,5.25 L-38.04,-12.36 L-9.99,-13.75 Z"
+            fill="#E6A7B6"
+            stroke="#3B5245"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Scene 1: title -->
+    <h1 id="04-your-own-title">
+      <span id="04-your-own-word-bring" class="04-your-own-word">Bring</span>
+      <span id="04-your-own-word-your" class="04-your-own-word">your</span>
+      <span id="04-your-own-word-own" class="04-your-own-word">own</span>
+    </h1>
+
+    <!-- Scene 2: top card — the real photo -->
+    <div id="04-your-own-float-top" class="04-your-own-float">
+      <div id="04-your-own-card-top" class="04-your-own-card">
+        <div class="04-your-own-window 04-your-own-photo-win">
+          <img
+            id="04-your-own-photo"
+            src="assets/a-photo-of-louie-a-tabby-and-white-cat-l.jpg"
+            alt="Louie, a tabby-and-white cat"
+          />
+        </div>
+        <div id="04-your-own-cap-top" class="04-your-own-caption">
+          <span class="04-your-own-dot"></span><span>the photo</span>
+        </div>
+      </div>
+      <div id="04-your-own-badge-top" class="04-your-own-badge">1 photo</div>
+    </div>
+
+    <!-- Scene 3: bottom card — Louie lifted off the photo, on the Mac -->
+    <div id="04-your-own-float-bot" class="04-your-own-float">
+      <div id="04-your-own-card-bot" class="04-your-own-card">
+        <div class="04-your-own-window 04-your-own-desk">
+          <div class="04-your-own-bar"><i></i><i></i><i></i></div>
+          <img id="04-your-own-cutout" src="assets/app-louie-cutout.png" alt="Louie, cut out" />
+        </div>
+        <div id="04-your-own-cap-bot" class="04-your-own-caption">
+          <span class="04-your-own-dot"></span><span>on your Mac</span>
+        </div>
+      </div>
+      <div id="04-your-own-badge-bot" class="04-your-own-badge">your pet</div>
+    </div>
+
+    <!-- Focal clip: hoisted to the host root by assemble-index; geometry is in canvas px and
+         lands Louie inside the bottom card's window once the card has settled. -->
+    <video
+      id="04-your-own-petted"
+      class="clip"
+      data-frame-video="approved"
+      src="assets/app-louie-petted.webm"
+      muted
+      playsinline
+      preload="auto"
+      data-start="2.72"
+      data-duration="1.803"
+      data-track-index="5"
+      data-frame-video-x="3"
+      data-frame-video-y="840"
+      data-frame-video-width="1056"
+      data-frame-video-height="633.6"
+      data-frame-video-fit="contain"
+    ></video>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <script>
+    (function () {
+      var ID = "04-your-own";
+      var D = 4.523;
+      var $ = function (s) {
+        return document.getElementById(ID + "-" + s);
+      };
+
+      var tl = gsap.timeline({ paused: true });
+
+      // ---------- Scene 1 (0.0–0.9s, "Some keepers"): title slides down ----------
+      ["word-bring", "word-your", "word-own"].forEach(function (k, i) {
+        tl.fromTo(
+          $(k),
+          { y: -84, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.7, ease: "power3.out" },
+          0.05 + i * 0.08,
+        );
+      });
+
+      // Ornament wreath pops in (smooth settle), then drifts slowly for the rest of the shot.
+      var orns = ["orn-daisy-a", "orn-star-a", "orn-cloud", "orn-sun", "orn-daisy-b", "orn-star-b"];
+      var drift = [24, -14, 0, 30, -24, 14];
+      orns.forEach(function (k, i) {
+        var el = $(k);
+        var at = 0.18 + i * 0.06;
+        tl.fromTo(
+          el,
+          { scale: 0, opacity: 0, rotation: i % 2 ? 18 : -18 },
+          { scale: 1, opacity: 1, rotation: 0, duration: 0.55, ease: "power3.out" },
+          at,
+        );
+        var spin = el.firstElementChild;
+        tl.fromTo(
+          spin,
+          { rotation: 0, x: 0 },
+          {
+            rotation: drift[i],
+            x: drift[i] === 0 ? 10 : 0,
+            duration: D - (at + 0.55),
+            ease: "none",
+          },
+          at + 0.55,
+        );
+      });
+
+      // ---------- Scene 2 (0.9–2.1s, "bring their own,"): top card from the left wing ----------
+      // Stacked book-open: top card's inner (bottom) edge recedes — rotationX -10 held.
+      tl.fromTo(
+        $("disc-a"),
+        { scale: 0.6, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 1.3, ease: "power2.out" },
+        0.85,
+      );
+      tl.fromTo(
+        $("card-top"),
+        { x: -420, rotationX: -18, rotationY: 18, scale: 0.85, opacity: 0 },
+        { x: 0, rotationX: -10, rotationY: 0, scale: 1, opacity: 1, duration: 0.85, ease: "power3.out" },
+        0.9,
+      );
+      tl.fromTo(
+        $("photo"),
+        { scale: 1.08 },
+        { scale: 1, duration: 1.5, ease: "power2.out" },
+        0.9,
+      );
+      tl.fromTo(
+        $("cap-top"),
+        { y: 18, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" },
+        1.3,
+      );
+
+      // ---------- Scene 3 (2.1–3.4s, "lifted whole"): bottom card from the right wing ----------
+      // Mirrored tilt: inner (top) edge recedes — rotationX +10 held.
+      tl.fromTo(
+        $("disc-b"),
+        { scale: 0.6, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 1.3, ease: "power2.out" },
+        2.05,
+      );
+      tl.fromTo(
+        $("card-bot"),
+        { x: 420, rotationX: 18, rotationY: -18, scale: 0.85, opacity: 0 },
+        { x: 0, rotationX: 10, rotationY: 0, scale: 1, opacity: 1, duration: 0.7, ease: "power3.out" },
+        2.1,
+      );
+      tl.fromTo(
+        $("cap-bot"),
+        { y: 18, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" },
+        2.45,
+      );
+      // The petted clip starts at 2.72s (card landed). Hand the cutout still over to it,
+      // and bring the still back for the final hold after the clip ends.
+      tl.fromTo($("cutout"), { opacity: 1 }, { opacity: 0, duration: 0.08, ease: "none" }, 2.72);
+      tl.set($("cutout"), { opacity: 1 }, 4.5);
+
+      // ---------- Scene 4 (3.4–4.52s, "from a single photo."): inner-edge badges pop ----------
+      // The one overshoot in the video — playful register, back.out kept <= 2.
+      tl.fromTo(
+        $("badge-top"),
+        { scale: 0, opacity: 0, rotation: -14 },
+        { scale: 1, opacity: 1, rotation: -4, duration: 0.5, ease: "back.out(1.8)" },
+        3.42,
+      );
+      tl.fromTo(
+        $("badge-bot"),
+        { scale: 0, opacity: 0, rotation: 14 },
+        { scale: 1, opacity: 1, rotation: 3, duration: 0.5, ease: "back.out(1.8)" },
+        3.74,
+      );
+
+      // ---------- Idle: phase-opposed low-amplitude float on the pair (one sine-eased tween each) ----------
+      var sineEase = function (cycles) {
+        return function (p) {
+          return Math.sin(p * Math.PI * 2 * cycles);
+        };
+      };
+      var topStart = 1.85;
+      tl.fromTo(
+        $("float-top"),
+        { y: 0 },
+        { y: -4, duration: D - topStart, ease: sineEase((D - topStart) / 2.6) },
+        topStart,
+      );
+      var botStart = 2.9;
+      tl.fromTo(
+        $("float-bot"),
+        { y: 0 },
+        { y: 3, duration: D - botStart, ease: sineEase((D - botStart) / 2.6) },
+        botStart,
+      );
+
+      window.__timelines[ID] = tl;
+    })();
+  </script>
+</template>

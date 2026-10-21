@@ -1,0 +1,37 @@
+{
+  "lines": [
+    {
+      "id": "01",
+      "sfx": [
+        "birds chirping"
+      ]
+    },
+    {
+      "id": "03",
+      "sfx": [
+        "paper flip"
+      ]
+    },
+    {
+      "id": "04",
+      "sfx": [
+        "camera shutter"
+      ]
+    },
+    {
+      "id": "05",
+      "sfx": [
+        "pencil writing"
+      ]
+    },
+    {
+      "id": "06",
+      "sfx": [
+        "soft chime"
+      ]
+    }
+  ],
+  "bgm": {
+    "mode": "none"
+  }
+}
