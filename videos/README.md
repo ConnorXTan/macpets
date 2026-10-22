@@ -16,7 +16,7 @@ export PATH="$HOME/.nvm/versions/node/v24.15.0/bin:$PATH"   # needs Node 22+
 export HYPERFRAMES_SKIP_SKILLS=1    # keeps the CLI from installing its skills globally
 cd macpets-promo                    # or macpets-promo-vertical
 npx hyperframes preview             # Studio: watch and edit
-npx hyperframes render --quality high --output renders/video.mp4
+npx hyperframes render --quality high --output ../../demo/out/macpets-hyperframes-landscape.mp4   # -vertical.mp4 for the vertical project
 ```
 
 Needs FFmpeg. Making the narration again needs Kokoro in a Python

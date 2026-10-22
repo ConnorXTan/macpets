@@ -55,7 +55,8 @@ marked:
 
 **Website (no domain needed):** the demo video on the landing page (the
 fridge-door cut in `demo/out`, or the HyperFrames "nature documentary" cut
-made 2026-10-21 in `videos/`, once the owner picks one), Vercel Web
+made 2026-10-21 from `videos/`, both in `demo/out`; the owner is posting the
+fridge-door cut to X), Vercel Web
 Analytics, removing the create-next-app leftovers in `public/`, hiding the
 refunds page until there's a store.
 
