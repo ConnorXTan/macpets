@@ -66,7 +66,7 @@ final class HandCaptureController: NSObject, NSWindowDelegate {
     /// Centred just under the notch: that's where the camera is, so the
     /// user looks at it while watching the preview.
     private func position() {
-        let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens.first
+        let screen = NotchWindow.screen ?? NSScreen.screens.first
         guard let visible = screen?.visibleFrame else {
             window.center()
             return

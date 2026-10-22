@@ -128,9 +128,13 @@ final class NotchWindow {
 
     // MARK: Geometry
 
-    /// The screen with a notch, else the main one.
+    /// The screen with a notch, else the MacBook's own (the light sensor is
+    /// in its bezel, so not an external display that happens to be main),
+    /// else the main one.
     static var screen: NSScreen? {
-        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 }
+            ?? NSScreen.screens.first(where: \.isBuiltIn)
+            ?? NSScreen.main
     }
 
     /// The widest a pet of `height` is drawn.
@@ -258,5 +262,15 @@ private final class DragView: NSView {
     override func mouseUp(with event: NSEvent) {
         NSCursor.pop()
         onUp?()
+    }
+}
+
+extension NSScreen {
+    /// The MacBook's own display, not an external one.
+    var isBuiltIn: Bool {
+        guard let id = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
+            return false
+        }
+        return CGDisplayIsBuiltin(id) != 0
     }
 }
