@@ -261,11 +261,14 @@
       </div>
     </div>
 
-    <!-- Mochi's real idle clip (1600x960 VP9 alpha). Approved frame video: hoisted to the host root by
-         assemble-index; geometry places the pet exactly over the PNG's locked position
+    <!-- Mochi's real idle clip (1600x960 VP9 alpha). It stays in this frame (not hoisted) so it fades out
+         with it; geometry places the pet exactly over the PNG's locked position
          (PNG 156px wide <-> clip scale 0.46263; pet bbox in clip x628-966 / y528-930). It starts on the
          lock (camera at scale 1) and plays from 2.6s into the source (before its hop). -->
-    <!-- approved frame video hoisted by assemble-index -->
+    <video id="01-habitat-mochi-idle" class="clip" src="assets/app-mochi-idle.webm" muted playsinline preload="auto" data-media-start="2.6"
+      data-start="3.4" data-duration="2.647" data-track-index="2"
+      style="position: absolute; left: 180.81px; top: 57.41px; width: 740.21px; height: 444.12px; object-fit: contain; z-index: 30"
+    ></video>
   </div>
 
   <script>

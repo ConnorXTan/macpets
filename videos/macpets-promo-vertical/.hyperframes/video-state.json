@@ -1,7 +1,7 @@
 {
   "version": 1,
   "historyId": "39b19d80-c34d-4980-b426-0d24f814717d",
-  "currentRevision": "a8fa59df-6e96-4199-9755-6ccc21a286e3",
+  "currentRevision": "61d007b6-087f-428f-8c06-28fd088ae32d",
   "pendingChanges": false,
   "files": {
     ".media/manifest.jsonl": {
@@ -489,28 +489,28 @@
       "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/fa/fa5d0ecd0b47e9050172ca752b6fe09cf009d1afe4f8e182f0ea93e7b6d87bbe"
     },
     "compositions/frames/01-habitat.html": {
-      "hash": "233e5b646ca821826dd88cd2b2ca437b67c41dfdb51910417b662d5daa711d32",
-      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/23/233e5b646ca821826dd88cd2b2ca437b67c41dfdb51910417b662d5daa711d32"
+      "hash": "3affccc22f41d3f1db8a6aa85e0334a5a9ca6eaf8b6c76adcc69e778fb55bb1c",
+      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/3a/3affccc22f41d3f1db8a6aa85e0334a5a9ca6eaf8b6c76adcc69e778fb55bb1c"
     },
     "compositions/frames/02-petting.html": {
-      "hash": "ac16cd270c386fe0beff8df33add6ae610381ef06e612d1c180b2041fb0e0142",
-      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/ac/ac16cd270c386fe0beff8df33add6ae610381ef06e612d1c180b2041fb0e0142"
+      "hash": "02b2532d68a96188b97bbc998e3abf2ba2997435ee9bceaf2ccdc198d20c4df4",
+      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/02/02b2532d68a96188b97bbc998e3abf2ba2997435ee9bceaf2ccdc198d20c4df4"
     },
     "compositions/frames/03-moods.html": {
-      "hash": "d427b48260396e3b1dc124f4d1be14b22861fab08e2b790a0c468a35d2233066",
-      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/d4/d427b48260396e3b1dc124f4d1be14b22861fab08e2b790a0c468a35d2233066"
+      "hash": "a09d4ef99cd0279c3f7215465c791ba137fc3be60c0ebf03c3cfc4b1edb3f3be",
+      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/a0/a09d4ef99cd0279c3f7215465c791ba137fc3be60c0ebf03c3cfc4b1edb3f3be"
     },
     "compositions/frames/04-your-own.html": {
-      "hash": "0b8385c4c9358d3a28cf7367b0586006375245f6b5ef0f489d699a7916abcabc",
-      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/0b/0b8385c4c9358d3a28cf7367b0586006375245f6b5ef0f489d699a7916abcabc"
+      "hash": "667edaf31f82809529ee6ded3ca0213faf31773d25a78d8b96d5b93caec8e4cb",
+      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/66/667edaf31f82809529ee6ded3ca0213faf31773d25a78d8b96d5b93caec8e4cb"
     },
     "compositions/frames/05-friends.html": {
       "hash": "99db4ca53412b391da8e821f45aa1a7fe2552e84948471fee3160f53a3ab0de8",
       "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/99/99db4ca53412b391da8e821f45aa1a7fe2552e84948471fee3160f53a3ab0de8"
     },
     "compositions/frames/06-cta.html": {
-      "hash": "3399b3eb7f25d8d94ad550803f19b95d31e00357b29fecbd591d176efc99f0e0",
-      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/33/3399b3eb7f25d8d94ad550803f19b95d31e00357b29fecbd591d176efc99f0e0"
+      "hash": "ceff15f469d9204408c41947a1c21c3b2590d9b3029d88b2c9f5bbc06e4d6c5f",
+      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/ce/ceff15f469d9204408c41947a1c21c3b2590d9b3029d88b2c9f5bbc06e4d6c5f"
     },
     "frame.md": {
       "hash": "db58becf77ddd97287f83318337c87c5268055fa5971e7858c2d7e4f0dbd1d85",
@@ -525,8 +525,8 @@
       "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/dc/dcf3e9b366ed1f75f5bf57337c6da6d37811f057151740e5d1fc4e29b19c3271"
     },
     "index.html": {
-      "hash": "d262193990fae8480817053b7bb40ac641283592d1033caa0cb2b381600f796c",
-      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/d2/d262193990fae8480817053b7bb40ac641283592d1033caa0cb2b381600f796c"
+      "hash": "f1afe1a5dfe2e8f83aafd0eeac910ada763bc5483a2758ae6b7deb8e48061de1",
+      "content": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/f1/f1afe1a5dfe2e8f83aafd0eeac910ada763bc5483a2758ae6b7deb8e48061de1"
     },
     "meta.json": {
       "hash": "96e62a5918c88f4aacd7083d5ddfb2ba9636cab24b50e18750e7cb8597e2ea1a",
@@ -751,12 +751,78 @@
           "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/e3/e347595264d22b316acfff4f1917aae638a424d0679353730b0cba7398da5b00"
         }
       }
+    },
+    "bd8f2ec6-1b61-4a29-8d51-e426f4e4852d": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1792641601358,
+      "endedAt": 1792641603367,
+      "files": {
+        "compositions/frames/01-habitat.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/23/233e5b646ca821826dd88cd2b2ca437b67c41dfdb51910417b662d5daa711d32",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/0e/0e88502e11687ad04b2f927563f072a205eca8cf913da89144da08c8fb2cec25"
+        },
+        "compositions/frames/02-petting.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/ac/ac16cd270c386fe0beff8df33add6ae610381ef06e612d1c180b2041fb0e0142",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/ee/ee5af7c067aa69e93ad339d1f7f54fbba3e081ac5999884b77b20ea8c5cae1d1"
+        },
+        "compositions/frames/03-moods.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/d4/d427b48260396e3b1dc124f4d1be14b22861fab08e2b790a0c468a35d2233066",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/b6/b6ac476fdb545261ec56ed5add1e3cc6e10b431c52ff4c9e5ea55f6f7065a5c6"
+        },
+        "compositions/frames/04-your-own.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/0b/0b8385c4c9358d3a28cf7367b0586006375245f6b5ef0f489d699a7916abcabc",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/ea/ea1bf9f12ba8f508dd13907139bbba86e8ecc83499c27a818e5838047268fa8b"
+        },
+        "compositions/frames/06-cta.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/33/3399b3eb7f25d8d94ad550803f19b95d31e00357b29fecbd591d176efc99f0e0",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/f3/f3a5c58f280fe93196f00cc5cc5ac6ed8ce5fd6943797aad3082b2533c9e79bf"
+        },
+        "index.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/d2/d262193990fae8480817053b7bb40ac641283592d1033caa0cb2b381600f796c",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/f1/f1afe1a5dfe2e8f83aafd0eeac910ada763bc5483a2758ae6b7deb8e48061de1"
+        }
+      }
+    },
+    "61d007b6-087f-428f-8c06-28fd088ae32d": {
+      "actor": {
+        "kind": "outside",
+        "name": "Outside"
+      },
+      "label": "Changed outside the app",
+      "startedAt": 1792641643784,
+      "endedAt": 1792641645788,
+      "files": {
+        "compositions/frames/01-habitat.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/0e/0e88502e11687ad04b2f927563f072a205eca8cf913da89144da08c8fb2cec25",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/3a/3affccc22f41d3f1db8a6aa85e0334a5a9ca6eaf8b6c76adcc69e778fb55bb1c"
+        },
+        "compositions/frames/02-petting.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/ee/ee5af7c067aa69e93ad339d1f7f54fbba3e081ac5999884b77b20ea8c5cae1d1",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/02/02b2532d68a96188b97bbc998e3abf2ba2997435ee9bceaf2ccdc198d20c4df4"
+        },
+        "compositions/frames/03-moods.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/b6/b6ac476fdb545261ec56ed5add1e3cc6e10b431c52ff4c9e5ea55f6f7065a5c6",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/a0/a09d4ef99cd0279c3f7215465c791ba137fc3be60c0ebf03c3cfc4b1edb3f3be"
+        },
+        "compositions/frames/04-your-own.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/ea/ea1bf9f12ba8f508dd13907139bbba86e8ecc83499c27a818e5838047268fa8b",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/66/667edaf31f82809529ee6ded3ca0213faf31773d25a78d8b96d5b93caec8e4cb"
+        },
+        "compositions/frames/06-cta.html": {
+          "before": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/f3/f3a5c58f280fe93196f00cc5cc5ac6ed8ce5fd6943797aad3082b2533c9e79bf",
+          "after": "/Users/connortan/.cache/hyperframes/history/39b19d80-c34d-4980-b426-0d24f814717d/blobs/ce/ceff15f469d9204408c41947a1c21c3b2590d9b3029d88b2c9f5bbc06e4d6c5f"
+        }
+      }
     }
   },
   "checks": {
     "latest": {
-      "revision": "a8fa59df-6e96-4199-9755-6ccc21a286e3",
-      "id": "0e78f446-c81a-4534-b682-6a8b025027d5"
+      "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+      "id": "7f63ecf2-8fa7-4bc9-887f-5c37790b3fb1"
     },
     "revisions": {
       "a6480e7e-6dd9-4d2e-b2b8-f8e47618bda3": [
@@ -844,6 +910,35 @@
           "inputScope": "local-project-files",
           "attribution": "recorded-revision"
         }
+      ],
+      "61d007b6-087f-428f-8c06-28fd088ae32d": [
+        {
+          "id": "7f63ecf2-8fa7-4bc9-887f-5c37790b3fb1",
+          "scope": "project",
+          "report": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/checks/7f63ecf2-8fa7-4bc9-887f-5c37790b3fb1.json",
+          "metadata": {
+            "ok": true,
+            "browserSkipped": false,
+            "options": {
+              "samples": 9,
+              "atTransitions": false,
+              "maxIssues": 80,
+              "collapseStatic": true,
+              "tolerance": 2,
+              "timeout": 3000,
+              "contrast": true,
+              "strict": false,
+              "snapshots": false,
+              "browserGpuMode": "auto"
+            }
+          },
+          "createdAt": 1792641863065,
+          "contentHash": "ce1c119f04281dcfb1db6b2ba5d481bfe73c79cdbfc92560f0578923a9870c6d",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        }
       ]
     },
     "unversioned": [
@@ -878,8 +973,8 @@
   },
   "snapshots": {
     "latest": {
-      "revision": null,
-      "id": "e472a2a0-028a-4f9d-b4f2-d074cd5330b9-0"
+      "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+      "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-17"
     },
     "revisions": {
       "a6480e7e-6dd9-4d2e-b2b8-f8e47618bda3": [
@@ -1008,6 +1103,368 @@
           "attribution": "recorded-revision",
           "status": "cleaned",
           "cleanedAfterRender": "915cd58b-7c73-4e86-b175-04b51a332ffb"
+        }
+      ],
+      "61d007b6-087f-428f-8c06-28fd088ae32d": [
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-0",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-00-at-5.5s.png",
+          "time": 5.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "2c7cefd761c4710740f139b6d3f97ca5e9c5e1abc1710874e6eaff89f5f064e5",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-1",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-01-at-5.75s.png",
+          "time": 5.75,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "77a6b87d7445e915b786969f03cfd83ed340c8b388593210876a14759fcdb737",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-2",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-02-at-6s.png",
+          "time": 6,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "c74dbc4a73f9068995c98c8eb6cb7e879df0a778ea62e8a58fe49433232479c6",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-3",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-03-at-11.3s.png",
+          "time": 11.3,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "2bafd6e2703584cfd575f0cece35a99e353a28670d644bd8d0b9dde87166a27d",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-4",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-04-at-11.5s.png",
+          "time": 11.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "e705d541ab2a0d0e0d4dfe71741cc07243312f5fd8d983463508c38c5eed6fbe",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-5",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-05-at-11.7s.png",
+          "time": 11.7,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "8b9dd8f5a06bab5a971aff5f086dfe136c5b9caf082f3e51433b3d0199c10aea",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-6",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-06-at-11.95s.png",
+          "time": 11.95,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "e3d3a6eed72bdd31187d902e53d015524fa465a03ac43d8cbec0552b0ee7b273",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-7",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-07-at-14.5s.png",
+          "time": 14.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "ab915a2fa82e7efddd6b48e5484126b5948ffff2164bf116f1d32145f180b2a1",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-8",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-08-at-17.3s.png",
+          "time": 17.3,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "32fd72a3e68f96939c972a6648a733fbe1684e696b95d77625a59a28075496a7",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-9",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-09-at-17.5s.png",
+          "time": 17.5,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "2a845266714aa1a2d7e25f483fd2cefa09e285e8ba3528c8d9933bcb38bbb2d8",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-10",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-10-at-17.7s.png",
+          "time": 17.7,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "9d5a2766ec93c04fec0cefcca775e93961bb43c9a657f92c5d90e36d4d8a140b",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-11",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-11-at-21.85s.png",
+          "time": 21.85,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "5562251dd1df47bee36fb6501035cfde56d518cecc19ad32bda18d3023c398b6",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-12",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-12-at-22.1s.png",
+          "time": 22.1,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "d23ca13616e1ca455a0e0a323a369675bfb01cae1350163558cae5a481766c23",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-13",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-13-at-22.3s.png",
+          "time": 22.3,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "3f2bc6906ecb0eb045e58309a45c74968e261503173a4a813bf3e64019f6ebc9",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-14",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-14-at-26.4s.png",
+          "time": 26.4,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "3e43a117eb50e1886859f1a84070b0835851aad4e870a05e38f7acc34cb5f9f9",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-15",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-15-at-26.65s.png",
+          "time": 26.65,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682835,
+          "contentHash": "3a21ad04dfb7a695288a4181855bdb1f29e7ed9678eccfaaf9e3e866823d7fb4",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-16",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-16-at-26.85s.png",
+          "time": 26.85,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682836,
+          "contentHash": "d734ddbf2262b29858f6f1132855ff86c01b107106ef9cd09a230dd1cf0a80cb",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
+        },
+        {
+          "scope": "full",
+          "id": "f1b494a1-01a3-4135-a91e-0ea71e8d89cc-17",
+          "image": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/.hyperframes/artifacts/snapshots/a7f6fa55-db63-4108-a52b-5c1467942c29/frame-17-at-28.226s.png",
+          "time": 28.226,
+          "metadata": {
+            "width": 1080,
+            "height": 1920,
+            "zoomScale": 1,
+            "browserGpuMode": "auto",
+            "warnings": [],
+            "partial": false
+          },
+          "createdAt": 1792641682836,
+          "contentHash": "6e11a4db8a34a4e45250a51f08713acba067f7cc37cc04e0690d50da6453fe86",
+          "revision": "61d007b6-087f-428f-8c06-28fd088ae32d",
+          "inputFingerprint": "9c15ffca5c20affb97f009926e633d25c4f551993a2815aa70d066e79d57a0c0",
+          "inputScope": "local-project-files",
+          "attribution": "recorded-revision"
         }
       ]
     },
@@ -1476,15 +1933,15 @@
   },
   "renders": {
     "latest": {
-      "id": "c3ac01be-8e89-43c5-8166-6d0222878dcc",
-      "completedAt": 1792603411636,
+      "id": "0a2a6f26-b1a5-4404-8117-366f1fef0c8b",
+      "completedAt": 1792641890102,
       "output": "/Users/connortan/Documents/GitHub/macpets/videos/macpets-promo-vertical/renders/video.mp4",
       "status": "completed",
-      "revision": "a8fa59df-6e96-4199-9755-6ccc21a286e3"
+      "revision": "61d007b6-087f-428f-8c06-28fd088ae32d"
     },
     "retainedRevisions": [
-      "a8fa59df-6e96-4199-9755-6ccc21a286e3",
-      "29a43687-ad7a-4698-a2ef-3352d62fa49a"
+      "61d007b6-087f-428f-8c06-28fd088ae32d",
+      "a8fa59df-6e96-4199-9755-6ccc21a286e3"
     ]
   },
   "pendingArtifactCleanup": []

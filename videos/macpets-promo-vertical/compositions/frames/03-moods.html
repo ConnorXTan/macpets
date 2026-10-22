@@ -308,17 +308,36 @@
     </div>
 
     <!--
-      Real app clips (1600x960, VP9 alpha). Hoisted to the host root by assemble-index.mjs.
+      Real app clips (1600x960, VP9 alpha), kept in this frame so they slide with it.
       Box 318x537.6 + fit "cover" = uniform scale 0.56 (height-driven; never non-uniform),
       cropped only at the empty left/right of the source, so the box spans just the card
       window's inner width (x 87-405). Vertically the clip's alpha bounds (y 402-955) land in
       the window (inner y top+88..top+406): pet centred, feet on a shared ground line.
-      Starts land after the 0.5s push-slide-in and after each card's pop has settled.
+      Card 1's clip plays from the start; cards 2 and 3 hold theirs in a wrapper on the
+      card's box that gets the card's own pop.
     -->
-    <!-- approved frame video hoisted by assemble-index -->
-    <!-- approved frame video hoisted by assemble-index -->
-    <!-- approved frame video hoisted by assemble-index -->
-    <!-- approved frame video hoisted by assemble-index -->
+    <video id="03-moods-vid-happy" class="clip" src="assets/app-mochi-happy.webm" muted playsinline preload="auto" data-media-start="0"
+      data-start="0" data-duration="6.516" data-track-index="5"
+      style="position: absolute; left: 87px; top: -54.8px; width: 318px; height: 537.6px; object-fit: cover; z-index: 30"
+    ></video>
+    <!-- card 2's box, so the gloomy clip pops in with its card -->
+    <div id="03-moods-vid-gloomy-wrap" style="position: absolute; left: 60px; top: 618px; width: 880px; height: 430px; z-index: 30">
+      <video id="03-moods-vid-gloomy-a" class="clip" src="assets/app-mochi-gloomy.webm" muted playsinline preload="auto" data-media-start="0"
+        data-start="0.06" data-duration="4" data-track-index="6"
+        style="position: absolute; left: 27px; top: -134.8px; width: 318px; height: 537.6px; object-fit: cover; z-index: 30"
+      ></video>
+      <video id="03-moods-vid-gloomy-b" class="clip" src="assets/app-mochi-gloomy.webm" muted playsinline preload="auto" data-media-start="0"
+        data-start="4.06" data-duration="2.456" data-track-index="7"
+        style="position: absolute; left: 27px; top: -134.8px; width: 318px; height: 537.6px; object-fit: cover; z-index: 30"
+      ></video>
+    </div>
+    <!-- card 3's box, so the sleepy clip pops in with its card -->
+    <div id="03-moods-vid-sleepy-wrap" style="position: absolute; left: 60px; top: 1156px; width: 880px; height: 430px; z-index: 30">
+      <video id="03-moods-vid-sleepy" class="clip" src="assets/app-mochi-sleepy.webm" muted playsinline preload="auto" data-media-start="0"
+        data-start="2.95" data-duration="3.566" data-track-index="8"
+        style="position: absolute; left: 27px; top: -134.8px; width: 318px; height: 537.6px; object-fit: cover; z-index: 30"
+      ></video>
+    </div>
   </div>
 
   <script>
@@ -559,6 +578,10 @@
 
       // full-span anchor so the boil keeps ticking through the hold to the last frame
       tl.to({}, { duration: DURATION }, 0);
+
+      // each pet pops in with its card (same box, same tween as the card's)
+      tl.fromTo(document.getElementById("03-moods-vid-gloomy-wrap"), { scale: 0, opacity: 0, y: -24 }, { scale: 1, opacity: 1, y: 0, duration: POP_DUR, ease: "power3.out" }, CARD2_AT);
+      tl.fromTo(document.getElementById("03-moods-vid-sleepy-wrap"), { scale: 0, opacity: 0, y: -24 }, { scale: 1, opacity: 1, y: 0, duration: POP_DUR, ease: "power3.out" }, CARD3_AT);
 
       window.__timelines["03-moods"] = tl;
     })();

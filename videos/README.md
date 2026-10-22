@@ -32,6 +32,10 @@ skill's voiceover carve (`hyperframes-audio/scripts/carve.mjs`). The carve
 already ducks the bed under the voice, so the assembler's default 0.12 on top
 of it left the music 35 dB under the narration, effectively silent.
 
-Running the skill's `assemble-index.mjs` again: it moves each frame's clips
-into `index.html` and removes them from the frame file, so restore the
-frames from git first. Sounds and credits: `CREDITS.md`.
+The pet clips live inside their frames, not at the top of `index.html` where
+the skill's `assemble-index.mjs` puts them: up there they can't follow a
+frame's fades and slides, so pets popped in and card windows went empty at
+scene changes. Clips that pop in with a card or drop onto a seat sit in a
+wrapper the frame's timeline animates. Don't run `assemble-index.mjs` again
+(it rejects media inside a frame); edit `index.html` by hand. Sounds and
+credits: `CREDITS.md`.

@@ -168,8 +168,7 @@
       flex: none;
     }
 
-    /* standalone-preview placement of the real idle clip; at assembly the approved
-       clip is hoisted to the host root using its data-frame-video-* geometry */
+    /* the real idle clip; its inline style (inside the drop-in wrapper) wins */
     [id="06-cta-mochi"] {
       position: absolute;
       left: 891px;
@@ -293,7 +292,13 @@
 
     <!-- Mochi, the real idle clip (breathing + blinking), seated on the cushion.
          Source canvas 1600x960, Mochi at x 631-968 / y 531-931; shown at a uniform 0.65. -->
-    <!-- approved frame video hoisted by assemble-index -->
+    <!-- Mochi drops onto the cushion, landing at 0.5s as it squashes -->
+    <div id="06-cta-mochi-wrap" style="position: absolute; left: 891px; top: -148px; width: 1040px; height: 624px; z-index: 30">
+      <video id="06-cta-mochi" class="clip" src="assets/app-mochi-idle.webm" muted playsinline preload="auto"
+        data-start="0.3" data-duration="2.601" data-track-index="3"
+        style="position: absolute; left: 0px; top: 0px; width: 1040px; height: 624px; object-fit: contain; z-index: 30"
+      ></video>
+    </div>
   </div>
 
   <script>
@@ -363,6 +368,9 @@
         { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" },
         1.9,
       );
+
+      // Mochi drops in and lands on the cushion at 0.5s
+      tl.fromTo(document.getElementById("06-cta-mochi-wrap"), { y: -60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.2, ease: "power2.in" }, 0.3);
 
       window.__timelines["06-cta"] = tl;
     })();

@@ -13,8 +13,7 @@
       width: 1080px;
       height: 1920px;
       overflow: hidden;
-      /* Keeps the z-indexes below inside this frame, so the hoisted pet clips
-         (mounted after it in index.html) paint above the lid. */
+      /* Keeps the z-indexes below inside this frame. */
       isolation: isolate;
     }
     #root * {
@@ -192,8 +191,7 @@
       visibility: hidden;
     }
 
-    /* Mochi clips: declared here, hoisted to the host root by the assembler
-       using the data-frame-video-* geometry (inline style is preview parity only). */
+    /* Mochi clips (their inline z-index wins; they stay in this frame). */
     [id="02-petting-mochi-idle"],
     [id="02-petting-mochi-petted"] {
       z-index: 20;
@@ -382,8 +380,14 @@
          2.4s cut both clips show the same seated pose and the swap is invisible.
          Scale 1.4 uniform (1600x960 -> 2240x1344); pet lands centered under the
          camera strip, ears just below it; hand/hearts rise over the lid's top edge. -->
-    <!-- approved frame video hoisted by assemble-index -->
-    <!-- approved frame video hoisted by assemble-index -->
+    <video id="02-petting-mochi-idle" class="clip" src="assets/app-mochi-idle.webm" muted playsinline preload="auto"
+      data-start="0" data-duration="2.4" data-track-index="1"
+      style="position: absolute; left: -566px; top: -280px; width: 2240px; height: 1344px; object-fit: contain; z-index: 30"
+    ></video>
+    <video id="02-petting-mochi-petted" class="clip" src="assets/app-mochi-petted.webm" muted playsinline preload="auto" data-media-start="0.4"
+      data-start="2.4" data-duration="3.924" data-track-index="2"
+      style="position: absolute; left: -566px; top: -280px; width: 2240px; height: 1344px; object-fit: contain; z-index: 30"
+    ></video>
   </div>
 
   <script>

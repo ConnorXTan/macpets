@@ -365,15 +365,21 @@
       </div>
     </div>
 
-    <!-- Approved real app clips (transparent VP9). Hoisted to the host root by
-         assemble-index; geometry is host px. Both clips share the IDENTICAL box:
+    <!-- Approved real app clips (transparent VP9), kept in this frame so they
+         fade and slide with it; geometry is canvas px. Both clips share the IDENTICAL box:
          uniform scale 1.125 (1600x960 -> 1800x1080), Mochi's head centre (clip x 775)
          on x 960 under the camera strip, ears resting at y 288, feet at y ~749.
          Swap at 2.4s: petted starts at media 0.4 so its frame matches idle@2.4 exactly
          (petted(t) == idle(t+2.0) through the shared hop; verified pixel-diff ~0),
          and its hand then enters at 3.08s and lands at ~3.35s on "cup". -->
-    <!-- approved frame video hoisted by assemble-index -->
-    <!-- approved frame video hoisted by assemble-index -->
+    <video id="02-petting-mochi-idle" class="clip" src="assets/app-mochi-idle.webm" muted playsinline preload="auto"
+      data-start="0" data-duration="2.4" data-track-index="2"
+      style="position: absolute; left: 88px; top: -306px; width: 1800px; height: 1080px; object-fit: contain; z-index: 30"
+    ></video>
+    <video id="02-petting-mochi-petted" class="clip" src="assets/app-mochi-petted.webm" muted playsinline preload="auto" data-media-start="0.4"
+      data-start="2.4" data-duration="3.924" data-track-index="2"
+      style="position: absolute; left: 88px; top: -306px; width: 1800px; height: 1080px; object-fit: contain; z-index: 30"
+    ></video>
   </div>
 
   <script>

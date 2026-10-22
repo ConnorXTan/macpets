@@ -304,12 +304,18 @@
       </div>
     </div>
 
-    <!-- Mochi idle (real app render, transparent VP9, 1600x960). assemble-index hoists this to the
-         host root with exactly this geometry: uniform 0.85 scale (1360x816, same 5:3 ratio), so
+    <!-- Mochi idle (real app render, transparent VP9, 1600x960). Kept in this frame, in a drop-in
+         wrapper, with this geometry: uniform 0.85 scale (1360x816, same 5:3 ratio), so
          Mochi's body lands at x 628.5-913.3, y 411-754.5 — seated beside the icon, feet on the
-         icon's baseline, clear of the right keep-out. Joins at 0.5s, after the blur-crossfade has
-         resolved the frame, and holds (breathing/blinking) to the last frame. -->
-    <!-- approved frame video hoisted by assemble-index -->
+         icon's baseline, clear of the right keep-out. Drops in to land at 0.5s, after the blur-crossfade
+         has resolved the frame, and holds (breathing/blinking) to the last frame. -->
+    <!-- Mochi drops in, landing at 0.5s as her marks draw out -->
+    <div id="06-cta-mochi-wrap" style="position: absolute; left: 93px; top: -36px; width: 1360px; height: 816px; z-index: 30">
+      <video id="06-cta-mochi" class="clip" src="assets/app-mochi-idle.webm" muted playsinline preload="auto"
+        data-start="0.3" data-duration="2.601" data-track-index="2"
+        style="position: absolute; left: 0px; top: 0px; width: 1360px; height: 816px; object-fit: contain; z-index: 30"
+      ></video>
+    </div>
   </div>
 
   <script>
@@ -343,7 +349,7 @@
         { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" },
         0.3,
       );
-      // Mochi (hoisted clip) joins at 0.5s; three marks draw out from her ear.
+      // Mochi lands at 0.5s; three marks draw out from her ear.
       tl.fromTo(
         marks,
         { strokeDashoffset: 56, opacity: 0 },
@@ -377,6 +383,9 @@
 
       // Hold still to the final frame.
       tl.to({}, { duration: 0.001 }, 2.9);
+
+      // Mochi drops in and lands at 0.5s
+      tl.fromTo(document.getElementById("06-cta-mochi-wrap"), { y: -60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.2, ease: "power2.in" }, 0.3);
 
       window.__timelines["06-cta"] = tl;
     })();

@@ -193,8 +193,7 @@
     .\30 4-your-own-badge-left { left: 886px; top: 330px; background: #E3B43C; color: #3B5245; }
     .\30 4-your-own-badge-right { left: 1028px; top: 718px; background: #C4385A; color: #FFFFFF; }
 
-    /* Frame-local preview geometry only; the assembler hoists the clip and applies
-       the data-frame-video-* geometry at the host root. */
+    /* the Louie clip; its inline style wins (it stays in this frame) */
     .\30 4-your-own-video {
       position: absolute;
       left: 1084px;
@@ -325,7 +324,10 @@
     <div data-hf-id="hf-feo0" id="04-your-own-badge-left" class="04-your-own-badge 04-your-own-badge-left">1 photo</div>
     <div data-hf-id="hf-3d8j" id="04-your-own-badge-right" class="04-your-own-badge 04-your-own-badge-right">your pet</div>
 
-    <!-- approved frame video hoisted by assemble-index -->
+    <video id="04-your-own-louie-video" class="clip" src="assets/app-louie-petted.webm" muted playsinline preload="auto" data-media-start="0"
+      data-start="2.72" data-duration="2.303" data-track-index="5"
+      style="position: absolute; left: 1084px; top: 121px; width: 620px; height: 595px; object-fit: cover; z-index: 30"
+    ></video>
   </div>
 
   <script>
