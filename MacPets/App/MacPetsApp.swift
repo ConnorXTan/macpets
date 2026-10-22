@@ -47,12 +47,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Development aid: `MACPETS_OPEN_SETTINGS=1` opens Settings at launch.
         if ProcessInfo.processInfo.environment["MACPETS_OPEN_SETTINGS"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                let settings = NSApp.mainMenu?.items.first?.submenu?.items.first { $0.keyEquivalent == "," }
-                if let settings, let action = settings.action {
-                    NSApp.sendAction(action, to: settings.target, from: settings)
-                }
+                SettingsWindow.showFromMenu()
             }
         }
+    }
+
+    /// Opened again while it runs (Finder, Spotlight, Launchpad). A full menu
+    /// bar on a notch Mac hides the paw, which is otherwise the only way in:
+    /// Sign In while signed out, else Settings.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // Not started: Move to Applications is still asking.
+        guard window != nil else { return true }
+        if cloud.account.state == .signedIn {
+            SettingsWindow.showFromMenu()
+        } else {
+            SignInWindow.show(cloud.account)
+        }
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {

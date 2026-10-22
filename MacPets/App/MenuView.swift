@@ -400,13 +400,25 @@ enum SettingsWindow {
         DispatchQueue.main.async {
             NSApp.activate(ignoringOtherApps: true)
             open()
-            DispatchQueue.main.async {
-                for window in NSApp.windows where window.identifier?.rawValue == identifier {
-                    if window.isMiniaturized { window.deminiaturize(nil) }
-                    window.makeKeyAndOrderFront(nil)
-                    window.orderFrontRegardless()
-                }
-            }
+            DispatchQueue.main.async { bringFront() }
+        }
+    }
+
+    /// The same from AppKit, with no SwiftUI environment to hand: through the
+    /// Settings… item SwiftUI puts in the app menu.
+    static func showFromMenu() {
+        let item = NSApp.mainMenu?.items.first?.submenu?.items.first { $0.keyEquivalent == "," }
+        guard let item, let action = item.action else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.sendAction(action, to: item.target, from: item)
+        DispatchQueue.main.async { bringFront() }
+    }
+
+    private static func bringFront() {
+        for window in NSApp.windows where window.identifier?.rawValue == identifier {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
         }
     }
 
