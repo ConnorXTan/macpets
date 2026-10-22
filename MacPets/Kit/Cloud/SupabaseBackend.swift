@@ -283,7 +283,12 @@ public final class SupabaseBackend: CloudBackend {
         case let error as AuthError:
             switch error.errorCode {
             case .otpExpired: return .invalidCode
-            case .overEmailSendRateLimit, .overRequestRateLimit: return .tooManyCodes
+            // One code for two waits: this address asking again within a
+            // minute ("For security purposes, you can only request this after
+            // N seconds"), or every sign-in email this hour used up.
+            case .overEmailSendRateLimit:
+                return error.message.contains("security purposes") ? .tooManyCodes : .signInBusy
+            case .overRequestRateLimit: return .tooManyCodes
             case ErrorCode("email_address_invalid"), .validationFailed: return .invalidEmail
             case .sessionNotFound, .refreshTokenNotFound, .userNotFound: return .notSignedIn
             default:

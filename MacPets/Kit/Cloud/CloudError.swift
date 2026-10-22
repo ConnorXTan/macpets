@@ -19,6 +19,8 @@ public enum CloudError: Error, Equatable {
     case invalidCode
     /// Too many codes asked for; the server makes you wait.
     case tooManyCodes
+    /// The server has sent all the sign-in emails it can this hour.
+    case signInBusy
     case usernameTaken
     case usernameInvalid
     case usernameReserved
@@ -63,6 +65,7 @@ public enum CloudError: Error, Equatable {
         case .invalidEmail: return "That doesn't look like an email address."
         case .invalidCode: return "That code didn't work. Check it, or send a new one."
         case .tooManyCodes: return "Too many tries for now. Wait a minute, then send a new code."
+        case .signInBusy: return "Lots of people are signing in right now. Try again in a little while."
         case .usernameTaken: return "That username is taken. Try another."
         case .usernameInvalid: return "Use 3 to 20 letters or numbers, with at most one underscore (not first or last)."
         case .usernameReserved: return "That username is reserved. Try another."
